@@ -120,7 +120,7 @@ class ChoiceScreen(ModalScreen):
                 yield Static(self._list_text(), id="choice-list")
                 yield Vertical(id="choice-preview")
             yield Static(
-                "方向鍵切選項　1-9 快選　Enter 確認　Esc 取消",
+                "方向鍵切選項　1-9・0・A-Z 快選　Enter 確認　Esc 取消",
                 id="choice-hint",
             )
 
@@ -131,8 +131,7 @@ class ChoiceScreen(ModalScreen):
         rows = []
         for offset, (label, _picks) in enumerate(self._options):
             mark = "→" if offset == self._index else " "
-            number = f"{offset + 1}" if offset < 9 else " "
-            rows.append(f"{mark}{number} {label}")
+            rows.append(f"{mark}{option_number(offset)} {label}")
         return "\n".join(rows)
 
     def _render_preview(self) -> None:
@@ -184,13 +183,34 @@ class ChoiceScreen(ModalScreen):
             self.action_next()
             event.stop()
             return
-        if event.character and event.character in "123456789":
-            index = int(event.character) - 1
-            if 0 <= index < len(self._options):
+        if event.character:
+            index = shortcut_index(event.character)
+            if index is not None and index < len(self._options):
                 self._index = index
                 self._refresh()
                 self.action_confirm()
                 event.stop()
 
 
-__all__ = ["ChoiceScreen", "preview_text"]
+# 快選鍵順序：1~9、0（第 10 項）、之後接 A~Z。
+SHORTCUT_KEYS = "1234567890abcdefghijklmnopqrstuvwxyz"
+
+
+def option_number(index: int) -> str:
+    """清單第 index 項的快選標號：1~9、0，之後 A~Z。"""
+    if 0 <= index < len(SHORTCUT_KEYS):
+        return SHORTCUT_KEYS[index].upper()
+    return " "
+
+
+def shortcut_index(character: str) -> int | None:
+    """把快選字元轉成選項索引；不是快選鍵就回 None。"""
+    if not character:
+        return None
+    lowered = character.lower()
+    if lowered in SHORTCUT_KEYS:
+        return SHORTCUT_KEYS.index(lowered)
+    return None
+
+
+__all__ = ["ChoiceScreen", "option_number", "preview_text"]
