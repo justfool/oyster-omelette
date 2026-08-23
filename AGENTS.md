@@ -146,6 +146,7 @@ Gherkin 關鍵字留英文（`Feature` / `Given` / `When` / `Then`），句子�
 - 回合卡正式遊戲應在階段內洗牌；測試用 `Game.setup(..., round_cards=...)` 注入，預設清單可固定。
 - 若簡化實作與規則書不同，TODO 對應行應標 `[~]` 並註明簡化內容，不能標 `[x]`。
 - `renovation_and_fences` 採官方 *and afterward*：不能翻修則整格不能用；翻修後圍籬可選。
+- **TDD 順序不可跳過：先寫測試 → 跑測試確認它會紅（fail）→ 才改實作 → 再跑要綠。** 修 bug 時，新測試必須先在「有 bug 的舊 code」上紅，證明它真的有抓到問題；不能先改 code 再補測試。測試自己寫錯造成紅不算紅燈。
 
 ## Git
 
