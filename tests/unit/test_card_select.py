@@ -94,3 +94,27 @@ def test_hand_and_supply_screens_are_read_only_and_show_card_detail():
             assert cards
 
     asyncio.run(go())
+
+
+def test_hand_screen_centers_box_on_real_app():
+    """子類 modal（HandScreen）的 CSS 要全域套用，卡片框要真的置中。"""
+    from oyster_omelette.game import Game
+    from oyster_omelette.tui.app import OysterOmeletteApp
+    from oyster_omelette.tui.hand_view import HandScreen
+
+    app = OysterOmeletteApp()
+    app.game = Game.setup(2)
+    app.game.prepare_round()
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            await pilot.press("c")
+            await pilot.pause()
+            s = app.screen
+            assert isinstance(s, HandScreen)
+            box = s.query_one("#card-box")
+            # 框要在畫面水平／垂直中間附近，而不是貼左上角
+            assert abs(box.region.x + box.region.width / 2 - 70) <= 2
+            assert abs(box.region.y + box.region.height / 2 - 20) <= 2
+
+    asyncio.run(go())
