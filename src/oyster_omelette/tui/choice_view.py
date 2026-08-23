@@ -15,6 +15,7 @@ from oyster_omelette.picks import Picks
 from oyster_omelette.theme import DEFAULT_THEME, MAJOR_NAMES, Theme
 from oyster_omelette.tui.card_widget import CardWidget
 from oyster_omelette.tui.hand_view import card_line
+from oyster_omelette.tui.shortcuts import option_number, shortcut_index
 
 PLAIN_OPTION_HINTS: dict[str, str] = {
     "不打次要發展": "不打次要發展，只做這格原本的效果。",
@@ -190,27 +191,6 @@ class ChoiceScreen(ModalScreen):
                 self._refresh()
                 self.action_confirm()
                 event.stop()
-
-
-# 快選鍵順序：1~9、0（第 10 項）、之後接 A~Z。
-SHORTCUT_KEYS = "1234567890abcdefghijklmnopqrstuvwxyz"
-
-
-def option_number(index: int) -> str:
-    """清單第 index 項的快選標號：1~9、0，之後 A~Z。"""
-    if 0 <= index < len(SHORTCUT_KEYS):
-        return SHORTCUT_KEYS[index].upper()
-    return " "
-
-
-def shortcut_index(character: str) -> int | None:
-    """把快選字元轉成選項索引；不是快選鍵就回 None。"""
-    if not character:
-        return None
-    lowered = character.lower()
-    if lowered in SHORTCUT_KEYS:
-        return SHORTCUT_KEYS.index(lowered)
-    return None
 
 
 __all__ = ["ChoiceScreen", "option_number", "preview_text"]
