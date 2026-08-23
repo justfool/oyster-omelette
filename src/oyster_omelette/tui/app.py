@@ -239,8 +239,8 @@ class OysterOmeletteApp(App):
         Binding("i", "inspect", "格子"),
         Binding("d", "inspect", "格子", show=False),
         Binding("c", "show_occupations", "職業手牌"),
+        Binding("j", "show_supply", "主要發展"),
         Binding("v", "show_minors", "次要發展"),
-        Binding("j", "show_supply", "發展供應"),
         Binding("up", "move_up", "上", show=False),
         Binding("down", "move_down", "下", show=False),
         Binding("left", "move_left", "左", show=False),
@@ -610,7 +610,7 @@ class OysterOmeletteApp(App):
     def action_help(self) -> None:
         self.note(
             "方向鍵／Tab 選格。Enter／空白放工人。I 跳出格子說明。"
-            "C 職業手牌  V 次要發展  J 主要發展。"
+            "C 職業手牌  J 主要發展  V 次要發展。"
             "P 準備  R 回家  S 計分  G 上帝  N 換操作者  M 農場  T 主題  ? 按鍵  Q 離開。"
             "犁田建造柵欄蓋房先選行動再方向鍵選農場格。"
             "技能培訓／發展技術／糧食生產會先列出選項，Enter 用預設。"
