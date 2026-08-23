@@ -167,7 +167,11 @@ def card_body(card_id: str, theme: Theme) -> str:
 
 
 class CardWidget(Static):
-    """30x10 長方形卡片。border_title 放卡號名稱、內文放各區。"""
+    """通用卡牌。完整模式給 master-detail 與手牌攤開，compact 給 2×5 主要發展格。
+
+    compact=True 時只畫「名稱＋持有者」，符合規格第 2 節的精簡顯示模式。
+    owner 顯示持有者（例如「P2」）；規格第 7 節建議的屬性。
+    """
 
     DEFAULT_CSS = f"""
     CardWidget {{
@@ -185,13 +189,21 @@ class CardWidget(Static):
     CardWidget.major {{
         border: round $success;
     }}
+    CardWidget.compact {{
+        width: 14;
+        min-width: 14;
+        height: 4;
+    }}
     """
 
     def __init__(
         self,
         card_id: str,
         theme: Theme | None = None,
+        *,
         selected: bool = False,
+        compact: bool = False,
+        owner: str | None = None,
     ) -> None:
         look = theme if theme is not None else DEFAULT_THEME
         classes = []
@@ -199,9 +211,39 @@ class CardWidget(Static):
             classes.append("selected")
         if card_id in MAJOR_NAMES and card_id not in CARDS:
             classes.append("major")
-        super().__init__(card_body(card_id, look), classes=" ".join(classes))
-        self.border_title = card_title(card_id, look)
+        if compact:
+            classes.append("compact")
+        body = "" if compact else card_body(card_id, look)
+        super().__init__(body, classes=" ".join(classes))
         self.card_id = card_id
+        if compact:
+            self.border_title = card_compact_title(card_id, look, owner)
+        else:
+            self.border_title = card_title(card_id, look)
 
 
-__all__ = ["CARD_HEIGHT", "CARD_WIDTH", "CardWidget", "card_body", "card_title"]
+def card_zh_name(card_id: str, theme: Theme) -> str:
+    """卡牌短名：職業／次要取中文名，主要取中文名。給精簡卡用。"""
+    card = CARDS.get(card_id)
+    if card is not None:
+        return card.name_zh
+    return MAJOR_NAMES.get(card_id, card_id)
+
+
+def card_compact_title(card_id: str, theme: Theme, owner: str | None = None) -> str:
+    """精簡卡標題：名稱＋持有者。持有者是主要發展才會顯示。"""
+    name = card_zh_name(card_id, theme)
+    if owner:
+        return f"{name}　{owner}"
+    return name
+
+
+__all__ = [
+    "CARD_HEIGHT",
+    "CARD_WIDTH",
+    "CardWidget",
+    "card_body",
+    "card_compact_title",
+    "card_title",
+    "card_zh_name",
+]
