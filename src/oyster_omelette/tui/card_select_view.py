@@ -9,7 +9,7 @@ Enter 只關閉、不選卡。
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from textual.app import ComposeResult
 from textual.binding import Binding
@@ -19,6 +19,7 @@ from textual.widgets import Static
 
 from oyster_omelette.theme import DEFAULT_THEME, Theme
 from oyster_omelette.tui.card_widget import CardWidget
+from oyster_omelette.tui.shortcuts import option_number, shortcut_index
 
 PROMPT_ZH: dict[str, str] = {
     "只翻修": "只翻修，不打次要發展。",
@@ -85,7 +86,7 @@ class CardListModal(ModalScreen):
     def __init__(
         self,
         title: str,
-        items: list[tuple[str, str]],
+        items: Sequence[tuple[str, ...]],
         theme: Theme | None,
         *,
         read_only: bool = False,
@@ -93,7 +94,16 @@ class CardListModal(ModalScreen):
     ) -> None:
         super().__init__()
         self._title = title
-        self._items = list(items)
+        # 統一成 (label, card_id, enabled)；兩欄形式視為可選。
+        normalized = []
+        for item in items:
+            if len(item) == 2:
+                label, card_id = item
+                normalized.append((label, card_id, True))
+            else:
+                label, card_id, enabled = item
+                normalized.append((label, card_id, bool(enabled)))
+        self._items = normalized
         self._theme = theme if theme is not None else DEFAULT_THEME
         self._read_only = read_only
         self._on_confirm = on_confirm
@@ -104,7 +114,7 @@ class CardListModal(ModalScreen):
         return self._index
 
     @property
-    def items(self) -> list[tuple[str, str]]:
+    def items(self) -> list[tuple[str, str, bool]]:
         return self._items
 
     def compose(self) -> ComposeResult:
@@ -115,24 +125,29 @@ class CardListModal(ModalScreen):
                 yield Vertical(id="card-detail")
             if self._read_only:
                 yield Static(
-                    "方向鍵瀏覽　1-9 快選　Enter／Esc 關閉",
+                    "方向鍵瀏覽　1-9・0・A-Z　Enter／Esc 關閉",
                     id="card-hint",
                 )
             else:
                 yield Static(
-                    "方向鍵選卡　1-9 快選　Enter 確認　Esc 取消",
+                    "方向鍵選卡　1-9・0・A-Z 快選　Enter 確認　Esc 取消（灰階不可選）",
                     id="card-hint",
                 )
 
     def on_mount(self) -> None:
         self._render_detail()
 
+    def _current_enabled(self) -> bool:
+        if not self._items:
+            return False
+        return self._items[self._index][2]
+
     def _list_text(self) -> str:
         rows = []
-        for offset, (label, _card_id) in enumerate(self._items):
+        for offset, (label, _card_id, enabled) in enumerate(self._items):
             mark = "→" if offset == self._index else " "
-            number = f"{offset + 1}" if offset < 9 else " "
-            rows.append(f"{mark}{number} {label}")
+            row = f"{mark}{option_number(offset)} {label}"
+            rows.append(row if enabled else f"[dim]{row}[/dim]")
         return "\n".join(rows)
 
     def _render_detail(self) -> None:
@@ -140,7 +155,7 @@ class CardListModal(ModalScreen):
         detail.remove_children()
         if not self._items:
             return
-        label, card_id = self._items[self._index]
+        label, card_id, _enabled = self._items[self._index]
         if card_id:
             detail.mount(CardWidget(card_id, self._theme))
         else:
@@ -163,6 +178,8 @@ class CardListModal(ModalScreen):
         self._refresh()
 
     def action_confirm(self) -> None:
+        if not self._current_enabled():
+            return  # 灰階選項不可選
         if self._read_only or self._on_confirm is None:
             self.dismiss()
             return
@@ -183,14 +200,15 @@ class CardListModal(ModalScreen):
             self.action_next()
             event.stop()
             return
-        if event.character and event.character in "123456789":
-            index = int(event.character) - 1
-            if 0 <= index < len(self._items):
-                self._index = index
-                self._refresh()
-                if not self._read_only:
-                    self.action_confirm()
-                event.stop()
+        if event.character:
+            index = shortcut_index(event.character)
+            if index is None or index >= len(self._items):
+                return
+            self._index = index
+            self._refresh()
+            if not self._read_only and self._current_enabled():
+                self.action_confirm()
+            event.stop()
 
 
 class CardSelectionModal(CardListModal):

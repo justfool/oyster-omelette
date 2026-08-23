@@ -3,8 +3,7 @@
 from oyster_omelette.animals import house_animals
 from oyster_omelette.card_effects import note_gained_building
 from oyster_omelette.cards import (
-    lessons_4p_cost,
-    occupation_cost,
+    lessons_food_cost,
     play_minor,
     play_occupation,
 )
@@ -60,11 +59,7 @@ from oyster_omelette.picks import Picks, resolve_picks
 
 
 def _lessons_food_cost(player, space_id: str) -> int:
-    if space_id == "lessons_3p":
-        return 2
-    if space_id == "lessons_4p":
-        return lessons_4p_cost(len(player.occupations_played))
-    return occupation_cost(len(player.occupations_played))
+    return lessons_food_cost(player, space_id)
 
 
 def add_resource(player, resource: str, amount: int) -> None:

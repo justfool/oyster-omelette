@@ -118,3 +118,49 @@ def test_hand_screen_centers_box_on_real_app():
             assert abs(box.region.y + box.region.height / 2 - 20) <= 2
 
     asyncio.run(go())
+
+
+def _disabled_options():
+    return [("陶工", "A063", True), ("木工", "A116", False)]
+
+
+def test_enter_on_disabled_option_does_not_confirm():
+    chosen = []
+    modal = CardSelectionModal("測試", _disabled_options(), DEFAULT_THEME, lambda i: chosen.append(i))
+
+    async def go():
+        async with _ModalApp(modal).run_test(size=(100, 40)) as pilot:
+            await pilot.press("down")
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert chosen == []
+            assert modal.is_current
+            await pilot.press("up")
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+
+    asyncio.run(go())
+    assert chosen == [0]
+
+
+def test_shortcut_on_disabled_option_moves_without_confirm():
+    chosen = []
+    modal = CardSelectionModal("測試", _disabled_options(), DEFAULT_THEME, lambda i: chosen.append(i))
+
+    async def go():
+        async with _ModalApp(modal).run_test(size=(100, 40)) as pilot:
+            await pilot.press("2")
+            await pilot.pause()
+            assert modal.index == 1
+            assert chosen == []
+
+    asyncio.run(go())
+
+
+def test_disabled_row_is_dimmed_in_list_text():
+    modal = CardSelectionModal("測試", _disabled_options(), DEFAULT_THEME, lambda _i: None)
+    text = modal._list_text()
+    assert "[dim]" in text
+    assert "A116" not in text  # 列表只放名稱，不影響

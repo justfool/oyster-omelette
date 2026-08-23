@@ -199,6 +199,27 @@ def can_play_minor(player, card_id: str, game=None) -> bool:
     return _meets_prereq(player, card, game)
 
 
+def lessons_food_cost(player, space_id: str) -> int:
+    """這個上課格打職業要付的食物。3 人加格固定 2 食，4 人加格遞增。"""
+    if space_id == "lessons_3p":
+        return 2
+    if space_id == "lessons_4p":
+        return lessons_4p_cost(len(player.occupations_played))
+    return occupation_cost(len(player.occupations_played))
+
+
+def can_play_occupation(player, card_id: str, game=None, space_id: str = "lessons") -> bool:
+    """職業在手牌、付得起這個上課格的費用、且符合前提才可打。"""
+    if card_id not in player.occupations_hand:
+        return False
+    card = CARDS.get(card_id)
+    if card is None:
+        return False
+    if player.food < lessons_food_cost(player, space_id):
+        return False
+    return _meets_prereq(player, card, game)
+
+
 def play_minor(player, card_id: str, game=None) -> None:
     if not can_play_minor(player, card_id, game):
         return

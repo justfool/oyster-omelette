@@ -1,0 +1,14 @@
+feat: 發展技術改列表式選卡，主發／次發／職業條件不足灰階不可選
+
+- 移除 2×5 MajorImprovementModal（major_modal_view.py 與其測試整組刪除），
+  發展技術（major_or_minor）與翻修改走 CardListModal：供應區主要全部列出、
+  次要手牌全部列出，像次發一樣左列表右卡片詳情。
+- 主發／次發／職業的選項全部列出，費用或前提不符的以灰階（[dim]）顯示、
+  Enter 與快選鍵都不會確認；快選鍵仍可移過去看詳情。
+- 領域新增 cards.can_play_occupation（上課格費用＋前提），actions 的
+  _lessons_food_cost 改委派同一來源。
+- 快選編號抽成 tui/shortcuts.py（1~9、0、A~Z），ChoiceScreen 與
+  CardListModal 共用，避免循環 import。
+- TODO 對應行更新。
+
+Co-Authored-By: deepseek-v4-flash-0731 <noreply@deepseek.com>
