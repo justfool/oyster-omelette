@@ -33,6 +33,9 @@ class CardListModal(ModalScreen):
     否則秀提示文字。read_only 時 Enter 只關閉、不選卡。
     """
 
+    # 子類（HandScreen／SupplyScreen）要共用這份 CSS；關閉 scoped 讓它全域套用。
+    SCOPED_CSS = False
+
     BINDINGS = [
         Binding("escape", "cancel", "取消", show=True),
         Binding("enter", "confirm", "確認", show=True),
