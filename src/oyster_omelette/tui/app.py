@@ -28,6 +28,7 @@ from oyster_omelette.tui.farm_view import (
     cell_mark,
     farm_text,
     legal_cells_for,
+    legal_sow_cells,
     minimap_farm,
     minimap_text,
     should_show_farm_detail,
@@ -300,6 +301,8 @@ class OysterOmeletteApp(App):
         self.look = theme or load_theme()
         self.pending_space: str | None = None
         self.pending_row: int | None = None
+        self._pending_picks: Picks | None = None
+        self._pending_plow_target: tuple[int, int] | None = None
         self.god_actor: int = 0
         self.farm_open: bool = False
         self.trace = TraceLog(sink_path=trace_path)
@@ -683,6 +686,8 @@ class OysterOmeletteApp(App):
     def _clear_pending(self) -> None:
         self.pending_space = None
         self.pending_row = None
+        self._pending_picks = None
+        self._pending_plow_target = None
 
     def _pick_cell_digit(self, key: str) -> None:
         if key == "0":
@@ -775,6 +780,20 @@ class OysterOmeletteApp(App):
             self._offer_card(space_id, target, player)
             return
         options = space_options(self.game, player, space_id)
+        if space_id in {"sow_and_or_bake", "plow_and_or_sow"} and len(options) > 1:
+            title = f"{self.look.space_caption(space_id)}：選一個做法"
+
+            def on_sow_choice(
+                index: int, space_id=space_id, target=target, options=options
+            ) -> None:
+                picks = options[index][1]
+                if picks.sow:
+                    self._push_sow_field_screen(space_id, target, picks)
+                else:
+                    self._place_on(space_id, target, picks)
+
+            self.app.push_screen(ChoiceScreen(title, options, self.look, on_sow_choice))
+            return
         if len(options) > 1:
             title = f"{self.look.space_caption(space_id)}：選一個做法"
 
@@ -786,6 +805,75 @@ class OysterOmeletteApp(App):
             return
         picks = options[0][1] if options else None
         self._place_on(space_id, target, picks)
+
+    def _push_sow_field_screen(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: Picks,
+    ) -> None:
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            self.note("沒有人可以放，按 R 回家。")
+            return
+        player = self.game.players[turn]
+        legal = legal_sow_cells(player)
+        if not legal:
+            self.note("沒有空田可播。")
+            return
+        self._pending_picks = picks
+        self._pending_plow_target = target
+        caption = self.look.space_caption(space_id)
+
+        def on_confirm(cell: tuple[int, int]) -> None:
+            self._push_crop_screen(space_id, cell)
+
+        def on_cancel() -> None:
+            self._clear_pending()
+            self.note("取消選格。")
+
+        self.app.push_screen(
+            FarmScreen(
+                player,
+                self.look,
+                legal=legal,
+                title=f"選{caption}要播的田",
+                on_confirm=on_confirm,
+                on_cancel=on_cancel,
+            )
+        )
+        self.note(f"選{caption}要播的田：方向鍵選格後 Enter，Esc／0 取消。")
+
+    def _push_crop_screen(self, space_id: str, cell: tuple[int, int]) -> None:
+        """選好田後，彈出作物選單（只列手頭有種子的），確認後才放工人。"""
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            self._clear_pending()
+            return
+        player = self.game.players[turn]
+        row, col = cell
+        options: list[tuple[str, Picks]] = []
+        if player.grain > 0:
+            options.append(("播穀", Picks(sow_plants=[(row, col, "grain")])))
+        if player.vegetable > 0:
+            options.append(("播菜", Picks(sow_plants=[(row, col, "vegetable")])))
+        if not options:
+            self._clear_pending()
+            self.note("沒有種子可播。")
+            return
+
+        def on_confirm(index: int, space_id=space_id, options=options) -> None:
+            base = self._pending_picks
+            plow_target = self._pending_plow_target
+            crop_picks = options[index][1]
+            self._clear_pending()
+            if base is None:
+                return
+            final = merge_picks(base, crop_picks)
+            self._place_on(space_id, plow_target, final)
+
+        self.app.push_screen(ChoiceScreen("種什麼作物？", options, self.look, on_confirm))
+        self.note("方向鍵切作物，Enter 確認，Esc 取消。")
 
     def _offer_occupation(
         self, space_id: str, target: tuple[int, int] | None, player
