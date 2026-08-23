@@ -74,3 +74,23 @@ def test_digit_shortcut_selects_and_confirms():
             assert chosen == [1]
 
     asyncio.run(go())
+
+
+def test_hand_and_supply_screens_are_read_only_and_show_card_detail():
+    from oyster_omelette.game import Game
+    from oyster_omelette.tui.hand_view import HandScreen
+    from oyster_omelette.tui.supply_view import SupplyScreen
+
+    game = Game.setup(2)
+    hand = HandScreen("玩家1 職業手牌", game.players[0].occupations_hand, DEFAULT_THEME)
+    supply = SupplyScreen(game, DEFAULT_THEME)
+    assert hand._read_only
+    assert supply._read_only
+
+    async def go():
+        async with _ModalApp(hand).run_test(size=(100, 40)) as _pilot:
+            detail = hand.query_one("#card-detail")
+            cards = list(detail.query(CardWidget))
+            assert cards
+
+    asyncio.run(go())

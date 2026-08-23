@@ -1,24 +1,14 @@
-"""主要發展供應區彈窗：10 張卡片攤開，已被拿走的置灰並註明持有者。"""
+"""主要發展供應區瀏覽：J 看全部主要發展，用 master-detail 選卡骨架（唯讀）。
+
+與選卡共用 CardListModal 的視覺與按鍵，read_only：Enter 只關閉、不選卡。
+已被拿走的卡在左列表標明持有者。
+"""
 
 from __future__ import annotations
 
-from textual.app import ComposeResult
-from textual.binding import Binding
-from textual.containers import Horizontal, VerticalScroll
-from textual.screen import ModalScreen
-from textual.widgets import Static
-
 from oyster_omelette.majors import ALL_MAJORS, COSTS, POINTS
 from oyster_omelette.theme import DEFAULT_THEME, MAJOR_NAMES, Theme
-from oyster_omelette.tui.card_widget import CardWidget
-
-
-def _cost_line(major_id: str, theme: Theme) -> str:
-    bits = []
-    for resource, amount in COSTS[major_id].items():
-        icon = theme.icon(resource) or resource
-        bits.append(f"{icon}{amount}")
-    return " ".join(bits)
+from oyster_omelette.tui.card_select_view import CardListModal
 
 
 def _owner_of(major_id: str, players) -> int | None:
@@ -40,6 +30,14 @@ def major_summary_line(major_id: str, theme: Theme, owner: int | None) -> str:
     return f"{head}　{tail}"
 
 
+def _cost_line(major_id: str, theme: Theme) -> str:
+    bits = []
+    for resource, amount in COSTS[major_id].items():
+        icon = theme.icon(resource) or resource
+        bits.append(f"{icon}{amount}")
+    return " ".join(bits)
+
+
 def supply_text(game, theme: Theme) -> str:
     lines = []
     for major_id in ALL_MAJORS:
@@ -52,73 +50,28 @@ def supply_text(game, theme: Theme) -> str:
     return "\n".join(lines)
 
 
-class SupplyScreen(ModalScreen):
-    """按 J 彈：看目前主要發展供應區，卡片以長方形攤開。"""
+def _supply_items(game, theme: Theme) -> list[tuple[str, str]]:
+    items = []
+    for major_id in ALL_MAJORS:
+        owner = _owner_of(major_id, game.players)
+        name = MAJOR_NAMES.get(major_id, major_id)
+        label = name if owner is None else f"{name}（玩家{owner + 1} 已蓋）"
+        items.append((label, major_id))
+    return items
 
-    BINDINGS = [
-        Binding("escape", "close", "關閉", show=True),
-        Binding("j", "close", "關閉", show=False),
-        Binding("enter", "close", "關閉", show=False),
-    ]
-    CSS = """
-    SupplyScreen {
-        align: center middle;
-    }
-    #supply-box {
-        width: 100;
-        max-width: 95%;
-        height: auto;
-        max-height: 95%;
-        border: heavy $accent;
-        padding: 1 2;
-        background: $panel;
-    }
-    #supply-title {
-        text-style: bold;
-        color: $accent;
-        height: 1;
-        margin-bottom: 1;
-    }
-    #supply-hint {
-        color: $text-muted;
-        margin-top: 1;
-    }
-    CardWidget.taken {
-        opacity: 40%;
-    }
-    """
+
+class SupplyScreen(CardListModal):
+    """按 J 彈：看目前主要發展供應區，master-detail 唯讀。"""
 
     def __init__(self, game, theme: Theme | None = None) -> None:
-        super().__init__()
-        self._game = game
-        self._theme = theme if theme is not None else DEFAULT_THEME
-
-    def compose(self) -> ComposeResult:
-        with VerticalScroll(id="supply-box"):
-            yield Static("主要發展供應區", id="supply-title")
-            majors = list(ALL_MAJORS)
-            # 3 張一列
-            for start in range(0, len(majors), 3):
-                chunk = majors[start : start + 3]
-                yield Horizontal(
-                    *[self._card_for(major_id) for major_id in chunk],
-                    classes="supply-row",
-                )
-            yield Static("Esc／J 關閉。拿走的卡會置灰，被誰拿了寫在標題。", id="supply-hint")
-
-    def _card_for(self, major_id: str):
-        owner = _owner_of(major_id, self._game.players)
-        widget = CardWidget(major_id, self._theme)
-        if owner is not None:
-            widget.add_class("taken")
-            widget.border_title = f"{widget.border_title}　P{owner + 1}"
-        return widget
-
-    def on_click(self) -> None:
-        self.dismiss()
-
-    def action_close(self) -> None:
-        self.dismiss()
+        look = theme if theme is not None else DEFAULT_THEME
+        super().__init__(
+            "主要發展供應區",
+            _supply_items(game, look),
+            look,
+            read_only=True,
+            on_confirm=None,
+        )
 
 
 __all__ = ["SupplyScreen", "major_summary_line", "supply_text"]

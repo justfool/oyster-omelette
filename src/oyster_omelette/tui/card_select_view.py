@@ -2,6 +2,9 @@
 
 照規格第 5 節：職業／次要發展卡採用「左列表 + 右卡片詳情」的 master-detail
 模式。方向鍵／數字快選，Enter 確認，Esc 取消，透過 callback 回傳選到的卡。
+
+read_only 為 True 時只瀏覽（例如 C／V 看手牌、J 看主要發展供應），
+Enter 只關閉、不選卡。
 """
 
 from __future__ import annotations
@@ -23,8 +26,12 @@ PROMPT_ZH: dict[str, str] = {
 }
 
 
-class CardSelectionModal(ModalScreen):
-    """左列表、右詳情的選卡 modal。items 是 (label, card_id|"") 清單。"""
+class CardListModal(ModalScreen):
+    """master-detail 選卡／看卡 modal 的共用骨架。
+
+    items 是 (label, card_id|"") 清單。card_id 有值時右側秀那張卡，
+    否則秀提示文字。read_only 時 Enter 只關閉、不選卡。
+    """
 
     BINDINGS = [
         Binding("escape", "cancel", "取消", show=True),
@@ -35,7 +42,7 @@ class CardSelectionModal(ModalScreen):
         Binding("right", "next", "下", show=False, priority=True),
     ]
     CSS = """
-    CardSelectionModal {
+    CardListModal {
         align: center middle;
     }
     #card-box {
@@ -75,14 +82,17 @@ class CardSelectionModal(ModalScreen):
     def __init__(
         self,
         title: str,
-        options: list[tuple[str, str]],
+        items: list[tuple[str, str]],
         theme: Theme | None,
-        on_confirm: Callable[[int], None],
+        *,
+        read_only: bool = False,
+        on_confirm: Callable[[int], None] | None = None,
     ) -> None:
         super().__init__()
         self._title = title
-        self._options = list(options)
-        self._look = theme if theme is not None else DEFAULT_THEME
+        self._items = list(items)
+        self._theme = theme if theme is not None else DEFAULT_THEME
+        self._read_only = read_only
         self._on_confirm = on_confirm
         self._index = 0
 
@@ -90,23 +100,33 @@ class CardSelectionModal(ModalScreen):
     def index(self) -> int:
         return self._index
 
+    @property
+    def items(self) -> list[tuple[str, str]]:
+        return self._items
+
     def compose(self) -> ComposeResult:
         with Vertical(id="card-box"):
             yield Static(self._title, id="card-title")
             with Horizontal(id="card-body"):
                 yield Static(self._list_text(), id="card-list")
                 yield Vertical(id="card-detail")
-            yield Static(
-                "方向鍵選卡　1-9 快選　Enter 確認　Esc 取消",
-                id="card-hint",
-            )
+            if self._read_only:
+                yield Static(
+                    "方向鍵瀏覽　1-9 快選　Enter／Esc 關閉",
+                    id="card-hint",
+                )
+            else:
+                yield Static(
+                    "方向鍵選卡　1-9 快選　Enter 確認　Esc 取消",
+                    id="card-hint",
+                )
 
     def on_mount(self) -> None:
         self._render_detail()
 
     def _list_text(self) -> str:
         rows = []
-        for offset, (label, _card_id) in enumerate(self._options):
+        for offset, (label, _card_id) in enumerate(self._items):
             mark = "→" if offset == self._index else " "
             number = f"{offset + 1}" if offset < 9 else " "
             rows.append(f"{mark}{number} {label}")
@@ -115,11 +135,11 @@ class CardSelectionModal(ModalScreen):
     def _render_detail(self) -> None:
         detail = self.query_one("#card-detail", Vertical)
         detail.remove_children()
-        if not self._options:
+        if not self._items:
             return
-        label, card_id = self._options[self._index]
+        label, card_id = self._items[self._index]
         if card_id:
-            detail.mount(CardWidget(card_id, self._look))
+            detail.mount(CardWidget(card_id, self._theme))
         else:
             detail.mount(Static(PROMPT_ZH.get(label, label)))
 
@@ -128,19 +148,19 @@ class CardSelectionModal(ModalScreen):
         self._render_detail()
 
     def action_prev(self) -> None:
-        if not self._options:
+        if not self._items:
             return
-        self._index = (self._index - 1) % len(self._options)
+        self._index = (self._index - 1) % len(self._items)
         self._refresh()
 
     def action_next(self) -> None:
-        if not self._options:
+        if not self._items:
             return
-        self._index = (self._index + 1) % len(self._options)
+        self._index = (self._index + 1) % len(self._items)
         self._refresh()
 
     def action_confirm(self) -> None:
-        if not self._options:
+        if self._read_only or self._on_confirm is None:
             self.dismiss()
             return
         chosen = self._index
@@ -162,11 +182,48 @@ class CardSelectionModal(ModalScreen):
             return
         if event.character and event.character in "123456789":
             index = int(event.character) - 1
-            if 0 <= index < len(self._options):
+            if 0 <= index < len(self._items):
                 self._index = index
                 self._refresh()
-                self.action_confirm()
+                if not self._read_only:
+                    self.action_confirm()
                 event.stop()
 
 
-__all__ = ["CardSelectionModal"]
+class CardSelectionModal(CardListModal):
+    """左列表、右詳情的選卡 modal（read_only 為 False）。"""
+
+    def __init__(
+        self,
+        title: str,
+        options: list[tuple[str, str]],
+        theme: Theme | None,
+        on_confirm: Callable[[int], None],
+    ) -> None:
+        super().__init__(
+            title,
+            options,
+            theme,
+            read_only=False,
+            on_confirm=on_confirm,
+        )
+
+
+def card_items(cards: list[str], theme: Theme) -> list[tuple[str, str]]:
+    """把一張張卡變成 (中文名, 卡號) 清單。給看手牌用的 modal。"""
+    from oyster_omelette.cards import CARDS
+    from oyster_omelette.theme import MAJOR_NAMES
+
+    items = []
+    for card_id in cards:
+        card = CARDS.get(card_id)
+        if card is not None:
+            items.append((card.name_zh, card_id))
+        elif card_id in MAJOR_NAMES:
+            items.append((MAJOR_NAMES[card_id], card_id))
+        else:
+            items.append((card_id, card_id))
+    return items
+
+
+__all__ = ["CardListModal", "CardSelectionModal", "card_items"]
