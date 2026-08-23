@@ -1,4 +1,8 @@
-"""終端畫面。規則在 game / farmyard，這裡只負責顯示與按鍵。"""
+"""終端畫面。規則在 game / farmyard，這裡只負責顯示與按鍵。
+
+OysterOmeletteApp 是外殼：持有 Game 與 trace（測試會直接觸碰 app.game、
+app.look）。主要玩法畫面包成 MainGameScreen，照規格第 2／3 節的主畫面。
+"""
 
 from __future__ import annotations
 
@@ -8,7 +12,7 @@ from textual.app import ActionParseResult, App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, ScrollableContainer
 from textual.dom import DOMNode
-from textual.screen import ModalScreen
+from textual.screen import ModalScreen, Screen
 from textual.widgets import Footer, Header, Static
 
 from oyster_omelette.game import Game
@@ -214,59 +218,9 @@ def god_panel(game: Game, theme: Theme | None = None) -> str:
     return "\n".join(lines)
 
 
-class OysterOmeletteApp(App):
-    TITLE = "oyster-omelette"
-    SUB_TITLE = "農家樂（修訂版）"
-    CSS = """
-    Screen {
-        layout: vertical;
-    }
-    #status {
-        height: auto;
-        min-height: 1;
-        max-height: 3;
-        padding: 0 1;
-    }
-    #goods {
-        height: auto;
-    }
-    #main {
-        height: 1fr;
-    }
-    #minimap {
-        border: round green;
-        padding: 0 1;
-        width: 22;
-    }
-    #inspect {
-        border: round $primary;
-        padding: 0 1;
-        height: auto;
-        min-height: 5;
-        max-height: 12;
-    }
-    #debug {
-        display: none;
-        border: round $error 60%;
-        height: auto;
-        max-height: 14;
-    }
-    #debug.shown {
-        display: block;
-    }
-    #debug #debug-text {
-        height: auto;
-    }
-    .player-tag {
-        width: 5;
-        height: 3;
-        content-align: center middle;
-    }
-    .card-line {
-        height: 1;
-        color: $text-muted;
-    }
-    """
+class MainGameScreen(Screen):
+    """主畫面：行為板、資源列、農場、說明與底部狀態列。"""
+
     BINDINGS = [
         Binding("q", "quit", "離開"),
         Binding("p", "prepare", "準備"),
@@ -295,22 +249,36 @@ class OysterOmeletteApp(App):
         Binding("f9", "toggle_debug", "除錯軌跡", show=False),
     ]
 
-    def __init__(self, theme: Theme | None = None, trace_path: str | None = None) -> None:
+    def __init__(self) -> None:
         super().__init__()
-        self.game = Game.setup(player_count=2, deal="base")
-        self.look = theme or load_theme()
         self.pending_space: str | None = None
         self.pending_row: int | None = None
         self._pending_picks: Picks | None = None
         self._pending_plow_target: tuple[int, int] | None = None
         self.god_actor: int = 0
         self.farm_open: bool = False
-        self.trace = TraceLog(sink_path=trace_path)
         self.debug_open: bool = False
         self._last_select_line: str | None = None
         self.messages: list[str] = [
             "2 人熱座。方向鍵選格，Enter 放工人，I 看說明。滑鼠停在上方資源格看細節。按 P 準備第 1 回合。"
         ]
+
+    # 外殼（App）持有 game media；這裡統一從 app 讀。
+    @property
+    def game(self) -> Game:
+        return self.app.game
+
+    @property
+    def look(self) -> Theme:
+        return self.app.look
+
+    @look.setter
+    def look(self, value: Theme) -> None:
+        self.app.look = value
+
+    @property
+    def trace(self) -> TraceLog:
+        return self.app.trace
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -328,21 +296,14 @@ class OysterOmeletteApp(App):
     def on_mount(self) -> None:
         self.refresh_view()
 
+    def action_quit(self) -> None:
+        self.app.exit()
+
     def note(self, text: str) -> None:
         self.messages.append(text)
         self.messages = self.messages[-3:]
         self.trace.add("note", text)
         self.refresh_view()
-
-    async def run_action(
-        self,
-        action: str | ActionParseResult,
-        default_namespace: DOMNode | None = None,
-        namespaces: Mapping[str, DOMNode] | None = None,
-    ) -> bool:
-        if isinstance(action, str):
-            self.trace.add("action", action_line(action, default_namespace))
-        return await super().run_action(action, default_namespace, namespaces)
 
     def _picking_farm(self) -> bool:
         return self.pending_space is not None
@@ -372,8 +333,11 @@ class OysterOmeletteApp(App):
         ):
             harvest_hint = "　收成回合"
         god = "　上帝" if self.game.god_mode else ""
+        unplaced = ""
+        if turn is not None:
+            unplaced = f"　剩餘工人 {self.game.players[turn].unplaced_workers}"
         self.query_one("#status", Static).update(
-            f"回合 {self.game.round}　{phase}　輪到 {who}{harvest_hint}{god}"
+            f"回合 {self.game.round}　{phase}　輪到 {who}{unplaced}{harvest_hint}{god}"
         )
         self.query_one(GoodsBar).load(self.game, self.look)
         board = self._board()
@@ -460,12 +424,7 @@ class OysterOmeletteApp(App):
         self._log_selection()
 
     def _log_selection(self) -> None:
-        """把目前選取的狀態寫進軌跡：誰被選中、class 與 focus 有沒有跟上。
-
-        選中顏色由 .selected class 與 :focus 驅動，記下此刻哪些格子抓著
-        .selected，才能看出「方向鍵有動、顏色卻沒更新」是選取沒對上，
-        還是 class 卡在舊格子。
-        """
+        """把目前選取的狀態寫進 trace：誰被選中、class 與 focus 有沒有跟上。"""
         cartoon = self.query(".selected")
         tagged = [_selected_label(w) for w in cartoon]
         if self._picking_farm():
@@ -505,7 +464,7 @@ class OysterOmeletteApp(App):
 
     def action_inspect(self) -> None:
         slot = self._board().selected_slot()
-        self.push_screen(InspectScreen(inspect_text(slot, self.look)))
+        self.app.push_screen(InspectScreen(inspect_text(slot, self.look)))
 
     def _current_actor(self) -> int | None:
         if self.game.god_mode:
@@ -522,7 +481,7 @@ class OysterOmeletteApp(App):
             self.note("目前沒有玩家可看。")
             return
         player = self.game.players[actor]
-        self.push_screen(
+        self.app.push_screen(
             HandScreen(
                 f"玩家{actor + 1} 職業手牌（{len(player.occupations_hand)} 張）",
                 player.occupations_hand,
@@ -536,7 +495,7 @@ class OysterOmeletteApp(App):
             self.note("目前沒有玩家可看。")
             return
         player = self.game.players[actor]
-        self.push_screen(
+        self.app.push_screen(
             HandScreen(
                 f"玩家{actor + 1} 次要發展手牌（{len(player.minors_hand)} 張）",
                 player.minors_hand,
@@ -598,11 +557,11 @@ class OysterOmeletteApp(App):
     def action_toggle_god(self) -> None:
         self.game.god_mode = not self.game.god_mode
         if self.game.god_mode:
-            self.SUB_TITLE = "農家樂（上帝模式）"
+            self.app.SUB_TITLE = "農家樂（上帝模式）"
             self.god_actor = 0
             self.note("上帝模式開啟：可略過大部分檢查，並顯示未翻開的回合卡與手牌。N 換操作者。")
         else:
-            self.SUB_TITLE = "農家樂（修訂版）"
+            self.app.SUB_TITLE = "農家樂（修訂版）"
             self.note("上帝模式關閉。")
 
     def action_prepare(self) -> None:
@@ -619,7 +578,7 @@ class OysterOmeletteApp(App):
 
     def action_go_home(self) -> None:
         if not self.game.work_phase and not self.game.god_mode:
-            self.note("現在不在工作階段。")
+            self.note("現在不是工作階段。")
             return
         self.game.return_home()
         if is_harvest_round(self.game.round):
@@ -665,10 +624,10 @@ class OysterOmeletteApp(App):
         )
 
     def action_show_score(self) -> None:
-        self.push_screen(ScoreScreen(self.game))
+        self.app.push_screen(ScoreScreen(self.game))
 
     def action_show_supply(self) -> None:
-        self.push_screen(SupplyScreen(self.game, self.look))
+        self.app.push_screen(SupplyScreen(self.game, self.look))
 
     def on_key(self, event) -> None:
         self.trace.add("key", key_line(event.key, event.character, self.focused))
@@ -679,9 +638,23 @@ class OysterOmeletteApp(App):
                 self._pick_cell_digit(event.character)
                 event.stop()
             return
-        if event.character in SPACE_KEYS and event.character not in "idcvj":
-            self.place_by_key(event.character)
-            event.stop()
+        # 有綁定的單字母鍵（q/p/r/m/s/g/n/t...）一律不當空格快選，
+        # 讓 binding 優先解析，避免後期回合卡翻開後被 on_key 吃掉。
+        if event.character in SPACE_KEYS and event.character not in self._reserved_keys():
+            # 只有在真的開始放工人時才吃掉這個按鍵；超出格子數的字母
+            # 就放行給 binding（離開、準備、回家...）接手。
+            if self.place_by_key(event.character):
+                event.stop()
+
+    def _reserved_keys(self) -> frozenset[str]:
+        """BINDINGS 裡佔用的單字母鍵。"""
+        reserved: set[str] = set()
+        for binding in self.BINDINGS:
+            for key in binding.key.split(","):
+                single = key.split("+")[-1]
+                if len(single) == 1 and single.isalpha():
+                    reserved.add(single)
+        return frozenset(reserved)
 
     def _clear_pending(self) -> None:
         self.pending_space = None
@@ -706,20 +679,22 @@ class OysterOmeletteApp(App):
             self._offer_or_place(space_id, target)
             return
 
-    def place_by_key(self, key: str) -> None:
+    def place_by_key(self, key: str) -> bool:
+        """用字母／數字鍵放工人；真的開始放回 True，否則 False。"""
         if key not in SPACE_KEYS:
-            return
+            return False
         index = SPACE_KEYS.index(key)
         slots = board_slots(self.game, god_mode=self.game.god_mode)
         revealed = [slot for slot in slots if not slot.face_down]
         if index >= len(revealed):
             self.note("沒有這個按鍵對應的格子。")
-            return
+            return False
         space_id = revealed[index].space_id
         if not space_id:
             self.note("沒有這個按鍵對應的格子。")
-            return
+            return False
         self._begin_or_place(space_id)
+        return True
 
     def _begin_or_place(self, space_id: str) -> None:
         if space_id in NEEDS_CELL:
@@ -747,7 +722,7 @@ class OysterOmeletteApp(App):
             self._clear_pending()
             self.note("取消選格。")
 
-        self.push_screen(
+        self.app.push_screen(
             FarmScreen(
                 player,
                 self.look,
@@ -764,7 +739,7 @@ class OysterOmeletteApp(App):
             return
         turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
         if turn is None:
-            self.note("沒有人可以放了，按 R 回家。")
+            self.note("沒有人可以放，按 R 回家。")
             return
         player = self.game.players[turn]
         if space_id in {"lessons", "lessons_3p", "lessons_4p"}:
@@ -801,7 +776,7 @@ class OysterOmeletteApp(App):
                 picks = options[index][1]
                 self._place_on(space_id, target, picks)
 
-            self.push_screen(ChoiceScreen(title, options, self.look, on_confirm))
+            self.app.push_screen(ChoiceScreen(title, options, self.look, on_confirm))
             return
         picks = options[0][1] if options else None
         self._place_on(space_id, target, picks)
@@ -923,7 +898,7 @@ class OysterOmeletteApp(App):
         else:
             turn = self.game.whose_turn()
         if turn is None:
-            self.note("沒有人可以放了，按 R 回家。")
+            self.note("沒有人可以放，按 R 回家。")
             return
         result = self.game.place_worker(turn, space_id, target=target, picks=picks)
         if result.ok:
@@ -933,6 +908,144 @@ class OysterOmeletteApp(App):
             self.note(f"玩家{turn + 1}放到{self.look.space_caption(space_id)}{extra}。")
         else:
             self.note(f"不能放：{result.error}")
+
+
+class OysterOmeletteApp(App):
+    """外殼：持有 game 與 trace，啟動時把 MainGameScreen 設為預設畫面。"""
+
+    TITLE = "oyster-omelette"
+    SUB_TITLE = "農家樂（修訂版）"
+    CSS = """
+    MainGameScreen {
+        layout: vertical;
+    }
+    #status {
+        height: auto;
+        min-height: 1;
+        max-height: 3;
+        padding: 0 1;
+    }
+    #goods {
+        height: auto;
+    }
+    #main {
+        height: 1fr;
+    }
+    #minimap {
+        border: round green;
+        padding: 0 1;
+        width: 22;
+    }
+    #inspect {
+        border: round $primary;
+        padding: 0 1;
+        height: auto;
+        min-height: 5;
+        max-height: 12;
+    }
+    #debug {
+        display: none;
+        border: round $error 60%;
+        height: auto;
+        max-height: 14;
+    }
+    #debug.shown {
+        display: block;
+    }
+    #debug #debug-text {
+        height: auto;
+    }
+    .player-tag {
+        width: 5;
+        height: 3;
+        content-align: center middle;
+    }
+    .card-line {
+        height: 1;
+        color: $text-muted;
+    }
+    """
+
+    def __init__(self, theme: Theme | None = None, trace_path: str | None = None) -> None:
+        super().__init__()
+        self.game: Game = Game.setup(player_count=2, deal="base")
+        self.look: Theme = theme or load_theme()
+        self.trace = TraceLog(sink_path=trace_path)
+
+    def get_default_screen(self) -> Screen:
+        return MainGameScreen()
+
+    # 以下把主畫面的內部狀態鏡射到 App 層，讓既有測試仍可直接讀寫；
+    # 實際資料在 MainGameScreen，這裡只是轉址。
+    def _main_screen(self) -> MainGameScreen:
+        for screen in self.screen_stack:
+            if isinstance(screen, MainGameScreen):
+                return screen
+        return MainGameScreen()
+
+    @property
+    def pending_space(self) -> str | None:
+        return self._main_screen().pending_space
+
+    @pending_space.setter
+    def pending_space(self, value: str | None) -> None:
+        self._main_screen().pending_space = value
+
+    @property
+    def pending_row(self) -> int | None:
+        return self._main_screen().pending_row
+
+    @pending_row.setter
+    def pending_row(self, value: int | None) -> None:
+        self._main_screen().pending_row = value
+
+    @property
+    def farm_open(self) -> bool:
+        return self._main_screen().farm_open
+
+    @farm_open.setter
+    def farm_open(self, value: bool) -> None:
+        self._main_screen().farm_open = value
+
+    @property
+    def god_actor(self) -> int:
+        return self._main_screen().god_actor
+
+    @god_actor.setter
+    def god_actor(self, value: int) -> None:
+        self._main_screen().god_actor = value
+
+    @property
+    def debug_open(self) -> bool:
+        return self._main_screen().debug_open
+
+    @debug_open.setter
+    def debug_open(self, value: bool) -> None:
+        self._main_screen().debug_open = value
+
+    @property
+    def messages(self) -> list[str]:
+        return self._main_screen().messages
+
+    @messages.setter
+    def messages(self, value: list[str]) -> None:
+        self._main_screen().messages = value
+
+    def _picking_farm(self) -> bool:
+        return self._main_screen()._picking_farm()
+
+    def refresh_view(self) -> None:
+        self._main_screen().refresh_view()
+
+    async def run_action(
+        self,
+        action: str | ActionParseResult,
+        default_namespace: DOMNode | None = None,
+        namespaces: Mapping[str, DOMNode] | None = None,
+    ) -> bool:
+        if isinstance(action, str):
+            self.trace.add("action", action_line(action, default_namespace))
+        return await super().run_action(action, default_namespace, namespaces)
 
 
 def main(argv: list[str] | None = None) -> None:

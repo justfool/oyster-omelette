@@ -128,6 +128,52 @@ def test_plow_picking_blocks_app_shortcuts_like_modal():
     asyncio.run(go())
 
 
+def test_quit_from_main_screen_exits_app():
+    """主畫面按 Q 要真的離開 App，不是什麼都不做。"""
+    from oyster_omelette.tui.app import MainGameScreen
+
+    app = _app()
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            assert isinstance(app.screen, MainGameScreen)
+            await pilot.press("q")
+            # 讓 ExitApp 訊息有機會被處理
+            await asyncio.sleep(0)
+            assert app._exit
+
+    asyncio.run(go())
+
+
+def test_binding_letters_not_shadowed_when_in_space_range():
+    """後期回合卡全翻後，m（農場）等綁定字母仍要優先，不能被空格快選吃掉。"""
+    from oyster_omelette.board import DEFAULT_ROUND_CARDS
+    from oyster_omelette.tui.app import MainGameScreen
+
+    app = OysterOmeletteApp()
+    app.game = _Game.setup(2, round_cards=list(DEFAULT_ROUND_CARDS))
+    app.game.prepare_round()
+    # 把 13 張回合卡全翻開 → 24 格全顯示，'m' 剛好落在格子索引內
+    for _ in range(13):
+        app.game.return_home()
+        app.game.prepare_round()
+
+    assert "m" in MainGameScreen()._reserved_keys()
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            from oyster_omelette.tui.spaces import board_slots
+
+            revealed = [slot for slot in board_slots(app.game) if not slot.face_down]
+            assert len(revealed) >= 22  # 'm' 索引 21 落在範圍內才有意義
+            await pilot.press("m")
+            await pilot.pause()
+            # 'm' 是 toggle_farm：農場大圖應被展開，而不是去放工人
+            assert app.farm_open
+
+    asyncio.run(go())
+
+
 def test_plow_after_cancel_inspect_works_again():
     from oyster_omelette.tui.app import InspectScreen
 
