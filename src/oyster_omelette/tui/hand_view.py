@@ -1,16 +1,14 @@
-"""手牌彈窗：C 看職業、V 看次要，卡片以長方形攤開。"""
+"""手牌瀏覽：C 看職業、V 看次要，用 master-detail 選卡骨架（唯讀）。
+
+與選卡（CardSelectionModal）共用 CardListModal 的視覺與按鍵，只是
+read_only：Enter 只關閉、不選卡。
+"""
 
 from __future__ import annotations
 
-from textual.app import ComposeResult
-from textual.binding import Binding
-from textual.containers import Horizontal, VerticalScroll
-from textual.screen import ModalScreen
-from textual.widgets import Static
-
 from oyster_omelette.cards import CARDS
 from oyster_omelette.theme import DEFAULT_THEME, Theme
-from oyster_omelette.tui.card_widget import CardWidget
+from oyster_omelette.tui.card_select_view import CardListModal, card_items
 
 
 def _cost_bits(card, theme: Theme) -> str:
@@ -51,74 +49,18 @@ def hand_text(card_ids: list[str], theme: Theme) -> str:
     return "\n".join(card_line(card_id, theme) for card_id in card_ids)
 
 
-class HandScreen(ModalScreen):
-    """手牌 modal：每張卡是一個 CardWidget，橫排、超過自動換行。"""
-
-    BINDINGS = [
-        Binding("escape", "close", "關閉", show=True),
-        Binding("c", "close", "關閉", show=False),
-        Binding("v", "close", "關閉", show=False),
-        Binding("enter", "close", "關閉", show=False),
-    ]
-    CSS = """
-    HandScreen {
-        align: center middle;
-    }
-    #hand-box {
-        width: 100;
-        max-width: 95%;
-        height: auto;
-        max-height: 90%;
-        border: heavy $accent;
-        padding: 1 2;
-        background: $panel;
-    }
-    #hand-title {
-        text-style: bold;
-        color: $accent;
-        height: 1;
-        margin-bottom: 1;
-    }
-    #hand-cards {
-        height: auto;
-        width: auto;
-    }
-    #hand-empty {
-        color: $text-muted;
-        padding: 1 0;
-    }
-    #hand-hint {
-        color: $text-muted;
-        margin-top: 1;
-    }
-    """
+class HandScreen(CardListModal):
+    """手牌瀏覽 modal：左列表、右卡片詳情，唯讀。"""
 
     def __init__(self, title: str, cards: list[str], theme: Theme | None = None) -> None:
-        super().__init__()
-        self._title = title
-        self._cards = list(cards)
-        self._theme = theme if theme is not None else DEFAULT_THEME
-
-    def compose(self) -> ComposeResult:
-        with VerticalScroll(id="hand-box"):
-            yield Static(self._title, id="hand-title")
-            if not self._cards:
-                yield Static("（沒有卡）", id="hand-empty")
-            else:
-                # 一列 3 張卡（3×30=90，箱寬 100 剛好）
-                for start in range(0, len(self._cards), 3):
-                    chunk = self._cards[start : start + 3]
-                    yield Horizontal(
-                        *[CardWidget(card_id, self._theme) for card_id in chunk],
-                        classes="hand-row",
-                    )
-            yield Static("Esc／C／V 關閉", id="hand-hint")
-
-    def on_click(self) -> None:
-        self.dismiss()
-
-    def action_close(self) -> None:
-        self.dismiss()
+        look = theme if theme is not None else DEFAULT_THEME
+        super().__init__(
+            title,
+            card_items(cards, look),
+            look,
+            read_only=True,
+            on_confirm=None,
+        )
 
 
 __all__ = ["HandScreen", "card_line", "hand_text"]
