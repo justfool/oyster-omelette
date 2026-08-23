@@ -1,6 +1,6 @@
 """畫面主題：沒指定就用 default，可換成文字或自訂 JSON。"""
 
-from oyster_omelette.theme import DEFAULT_THEME, builtin_theme_file, load_theme
+from oyster_omelette.theme import DEFAULT_ICONS, DEFAULT_THEME, builtin_theme_file, load_theme
 
 
 def test_no_spec_uses_default_theme(monkeypatch):
@@ -95,3 +95,13 @@ def test_default_json_includes_worker_icons():
     loaded = load_theme(str(builtin_theme_file()))
     assert loaded.icon("worker_1") == DEFAULT_THEME.icon("worker_1")
     assert loaded.icon("face_down") == DEFAULT_THEME.icon("face_down")
+
+
+def test_no_emoji_uses_fe0f_or_zwj():
+    """含 U+FE0F／ZWJ 的 emoji 在部分終端機會被算成超寬，弄壞固定寬框線。"""
+    for key, icon in DEFAULT_ICONS.items():
+        assert "\ufe0f" not in icon, f"{key} 帶 FE0F 變異選擇器"
+        assert "\u200d" not in icon, f"{key} 帶 ZWJ"
+    # 重點：發展技術等原超寬對象現在都是穩定 2 欄、無 FE0F
+    assert "major_or_minor" in DEFAULT_ICONS
+    assert "\ufe0f" not in DEFAULT_ICONS["major_or_minor"]
