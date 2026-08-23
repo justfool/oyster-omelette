@@ -13,9 +13,11 @@ from textual.widgets import Footer, Header, Static
 
 from oyster_omelette.game import Game
 from oyster_omelette.harvest import is_harvest_round
+from oyster_omelette.majors import ALL_MAJORS, can_take_major
 from oyster_omelette.picks import Picks, space_options
 from oyster_omelette.theme import DEFAULT_THEME, Theme, load_theme
 from oyster_omelette.tui.board_view import BoardView
+from oyster_omelette.tui.card_select_view import CardSelectionModal
 from oyster_omelette.tui.choice_view import ChoiceScreen
 from oyster_omelette.tui.debug_log import TraceLog, action_line, key_line
 from oyster_omelette.tui.farm_view import (
@@ -38,6 +40,7 @@ from oyster_omelette.tui.goods_view import (
     goods_text,
 )
 from oyster_omelette.tui.hand_view import HandScreen
+from oyster_omelette.tui.major_modal_view import MajorImprovementModal
 from oyster_omelette.tui.score_view import ScoreScreen
 from oyster_omelette.tui.spaces import (
     NEEDS_CELL,
@@ -717,6 +720,18 @@ class OysterOmeletteApp(App):
             self.note("沒有人可以放了，按 R 回家。")
             return
         player = self.game.players[turn]
+        if space_id in {"lessons", "lessons_3p", "lessons_4p"}:
+            self._offer_occupation(space_id, target, player)
+            return
+        if space_id in {
+            "meeting_place",
+            "family_growth",
+            "family_growth_without_room",
+            "major_or_minor",
+            "renovation",
+        }:
+            self._offer_card(space_id, target, player)
+            return
         options = space_options(self.game, player, space_id)
         if len(options) > 1:
             title = f"{self.look.space_caption(space_id)}：選一個做法"
@@ -729,6 +744,75 @@ class OysterOmeletteApp(App):
             return
         picks = options[0][1] if options else None
         self._place_on(space_id, target, picks)
+
+    def _offer_occupation(
+        self, space_id: str, target: tuple[int, int] | None, player
+    ) -> None:
+        """職業卡走 master-detail 選卡 modal。"""
+        items = [(card_zh(card_id, self.look), card_id) for card_id in player.occupations_hand]
+        if not items:
+            self.note("沒有職業手牌可打。")
+            return
+
+        def on_confirm(index: int, space_id=space_id, target=target, items=items) -> None:
+            self._place_on(space_id, target, Picks(occupation=items[index][1]))
+
+        self.push_screen(CardSelectionModal("選職業卡", items, self.look, on_confirm))
+        self.note("職業手牌：方向鍵選卡後 Enter。Esc 取消。")
+
+    def _offer_card(self, space_id: str, target: tuple[int, int] | None, player) -> None:
+        """次要發展／主要發展的卡選。先給 2×5 主要格，取消再回次要清單。"""
+        if space_id in {"major_or_minor", "renovation"}:
+            supply = self.game.major_supply
+            buildable = [
+                mid for mid in ALL_MAJORS if mid in supply and can_take_major(player, supply, mid)
+            ]
+            if buildable:
+                self._push_major_modal(space_id, target, player)
+                return
+        self._offer_minor(space_id, target, player)
+
+    def _push_major_modal(self, space_id: str, target: tuple[int, int] | None, player) -> None:
+        title = f"{self.look.space_caption(space_id)}：選一張主要發展建造"
+
+        def on_confirm(major_id: str, space_id=space_id, target=target) -> None:
+            self._place_on(space_id, target, Picks(major=major_id, minor=""))
+
+        def on_cancel(space_id=space_id, target=target, player=player) -> None:
+            self._offer_minor(space_id, target, player)
+
+        self.push_screen(MajorImprovementModal(self.game, player, self.look, on_confirm, on_cancel))
+        self.note(title)
+
+    def _offer_minor(self, space_id: str, target: tuple[int, int] | None, player) -> None:
+        """次要發展的 master-detail 選卡 modal。"""
+        options = space_options(self.game, player, space_id)
+        items: list[tuple[str, str]] = []
+        for label, picks in options:
+            if picks.major:
+                continue
+            card_id = picks.minor or ""
+            items.append((label, card_id))
+        items = [(label, cid) for label, cid in items if cid or label]
+        if not items:
+            self._place_on(space_id, target, None)
+            return
+
+        def on_confirm(index: int, space_id=space_id, target=target, items=items) -> None:
+            label, card_id = items[index]
+            if card_id:
+                self._place_on(space_id, target, Picks(major="", minor=card_id))
+            else:
+                self._place_on(space_id, target, Picks(major="", minor=""))
+
+        self.push_screen(
+            CardSelectionModal(
+                f"{self.look.space_caption(space_id)}：選一張次要發展或跳過",
+                items,
+                self.look,
+                on_confirm,
+            )
+        )
 
     def _place_on(
         self,

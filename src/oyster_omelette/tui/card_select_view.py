@@ -1,0 +1,172 @@
+"""選卡 modal（master-detail）：左側選項清單、右側即時卡片詳情。
+
+照規格第 5 節：職業／次要發展卡採用「左列表 + 右卡片詳情」的 master-detail
+模式。方向鍵／數字快選，Enter 確認，Esc 取消，透過 callback 回傳選到的卡。
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+
+from textual.app import ComposeResult
+from textual.binding import Binding
+from textual.containers import Horizontal, Vertical
+from textual.screen import ModalScreen
+from textual.widgets import Static
+
+from oyster_omelette.theme import DEFAULT_THEME, Theme
+from oyster_omelette.tui.card_widget import CardWidget
+
+PROMPT_ZH: dict[str, str] = {
+    "只翻修": "只翻修，不打次要發展。",
+    "不打次要發展": "不打出次要發展。",
+}
+
+
+class CardSelectionModal(ModalScreen):
+    """左列表、右詳情的選卡 modal。items 是 (label, card_id|"") 清單。"""
+
+    BINDINGS = [
+        Binding("escape", "cancel", "取消", show=True),
+        Binding("enter", "confirm", "確認", show=True),
+        Binding("up", "prev", "上", show=False, priority=True),
+        Binding("down", "next", "下", show=False, priority=True),
+        Binding("left", "prev", "上", show=False, priority=True),
+        Binding("right", "next", "下", show=False, priority=True),
+    ]
+    CSS = """
+    CardSelectionModal {
+        align: center middle;
+    }
+    #card-box {
+        width: 82;
+        max-width: 95%;
+        height: auto;
+        max-height: 90%;
+        border: heavy $accent;
+        padding: 1 2;
+        background: $panel;
+    }
+    #card-title {
+        text-style: bold;
+        color: $accent;
+        height: 1;
+        margin-bottom: 1;
+    }
+    #card-body {
+        height: auto;
+    }
+    #card-list {
+        width: 26;
+        height: auto;
+    }
+    #card-detail {
+        width: 1fr;
+        height: auto;
+        padding: 0 1;
+        border-left: solid $primary;
+    }
+    #card-hint {
+        color: $text-muted;
+        margin-top: 1;
+    }
+    """
+
+    def __init__(
+        self,
+        title: str,
+        options: list[tuple[str, str]],
+        theme: Theme | None,
+        on_confirm: Callable[[int], None],
+    ) -> None:
+        super().__init__()
+        self._title = title
+        self._options = list(options)
+        self._look = theme if theme is not None else DEFAULT_THEME
+        self._on_confirm = on_confirm
+        self._index = 0
+
+    @property
+    def index(self) -> int:
+        return self._index
+
+    def compose(self) -> ComposeResult:
+        with Vertical(id="card-box"):
+            yield Static(self._title, id="card-title")
+            with Horizontal(id="card-body"):
+                yield Static(self._list_text(), id="card-list")
+                yield Vertical(id="card-detail")
+            yield Static(
+                "方向鍵選卡　1-9 快選　Enter 確認　Esc 取消",
+                id="card-hint",
+            )
+
+    def on_mount(self) -> None:
+        self._render_detail()
+
+    def _list_text(self) -> str:
+        rows = []
+        for offset, (label, _card_id) in enumerate(self._options):
+            mark = "→" if offset == self._index else " "
+            number = f"{offset + 1}" if offset < 9 else " "
+            rows.append(f"{mark}{number} {label}")
+        return "\n".join(rows)
+
+    def _render_detail(self) -> None:
+        detail = self.query_one("#card-detail", Vertical)
+        detail.remove_children()
+        if not self._options:
+            return
+        label, card_id = self._options[self._index]
+        if card_id:
+            detail.mount(CardWidget(card_id, self._look))
+        else:
+            detail.mount(Static(PROMPT_ZH.get(label, label)))
+
+    def _refresh(self) -> None:
+        self.query_one("#card-list", Static).update(self._list_text())
+        self._render_detail()
+
+    def action_prev(self) -> None:
+        if not self._options:
+            return
+        self._index = (self._index - 1) % len(self._options)
+        self._refresh()
+
+    def action_next(self) -> None:
+        if not self._options:
+            return
+        self._index = (self._index + 1) % len(self._options)
+        self._refresh()
+
+    def action_confirm(self) -> None:
+        if not self._options:
+            self.dismiss()
+            return
+        chosen = self._index
+        callback = self._on_confirm
+        self.dismiss()
+        callback(chosen)
+
+    def action_cancel(self) -> None:
+        self.dismiss()
+
+    def on_key(self, event) -> None:
+        if event.key in {"up", "left"}:
+            self.action_prev()
+            event.stop()
+            return
+        if event.key in {"down", "right"}:
+            self.action_next()
+            event.stop()
+            return
+        if event.character and event.character in "123456789":
+            index = int(event.character) - 1
+            if 0 <= index < len(self._options):
+                self._index = index
+                self._refresh()
+                self.action_confirm()
+                event.stop()
+
+
+__all__ = ["CardSelectionModal"]
