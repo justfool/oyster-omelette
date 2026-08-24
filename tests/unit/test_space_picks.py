@@ -3,7 +3,7 @@
 from oyster_omelette.farmyard import CellKind
 from oyster_omelette.game import Game
 from oyster_omelette.pastures import pasture_cells, pasture_count
-from oyster_omelette.picks import CardPicks, FieldPicks, Picks, space_options
+from oyster_omelette.picks import CardPicks, FencePicks, FieldPicks, Picks, space_options
 
 
 def test_space_options_lessons_default_is_first_card():
@@ -227,7 +227,9 @@ def test_renovation_and_fences_can_skip_fencing():
     player.clay = 2
     player.reed = 1
     player.wood = 4
-    assert game.place_worker(0, "renovation_and_fences", picks=Picks(fence_after_renovate=False)).ok
+    assert game.place_worker(
+        0, "renovation_and_fences", picks=FencePicks(fence_after_renovate=False)
+    ).ok
     assert player.farm.house_material() == CellKind.CLAY_ROOM
     assert pasture_count(player.farm) == 0
     assert player.wood == 4
