@@ -153,13 +153,13 @@
 class GameCard(Widget):
     # 必要
     title: str
-    card_type: str          # "occupation" | "minor" | "major"
+    card_type: str  # "occupation" | "minor" | "major"
     cost: str
     effect: str
 
     # 可選
-    owner: str | None       # "P1", "P2"...
-    compact: bool = False   # True 時用於 2×5 精簡顯示
+    owner: str | None  # "P1", "P2"...
+    compact: bool = False  # True 時用於 2×5 精簡顯示
 ```
 
 ### 顯示模式

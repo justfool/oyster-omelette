@@ -126,7 +126,9 @@ def _disabled_options():
 
 def test_enter_on_disabled_option_does_not_confirm():
     chosen = []
-    modal = CardSelectionModal("測試", _disabled_options(), DEFAULT_THEME, lambda i: chosen.append(i))
+    modal = CardSelectionModal(
+        "測試", _disabled_options(), DEFAULT_THEME, lambda i: chosen.append(i)
+    )
 
     async def go():
         async with _ModalApp(modal).run_test(size=(100, 40)) as pilot:
@@ -147,7 +149,9 @@ def test_enter_on_disabled_option_does_not_confirm():
 
 def test_shortcut_on_disabled_option_moves_without_confirm():
     chosen = []
-    modal = CardSelectionModal("測試", _disabled_options(), DEFAULT_THEME, lambda i: chosen.append(i))
+    modal = CardSelectionModal(
+        "測試", _disabled_options(), DEFAULT_THEME, lambda i: chosen.append(i)
+    )
 
     async def go():
         async with _ModalApp(modal).run_test(size=(100, 40)) as pilot:

@@ -22,7 +22,9 @@ def test_improvement_options_list_all_supply_majors_with_flags():
     for resource in ("wood", "clay", "reed", "stone"):
         setattr(player, resource, 0)
     options = improvement_options(game, player, DEFAULT_THEME)
-    majors = [(label, card_id, enabled) for label, card_id, enabled in options if card_id in ALL_MAJORS]
+    majors = [
+        (label, card_id, enabled) for label, card_id, enabled in options if card_id in ALL_MAJORS
+    ]
     assert len(majors) == len(ALL_MAJORS)
     assert all(enabled is False for _l, _c, enabled in majors)
 
