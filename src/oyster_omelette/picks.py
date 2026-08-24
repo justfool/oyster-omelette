@@ -1,8 +1,18 @@
-"""行動格方案。None 欄位跟自動代打；空字串表示這項跳過。"""
+"""行動格方案。每個行動家族一個平面 dataclass；None 欄位跟自動代打，空字串表示跳過。"""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, fields, replace
 
 
+@dataclass
+class CardPicks:
+    """打卡的格：上課、聚會所、生育、主發或次發、翻修。"""
+
+    occupation: str | None = None
+    minor: str | None = None
+    major: str | None = None
+
+
+# 未遷移家族暫用這個大雜燴，全部拆完就刪。
 @dataclass
 class Picks:
     occupation: str | None = None
@@ -20,6 +30,30 @@ class Picks:
     cook_animals: int | None = None
 
 
+_CARD_SPACES = frozenset(
+    {
+        "lessons",
+        "lessons_3p",
+        "lessons_4p",
+        "meeting_place",
+        "family_growth",
+        "family_growth_without_room",
+        "major_or_minor",
+        "renovation",
+    }
+)
+
+_FAMILY_OF_SPACE: dict[str, type] = {space_id: CardPicks for space_id in _CARD_SPACES}
+
+
+def picks_family_error(space_id: str, picks) -> str:
+    """picks 型別跟格子所屬家族不符時回 wrong_picks。"""
+    family = _FAMILY_OF_SPACE.get(space_id)
+    if family is not None and picks is not None and not isinstance(picks, family):
+        return "wrong_picks"
+    return ""
+
+
 def first_playable_minor(player, game=None) -> str:
     from oyster_omelette.cards import can_play_minor
 
@@ -29,11 +63,13 @@ def first_playable_minor(player, game=None) -> str:
     return ""
 
 
-def default_space_picks(player, space, game=None, target=None, cells=None) -> Picks:
+def default_space_picks(player, space, game=None, target=None, cells=None) -> CardPicks | Picks:
     """現在的代打：第一張付得起的牌、兩個都做、市場拿蘆葦。
     沒指定格子時擴建／圍籬把材料用完；有 target 就只做那一格。"""
     del cells
     occupation = player.occupations_hand[0] if player.occupations_hand else ""
+    if space.id in _CARD_SPACES:
+        return CardPicks(occupation=occupation)
     only_that_cell = target is not None
     return Picks(
         occupation=occupation,
@@ -49,40 +85,24 @@ def default_space_picks(player, space, game=None, target=None, cells=None) -> Pi
     )
 
 
-def merge_picks(auto: Picks, picks: Picks | None) -> Picks:
+def merge_picks(auto: CardPicks | Picks, picks: CardPicks | Picks | None) -> CardPicks | Picks:
+    """picks 裡不是 None 的欄位蓋掉 auto，其餘維持自動。"""
     if picks is None:
         return auto
-    return Picks(
-        occupation=auto.occupation if picks.occupation is None else picks.occupation,
-        minor=auto.minor if picks.minor is None else picks.minor,
-        major=auto.major if picks.major is None else picks.major,
-        sow=auto.sow if picks.sow is None else picks.sow,
-        bake=auto.bake if picks.bake is None else picks.bake,
-        plow=auto.plow if picks.plow is None else picks.plow,
-        market=auto.market if picks.market is None else picks.market,
-        continue_expand=(
-            auto.continue_expand if picks.continue_expand is None else picks.continue_expand
-        ),
-        continue_fence=(
-            auto.continue_fence if picks.continue_fence is None else picks.continue_fence
-        ),
-        fence_after_renovate=(
-            auto.fence_after_renovate
-            if picks.fence_after_renovate is None
-            else picks.fence_after_renovate
-        ),
-        sow_plants=auto.sow_plants if picks.sow_plants is None else picks.sow_plants,
-        bake_grain=auto.bake_grain if picks.bake_grain is None else picks.bake_grain,
-        cook_animals=auto.cook_animals if picks.cook_animals is None else picks.cook_animals,
-    )
+    overrides = {
+        f.name: getattr(picks, f.name) for f in fields(picks) if getattr(picks, f.name) is not None
+    }
+    return replace(auto, **overrides)
 
 
-def resolve_picks(player, space, game=None, target=None, cells=None, picks=None) -> Picks:
+def resolve_picks(
+    player, space, game=None, target=None, cells=None, picks=None
+) -> CardPicks | Picks:
     auto = default_space_picks(player, space, game, target, cells)
     return merge_picks(auto, picks)
 
 
-def picks_error(player, space, picks: Picks, game=None) -> str:
+def picks_error(player, space, picks, game=None) -> str:
     if space.id in {"lessons", "lessons_3p", "lessons_4p"}:
         if not picks.occupation:
             return "cannot_play_occupation"
@@ -101,6 +121,9 @@ def picks_error(player, space, picks: Picks, game=None) -> str:
             return "cannot_build_fireplace"
     if space.id == "resource_market_3p" and picks.market not in {"reed", "stone"}:
         return "illegal_cell"
+    # 以下是非打卡家族的欄位；遷移期間只有舊 Picks 有這些屬性。
+    if isinstance(picks, CardPicks):
+        return ""
     if picks.sow and picks.sow_plants is not None:
         return _sow_plants_error(player, picks.sow_plants)
     if picks.bake and picks.bake_grain is not None and picks.bake_grain < 0:
@@ -165,17 +188,19 @@ def _major_label(major_id: str) -> str:
     return f"{name} {' '.join(bits)}"
 
 
-def space_options(game, player, space_id: str) -> list[tuple[str, Picks]]:
+def space_options(game, player, space_id: str):
     """給畫面列選項。第一項是預設。空清單表示這格不必選。"""
     from oyster_omelette.cards import can_play_minor
 
     if space_id in {"lessons", "lessons_3p", "lessons_4p"}:
-        return [(_label(card_id), Picks(occupation=card_id)) for card_id in player.occupations_hand]
+        return [
+            (_label(card_id), CardPicks(occupation=card_id)) for card_id in player.occupations_hand
+        ]
     if space_id in {"meeting_place", "family_growth", "family_growth_without_room"}:
-        options = [("不打次要發展", Picks(minor=""))]
+        options = [("不打次要發展", CardPicks(minor=""))]
         for card_id in player.minors_hand:
             if can_play_minor(player, card_id, game):
-                options.append((_label(card_id), Picks(minor=card_id)))
+                options.append((_label(card_id), CardPicks(minor=card_id)))
         playable = [item for item in options if item[1].minor]
         if not playable:
             return []
@@ -183,15 +208,15 @@ def space_options(game, player, space_id: str) -> list[tuple[str, Picks]]:
         rest = [item for item in options if item is not default]
         return [default, *rest]
     if space_id in {"major_or_minor", "renovation"}:
-        options: list[tuple[str, Picks]] = []
+        options: list[tuple[str, CardPicks]] = []
         supply = game.major_supply if game is not None else []
         for major_id in supply:
-            options.append((_major_label(major_id), Picks(major=major_id, minor="")))
+            options.append((_major_label(major_id), CardPicks(major=major_id, minor="")))
         for card_id in player.minors_hand:
             if can_play_minor(player, card_id, game):
-                options.append((_label(card_id), Picks(major="", minor=card_id)))
+                options.append((_label(card_id), CardPicks(major="", minor=card_id)))
         if space_id == "renovation":
-            options.append(("只翻修", Picks(major="", minor="")))
+            options.append(("只翻修", CardPicks(major="", minor="")))
         return options
     if space_id == "sow_and_or_bake":
         return [

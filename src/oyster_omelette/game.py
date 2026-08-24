@@ -247,6 +247,12 @@ class Game:
         if space is None:
             return PlaceResult(ok=False, error="unknown_space")
 
+        from oyster_omelette.picks import picks_family_error
+
+        blocked = picks_family_error(space_id, picks)
+        if blocked:
+            return PlaceResult(ok=False, error=blocked)
+
         sharing = False
         if not self.god_mode:
             if not self.work_phase:

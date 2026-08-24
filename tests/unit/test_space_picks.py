@@ -3,7 +3,7 @@
 from oyster_omelette.farmyard import CellKind
 from oyster_omelette.game import Game
 from oyster_omelette.pastures import pasture_cells, pasture_count
-from oyster_omelette.picks import Picks, space_options
+from oyster_omelette.picks import CardPicks, Picks, space_options
 
 
 def test_space_options_lessons_default_is_first_card():
@@ -20,7 +20,7 @@ def test_lessons_can_play_second_occupation():
     game.prepare_round()
     player = game.players[0]
     first, second = player.occupations_hand[0], player.occupations_hand[1]
-    assert game.place_worker(0, "lessons", picks=Picks(occupation=second)).ok
+    assert game.place_worker(0, "lessons", picks=CardPicks(occupation=second)).ok
     assert player.occupations_played == [second]
     assert first in player.occupations_hand
 
@@ -30,7 +30,7 @@ def test_meeting_place_can_skip_minor():
     game.prepare_round()
     player = game.players[0]
     hand = list(player.minors_hand)
-    assert game.place_worker(0, "meeting_place", picks=Picks(minor="")).ok
+    assert game.place_worker(0, "meeting_place", picks=CardPicks(minor="")).ok
     assert player.is_start_player
     assert player.minors_played == []
     assert player.minors_hand == hand
@@ -55,7 +55,7 @@ def test_major_or_minor_rejects_unaffordable_major():
     game.prepare_round()
     player = game.players[0]
     player.clay = 0
-    result = game.place_worker(0, "major_or_minor", picks=Picks(major="fireplace_2", minor=""))
+    result = game.place_worker(0, "major_or_minor", picks=CardPicks(major="fireplace_2", minor=""))
     assert not result.ok
     assert "cannot_build_fireplace" in result.error
     assert player.majors == []
@@ -68,7 +68,7 @@ def test_major_or_minor_can_pick_later_major():
     player = game.players[0]
     player.clay = 3
     player.minors_hand = []
-    assert game.place_worker(0, "major_or_minor", picks=Picks(major="fireplace_3")).ok
+    assert game.place_worker(0, "major_or_minor", picks=CardPicks(major="fireplace_3")).ok
     assert "fireplace_3" in player.majors
     assert "fireplace_2" not in player.majors
 

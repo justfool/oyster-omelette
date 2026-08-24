@@ -55,7 +55,7 @@ from oyster_omelette.pastures import (
     shape_block_reason,
     shape_cost,
 )
-from oyster_omelette.picks import Picks, resolve_picks
+from oyster_omelette.picks import CardPicks, Picks, resolve_picks
 
 
 def _lessons_food_cost(player, space_id: str) -> int:
@@ -125,14 +125,14 @@ def _play_chosen_minor(player, game, minor: str) -> None:
         play_minor(player, minor, game)
 
 
-def _play_minor_plan(player, game, picks: Picks) -> None:
+def _play_minor_plan(player, game, picks: CardPicks | Picks) -> None:
     from oyster_omelette.picks import first_playable_minor
 
     minor = first_playable_minor(player, game) if picks.minor is None else picks.minor
     _play_chosen_minor(player, game, minor)
 
 
-def _play_chosen_major_or_minor(game, player, picks: Picks) -> None:
+def _play_chosen_major_or_minor(game, player, picks: CardPicks | Picks) -> None:
     major = picks.major
     if major is None:
         major = choose_major(player, game.major_supply) or ""
@@ -286,7 +286,7 @@ def resolve_space(
     space,
     target: tuple[int, int] | None = None,
     cells: set[tuple[int, int]] | None = None,
-    picks: Picks | None = None,
+    picks: CardPicks | Picks | None = None,
 ) -> None:
     plan = resolve_picks(player, space, game, target, cells, picks)
     _apply_space(game, player, space, target, cells, plan)
@@ -299,7 +299,7 @@ def _apply_space(
     space,
     target: tuple[int, int] | None,
     cells: set[tuple[int, int]] | None = None,
-    picks: Picks | None = None,
+    picks: CardPicks | Picks | None = None,
 ) -> None:
     plan = picks
     if space.resource is not None:

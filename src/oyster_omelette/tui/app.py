@@ -14,7 +14,7 @@ from textual.widgets import Footer, Header, Static
 from oyster_omelette.game import Game
 from oyster_omelette.harvest import is_harvest_round
 from oyster_omelette.majors import ALL_MAJORS
-from oyster_omelette.picks import Picks, merge_picks, space_options
+from oyster_omelette.picks import CardPicks, Picks, merge_picks, space_options
 from oyster_omelette.theme import DEFAULT_THEME, Theme, load_theme
 from oyster_omelette.tui.board_view import BoardView
 from oyster_omelette.tui.card_select_view import CardSelectionModal
@@ -301,7 +301,7 @@ class OysterOmeletteApp(App):
         self.look = theme or load_theme()
         self.pending_space: str | None = None
         self.pending_row: int | None = None
-        self._pending_picks: Picks | None = None
+        self._pending_picks: CardPicks | Picks | None = None
         self._pending_plow_target: tuple[int, int] | None = None
         self.god_actor: int = 0
         self.farm_open: bool = False
@@ -875,16 +875,14 @@ class OysterOmeletteApp(App):
         self.app.push_screen(ChoiceScreen("種什麼作物？", options, self.look, on_confirm))
         self.note("方向鍵切作物，Enter 確認，Esc 取消。")
 
-    def _offer_occupation(
-        self, space_id: str, target: tuple[int, int] | None, player
-    ) -> None:
+    def _offer_occupation(self, space_id: str, target: tuple[int, int] | None, player) -> None:
         items = occupation_options(self.game, player, space_id, self.look)
         if not items:
             self.note("沒有職業手牌可打。")
             return
 
         def on_confirm(index: int, space_id=space_id, target=target, items=items) -> None:
-            self._place_on(space_id, target, Picks(occupation=items[index][1]))
+            self._place_on(space_id, target, CardPicks(occupation=items[index][1]))
 
         self.app.push_screen(CardSelectionModal("選職業卡", items, self.look, on_confirm))
         self.note("職業手牌：方向鍵選卡後 Enter。灰階表示費用或前提不足。Esc 取消。")
@@ -900,11 +898,11 @@ class OysterOmeletteApp(App):
         def on_confirm(index: int, space_id=space_id, target=target, items=items) -> None:
             label, card_id, _enabled = items[index]
             if card_id in ALL_MAJORS:
-                picks = Picks(major=card_id, minor="")
+                picks = CardPicks(major=card_id, minor="")
             elif card_id:
-                picks = Picks(major="", minor=card_id)
+                picks = CardPicks(major="", minor=card_id)
             else:
-                picks = Picks(major="", minor="")
+                picks = CardPicks(major="", minor="")
             self._place_on(space_id, target, picks)
 
         self.app.push_screen(CardSelectionModal(title, items, self.look, on_confirm))
@@ -914,7 +912,7 @@ class OysterOmeletteApp(App):
         self,
         space_id: str | None,
         target: tuple[int, int] | None,
-        picks: Picks | None = None,
+        picks: CardPicks | Picks | None = None,
     ) -> None:
         if not space_id:
             return

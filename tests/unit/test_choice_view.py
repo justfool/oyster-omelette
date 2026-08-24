@@ -5,7 +5,7 @@ import asyncio
 from textual.app import App
 from textual.widgets import Static
 
-from oyster_omelette.picks import Picks
+from oyster_omelette.picks import CardPicks, Picks
 from oyster_omelette.theme import DEFAULT_THEME
 from oyster_omelette.tui.choice_view import ChoiceScreen, preview_text
 
@@ -23,18 +23,18 @@ class _ModalApp(App):
 
 
 def test_preview_for_occupation_shows_card_summary():
-    text = preview_text("荷蘭風車", Picks(occupation="A063"), DEFAULT_THEME)
+    text = preview_text("荷蘭風車", CardPicks(occupation="A063"), DEFAULT_THEME)
     assert "A063" in text
     assert "荷蘭風車" in text
 
 
 def test_preview_for_minor_shows_card_summary():
-    text = preview_text("樹籬看守", Picks(minor="A088"), DEFAULT_THEME)
+    text = preview_text("樹籬看守", CardPicks(minor="A088"), DEFAULT_THEME)
     assert "A088" in text
 
 
 def test_preview_for_major_shows_major_name():
-    text = preview_text("火爐", Picks(major="fireplace_2"), DEFAULT_THEME)
+    text = preview_text("火爐", CardPicks(major="fireplace_2"), DEFAULT_THEME)
     assert "火爐" in text
     assert "主要發展" in text
 
