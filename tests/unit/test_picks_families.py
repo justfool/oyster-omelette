@@ -3,6 +3,7 @@
 from oyster_omelette.game import Game
 from oyster_omelette.picks import (
     CardPicks,
+    CookPicks,
     ExpandPicks,
     FencePicks,
     FieldPicks,
@@ -68,6 +69,20 @@ def test_market_space_default_plan_is_market_picks():
 def test_market_space_rejects_other_picks_type():
     assert picks_family_error("resource_market_3p", CardPicks()) == "wrong_picks"
     assert picks_family_error("resource_market_3p", Picks()) == "wrong_picks"
+
+
+def test_cook_animals_default_plan_is_cook_picks():
+    game = Game.setup(1, round_cards=["sheep"] + ["fences"] * 13)
+    game.prepare_round()
+    player = game.players[0]
+    plan = default_space_picks(player, game.space("sheep"), game)
+    assert isinstance(plan, CookPicks)
+    assert plan.cook_animals is None
+
+
+def test_cook_animals_rejects_other_picks_type():
+    assert picks_family_error("sheep", CardPicks()) == "wrong_picks"
+    assert picks_family_error("cattle", Picks()) == "wrong_picks"
 
 
 def test_fence_spaces_default_plan_is_fence_picks():

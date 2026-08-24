@@ -5,10 +5,10 @@ from oyster_omelette.game import Game
 from oyster_omelette.pastures import pasture_cells, pasture_count
 from oyster_omelette.picks import (
     CardPicks,
+    CookPicks,
     FencePicks,
     FieldPicks,
     MarketPicks,
-    Picks,
     space_options,
 )
 
@@ -143,7 +143,7 @@ def test_sheep_market_can_let_extra_flee_with_fireplace():
     player.has_fireplace = True
     game.space("sheep").accumulated = 3
     food = player.food
-    assert game.place_worker(0, "sheep", picks=Picks(cook_animals=0)).ok
+    assert game.place_worker(0, "sheep", picks=CookPicks(cook_animals=0)).ok
     assert player.sheep == 1
     assert player.food == food
 
