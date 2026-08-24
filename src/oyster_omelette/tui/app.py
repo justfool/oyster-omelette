@@ -17,6 +17,7 @@ from oyster_omelette.majors import ALL_MAJORS, CraftPlan
 from oyster_omelette.picks import (
     CardPicks,
     CookPicks,
+    ExpandPicks,
     FieldPicks,
     PicksLike,
     merge_picks,
@@ -851,26 +852,53 @@ class OysterOmeletteApp(App):
         player = self.game.players[turn]
         legal = legal_cells_for(player, space_id)
         caption = self.look.space_caption(space_id)
+        multi = space_id == "fences"
 
-        def on_confirm(target: tuple[int, int], space_id=space_id) -> None:
+        def on_confirm(result: object) -> None:
             self._clear_pending()
-            self._offer_or_place(space_id, target)
+            if multi:
+                cells = result if isinstance(result, set) else {result}
+                self._place_on(space_id, None, None, cells=cells)
+            else:
+                assert isinstance(result, tuple)
+                self._after_cell_choice(space_id, result)
 
         def on_cancel() -> None:
             self._clear_pending()
             self.note("取消選格。")
 
+        hint = "方向鍵選格後 Enter，Esc／0 取消。"
+        if multi:
+            hint = "方向鍵選格，空白標記多格圍成一塊，Enter 確認，Esc／0 取消。"
         self.push_screen(
             FarmScreen(
                 player,
                 self.look,
                 legal=legal,
                 title=f"選{caption}的格子",
+                multi=multi,
                 on_confirm=on_confirm,
                 on_cancel=on_cancel,
             )
         )
-        self.note(f"選{caption}的格子：方向鍵選格後 Enter，Esc／0 取消。")
+        self.note(f"選{caption}的格子：{hint}")
+
+    def _after_cell_choice(self, space_id: str, target: tuple[int, int]) -> None:
+        """農場擴建選好一格後，先問只蓋這格還是連蓋到材料用完。"""
+        if space_id != "farm_expansion":
+            self._offer_or_place(space_id, target)
+            return
+
+        options: list[tuple[str, PicksLike]] = [
+            ("只蓋這一格", ExpandPicks(continue_expand=False)),
+            ("連蓋到材料用完", ExpandPicks(continue_expand=True)),
+        ]
+        title = "農場擴建"
+
+        def on_confirm(index: int) -> None:
+            self._place_on(space_id, target, options[index][1])
+
+        self.push_screen(ChoiceScreen(title, options, self.look, on_confirm))
 
     def _offer_or_place(self, space_id: str | None, target: tuple[int, int] | None) -> None:
         if not space_id:
@@ -1081,6 +1109,7 @@ class OysterOmeletteApp(App):
         space_id: str | None,
         target: tuple[int, int] | None,
         picks: PicksLike | None = None,
+        cells: set[tuple[int, int]] | None = None,
     ) -> None:
         if not space_id:
             return
@@ -1091,11 +1120,14 @@ class OysterOmeletteApp(App):
         if turn is None:
             self.note("沒有人可以放了，按 R 回家。")
             return
-        result = self.game.place_worker(turn, space_id, target=target, picks=picks)
+        result = self.game.place_worker(turn, space_id, target=target, cells=cells, picks=picks)
         if result.ok:
             extra = ""
             if target is not None:
                 extra = f"（第{target[0] + 1}列第{target[1] + 1}格）"
+            elif cells:
+                spots = "、".join(f"第{row + 1}列第{col + 1}格" for row, col in sorted(cells))
+                extra = f"（{spots}）"
             self.note(f"玩家{turn + 1}放到{self.look.space_caption(space_id)}{extra}。")
         else:
             self.note(f"不能放：{result.error}")

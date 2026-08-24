@@ -220,6 +220,18 @@ class FarmCellWidget(Static, can_focus=True):
         self.post_message(self.Clicked(self))
 
 
+MARKED_MARK = "✓"
+
+
+def toggle_marked_cell(marked: set[tuple[int, int]], cell: tuple[int, int]) -> bool:
+    """切換一格的標記；回傳切換後有沒有被標記。"""
+    if cell in marked:
+        marked.discard(cell)
+        return False
+    marked.add(cell)
+    return True
+
+
 class FarmGrid(Vertical):
     """3×5 可選農場大圖。"""
 
@@ -366,10 +378,14 @@ class FarmScreen(ModalScreen):
     """選農場格的全螢幕 modal。把 FarmGrid 包進來，方向鍵／Enter／Esc 由
     modal 自己吃，主畫面的 App 綁定（I 說明、Q 離開、C／V 手牌…）就
     不會漏進來了。確認或取消後用 callback 通知 App。
+
+    multi=True 時（圍籬）可用空白鍵標記多格，Enter 送出整個標記集合
+    （沒標記就用游標那格）；單格模式 Enter 直接送游標格。
     """
 
     BINDINGS = [
         Binding("enter", "confirm", "確認", show=True),
+        Binding("space", "toggle_mark", "標記", show=False),
         Binding("escape", "cancel", "取消", show=True),
         Binding("up", "farm_up", "上", show=False),
         Binding("down", "farm_down", "下", show=False),
@@ -392,6 +408,10 @@ class FarmScreen(ModalScreen):
     FarmScreen FarmGrid.shown {
         display: block;
     }
+    FarmScreen FarmCellWidget.marked {
+        border: double yellow;
+        text-style: bold;
+    }
     """
 
     def __init__(
@@ -402,7 +422,8 @@ class FarmScreen(ModalScreen):
         legal: set[tuple[int, int]] | None = None,
         title: str = "選擇農場格",
         others: str = "",
-        on_confirm: Callable[[tuple[int, int]], None] | None = None,
+        multi: bool = False,
+        on_confirm: Callable[[object], None] | None = None,
         on_cancel: Callable[[], None] | None = None,
     ) -> None:
         super().__init__()
@@ -411,6 +432,8 @@ class FarmScreen(ModalScreen):
         self.legal = set(legal or ())
         self._title = title
         self._others = others
+        self.multi = multi
+        self._marked: set[tuple[int, int]] = set()
         self._on_confirm = on_confirm
         self._on_cancel = on_cancel
         self._grid: FarmGrid | None = None
@@ -451,12 +474,24 @@ class FarmScreen(ModalScreen):
     def action_farm_right(self) -> None:
         self.grid.move("right")
 
+    def action_toggle_mark(self) -> None:
+        if not self.multi:
+            return
+        cell = self.grid.selected_cell()
+        now_marked = toggle_marked_cell(self._marked, cell)
+        for widget in self.grid.query(FarmCellWidget):
+            if (widget.row, widget.col) == cell:
+                widget.set_class(now_marked, "marked")
+
     def action_confirm(self) -> None:
         assert self._grid is not None
-        target = self._grid.selected_cell()
         self.dismiss()
-        if self._on_confirm:
-            self._on_confirm(target)
+        if self._on_confirm is None:
+            return
+        if self.multi and self._marked:
+            self._on_confirm(set(self._marked))
+        else:
+            self._on_confirm(self._grid.selected_cell())
 
     def action_cancel(self) -> None:
         self.dismiss()
@@ -464,4 +499,4 @@ class FarmScreen(ModalScreen):
             self._on_cancel()
 
 
-__all__ = ["FarmScreen"]
+__all__ = ["FarmScreen", "toggle_marked_cell"]
