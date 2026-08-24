@@ -11,7 +11,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Static
 
 from oyster_omelette.cards import CARDS
-from oyster_omelette.picks import CardPicks, FieldPicks, Picks
+from oyster_omelette.picks import PicksLike
 from oyster_omelette.theme import DEFAULT_THEME, MAJOR_NAMES, Theme
 from oyster_omelette.tui.card_widget import CardWidget
 from oyster_omelette.tui.hand_view import card_line
@@ -32,8 +32,10 @@ PLAIN_OPTION_HINTS: dict[str, str] = {
 }
 
 
-def preview_card_id(picks: CardPicks | FieldPicks | Picks) -> str:
+def preview_card_id(picks: PicksLike) -> str:
     """回傳這個選項要秀哪張卡；沒有卡就回空字串。"""
+    from oyster_omelette.picks import CardPicks
+
     if not isinstance(picks, CardPicks):
         return ""
     card_id = picks.occupation or picks.minor or picks.major or ""
@@ -42,7 +44,7 @@ def preview_card_id(picks: CardPicks | FieldPicks | Picks) -> str:
     return ""
 
 
-def preview_text(label: str, picks: CardPicks | FieldPicks | Picks, theme: Theme) -> str:
+def preview_text(label: str, picks: PicksLike, theme: Theme) -> str:
     """給選項生右邊的預覽（純文字版，測試也用這個檢查有沒有指到卡）。"""
     card_id = preview_card_id(picks)
     if card_id:
@@ -105,7 +107,7 @@ class ChoiceScreen(ModalScreen):
     def __init__(
         self,
         title: str,
-        options: Sequence[tuple[str, CardPicks | FieldPicks | Picks]],
+        options: Sequence[tuple[str, PicksLike]],
         theme: Theme | None,
         on_confirm: Callable[[int], None],
     ) -> None:

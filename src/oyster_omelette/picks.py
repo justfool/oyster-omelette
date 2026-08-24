@@ -52,22 +52,8 @@ class CookPicks:
     cook_animals: int | None = None
 
 
-# 未遷移家族暫用這個大雜燴，全部拆完就刪。
-@dataclass
-class Picks:
-    occupation: str | None = None
-    minor: str | None = None
-    major: str | None = None
-    sow: bool | None = None
-    bake: bool | None = None
-    plow: bool | None = None
-    market: str | None = None
-    continue_expand: bool | None = None
-    continue_fence: bool | None = None
-    fence_after_renovate: bool | None = None
-    sow_plants: list[tuple[int, int, str]] | None = None
-    bake_grain: int | None = None
-    cook_animals: int | None = None
+# 任何一格的方案都會是這六種之一。
+PicksLike = CardPicks | FieldPicks | FencePicks | ExpandPicks | MarketPicks | CookPicks
 
 
 _CARD_SPACES = frozenset(
@@ -120,9 +106,7 @@ def first_playable_minor(player, game=None) -> str:
     return ""
 
 
-def default_space_picks(
-    player, space, game=None, target=None, cells=None
-) -> CardPicks | FieldPicks | FencePicks | ExpandPicks | MarketPicks | CookPicks | None:
+def default_space_picks(player, space, game=None, target=None, cells=None) -> PicksLike | None:
     """現在的代打：第一張付得起的牌、兩個都做、市場拿蘆葦。
     沒指定格子時擴建／圍籬把材料用完；有 target 就只做那一格。"""
     del cells
@@ -145,10 +129,7 @@ def default_space_picks(
     return None
 
 
-def merge_picks(
-    auto: CardPicks | FieldPicks | FencePicks | ExpandPicks | MarketPicks | CookPicks | None,
-    picks: (CardPicks | FieldPicks | FencePicks | ExpandPicks | MarketPicks | CookPicks | None),
-) -> CardPicks | FieldPicks | FencePicks | ExpandPicks | MarketPicks | CookPicks | None:
+def merge_picks(auto: PicksLike | None, picks: PicksLike | None) -> PicksLike | None:
     """picks 裡不是 None 的欄位蓋掉 auto，其餘維持自動。"""
     if picks is None or auto is None:
         return auto
@@ -160,12 +141,12 @@ def merge_picks(
 
 def resolve_picks(
     player, space, game=None, target=None, cells=None, picks=None
-) -> CardPicks | FieldPicks | FencePicks | ExpandPicks | MarketPicks | CookPicks | None:
+) -> PicksLike | None:
     auto = default_space_picks(player, space, game, target, cells)
     return merge_picks(auto, picks)
 
 
-def picks_error(player, space, picks, game=None) -> str:
+def picks_error(player, space, picks: PicksLike | None, game=None) -> str:
     """依家族檢查方案；回錯誤代碼，空字串表示合法。"""
     if isinstance(picks, CardPicks):
         return _card_picks_error(player, space, picks, game)

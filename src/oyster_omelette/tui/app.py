@@ -14,7 +14,13 @@ from textual.widgets import Footer, Header, Static
 from oyster_omelette.game import Game
 from oyster_omelette.harvest import is_harvest_round
 from oyster_omelette.majors import ALL_MAJORS
-from oyster_omelette.picks import CardPicks, FieldPicks, Picks, merge_picks, space_options
+from oyster_omelette.picks import (
+    CardPicks,
+    FieldPicks,
+    PicksLike,
+    merge_picks,
+    space_options,
+)
 from oyster_omelette.theme import DEFAULT_THEME, Theme, load_theme
 from oyster_omelette.tui.board_view import BoardView
 from oyster_omelette.tui.card_select_view import CardSelectionModal
@@ -301,7 +307,7 @@ class OysterOmeletteApp(App):
         self.look = theme or load_theme()
         self.pending_space: str | None = None
         self.pending_row: int | None = None
-        self._pending_picks: CardPicks | FieldPicks | Picks | None = None
+        self._pending_picks: PicksLike | None = None
         self._pending_plow_target: tuple[int, int] | None = None
         self.god_actor: int = 0
         self.farm_open: bool = False
@@ -810,7 +816,7 @@ class OysterOmeletteApp(App):
         self,
         space_id: str,
         target: tuple[int, int] | None,
-        picks: FieldPicks | Picks,
+        picks: FieldPicks,
     ) -> None:
         turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
         if turn is None:
@@ -912,7 +918,7 @@ class OysterOmeletteApp(App):
         self,
         space_id: str | None,
         target: tuple[int, int] | None,
-        picks: CardPicks | FieldPicks | Picks | None = None,
+        picks: PicksLike | None = None,
     ) -> None:
         if not space_id:
             return

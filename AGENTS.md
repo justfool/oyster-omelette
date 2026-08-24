@@ -68,7 +68,7 @@
 - 資源維持平面整數欄位（`wood`、`clay`…），不要做 `Goods` 大抽象。
 - 註解只解釋非顯而易見的規則，用台灣繁體。
 
-### 玩家選擇與自動代打（2026-08-20 定案）
+### 玩家選擇與自動代打（2026-08-20 定案；2026-08-24 方案改行動家族 dataclass）
 
 官方給選擇的地方，引擎可以自動，也可以讓玩家改。**不要做兩套規則，也不要 Choice 框架。**
 
@@ -78,7 +78,19 @@
 2. **套用方案** `apply_*(..., plan)`：只執行、不決定。
 3. **入口**（`feed_player`、`place_worker`、`harvest`）：`plan is None` 就用預設。測試不傳方案，已綠場景維持原行為。
 
-方案用一個平面 `dataclass`（例如 `Picks`），欄位 `None` = 這項用自動。缺哪個選擇再加哪個欄位，不要一次做齊。
+方案是平面 `dataclass`，**按行動家族一個類別**（都在 `picks.py`）：
+
+```
+CardPicks(occupation, minor, major)              上課／聚會所／生育／主發次發／翻修
+FieldPicks(sow, bake, plow, sow_plants, bake_grain)  播種且烤麵包／耕且播
+FencePicks(continue_fence, fence_after_renovate) 圍籬／翻修後圍籬
+ExpandPicks(continue_expand)                     農場擴建
+MarketPicks(market)                              三人資源市場
+CookPicks(cook_animals)                          動物累積格
+```
+
+欄位 `None` = 這項用自動；空字串 = 跳過（卡類）。缺哪個選擇再加哪個欄位，不要一次做齊。
+picks 型別跟格子所屬家族不符時，`place_worker` 回 `PlaceResult(ok=False, error="wrong_picks")`。
 
 ```
 place_worker(..., picks=None)

@@ -5,7 +5,7 @@ import asyncio
 from textual.app import App
 from textual.widgets import Static
 
-from oyster_omelette.picks import CardPicks, FieldPicks, Picks
+from oyster_omelette.picks import CardPicks, FieldPicks
 from oyster_omelette.theme import DEFAULT_THEME
 from oyster_omelette.tui.choice_view import ChoiceScreen, preview_text
 
@@ -51,7 +51,7 @@ def test_option_number_runs_digits_zero_then_letters():
 
 
 def test_choice_list_shows_more_than_nine_options():
-    options = [(f"選項{i}", Picks()) for i in range(12)]
+    options = [(f"選項{i}", CardPicks()) for i in range(12)]
     screen = ChoiceScreen("測試", options, DEFAULT_THEME, lambda _index: None)
     screen._index = 10
     text = screen._list_text()
@@ -63,7 +63,7 @@ def test_choice_list_shows_more_than_nine_options():
 
 def test_zero_key_confirms_tenth_option():
     chosen = []
-    options = [(f"選項{i}", Picks()) for i in range(12)]
+    options = [(f"選項{i}", CardPicks()) for i in range(12)]
     modal = ChoiceScreen("測試", options, DEFAULT_THEME, lambda i: chosen.append(i))
 
     async def go():
@@ -77,7 +77,7 @@ def test_zero_key_confirms_tenth_option():
 
 def test_letter_a_confirms_eleventh_option():
     chosen = []
-    options = [(f"選項{i}", Picks()) for i in range(12)]
+    options = [(f"選項{i}", CardPicks()) for i in range(12)]
     modal = ChoiceScreen("測試", options, DEFAULT_THEME, lambda i: chosen.append(i))
 
     async def go():

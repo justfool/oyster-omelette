@@ -8,7 +8,6 @@ from oyster_omelette.picks import (
     FencePicks,
     FieldPicks,
     MarketPicks,
-    Picks,
     default_space_picks,
     merge_picks,
     picks_family_error,
@@ -36,8 +35,8 @@ def test_meeting_place_default_plan_is_card_picks():
 def test_card_spaces_reject_other_picks_type():
     game = Game.setup(1)
     game.prepare_round()
-    assert picks_family_error("lessons", Picks()) == "wrong_picks"
-    assert picks_family_error("major_or_minor", Picks()) == "wrong_picks"
+    assert picks_family_error("lessons", FieldPicks()) == "wrong_picks"
+    assert picks_family_error("major_or_minor", FieldPicks()) == "wrong_picks"
 
 
 def test_expand_space_default_plan_is_expand_picks():
@@ -54,7 +53,7 @@ def test_expand_space_default_plan_is_expand_picks():
 
 def test_expand_space_rejects_other_picks_type():
     assert picks_family_error("farm_expansion", CardPicks()) == "wrong_picks"
-    assert picks_family_error("farm_expansion", Picks()) == "wrong_picks"
+    assert picks_family_error("farm_expansion", FieldPicks()) == "wrong_picks"
 
 
 def test_market_space_default_plan_is_market_picks():
@@ -68,7 +67,7 @@ def test_market_space_default_plan_is_market_picks():
 
 def test_market_space_rejects_other_picks_type():
     assert picks_family_error("resource_market_3p", CardPicks()) == "wrong_picks"
-    assert picks_family_error("resource_market_3p", Picks()) == "wrong_picks"
+    assert picks_family_error("resource_market_3p", FieldPicks()) == "wrong_picks"
 
 
 def test_cook_animals_default_plan_is_cook_picks():
@@ -82,7 +81,7 @@ def test_cook_animals_default_plan_is_cook_picks():
 
 def test_cook_animals_rejects_other_picks_type():
     assert picks_family_error("sheep", CardPicks()) == "wrong_picks"
-    assert picks_family_error("cattle", Picks()) == "wrong_picks"
+    assert picks_family_error("cattle", FieldPicks()) == "wrong_picks"
 
 
 def test_fence_spaces_default_plan_is_fence_picks():
@@ -100,7 +99,7 @@ def test_fence_spaces_default_plan_is_fence_picks():
 
 def test_fence_spaces_reject_other_picks_type():
     assert picks_family_error("fences", CardPicks()) == "wrong_picks"
-    assert picks_family_error("renovation_and_fences", Picks()) == "wrong_picks"
+    assert picks_family_error("renovation_and_fences", FieldPicks()) == "wrong_picks"
 
 
 def test_field_spaces_default_plan_is_field_picks():
@@ -120,13 +119,13 @@ def test_field_spaces_default_plan_is_field_picks():
 
 def test_field_spaces_reject_other_picks_type():
     assert picks_family_error("sow_and_or_bake", CardPicks()) == "wrong_picks"
-    assert picks_family_error("plow_and_or_sow", Picks()) == "wrong_picks"
+    assert picks_family_error("plow_and_or_sow", FencePicks()) == "wrong_picks"
 
 
-def test_place_worker_rejects_legacy_picks_on_lessons():
+def test_place_worker_rejects_wrong_family_on_lessons():
     game = Game.setup(1)
     game.prepare_round()
-    result = game.place_worker(0, "lessons", picks=Picks())
+    result = game.place_worker(0, "lessons", picks=FieldPicks())
     assert not result.ok
     assert "wrong_picks" in result.error
 
