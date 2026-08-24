@@ -3,8 +3,9 @@
 from oyster_omelette.game import Game
 from oyster_omelette.picks import (
     CardPicks,
-    FieldPicks,
+    ExpandPicks,
     FencePicks,
+    FieldPicks,
     Picks,
     default_space_picks,
     merge_picks,
@@ -37,8 +38,21 @@ def test_card_spaces_reject_other_picks_type():
     assert picks_family_error("major_or_minor", Picks()) == "wrong_picks"
 
 
-def test_unmigrated_space_still_takes_legacy_picks():
-    assert picks_family_error("farm_expansion", Picks()) == ""
+def test_expand_space_default_plan_is_expand_picks():
+    game = Game.setup(1)
+    game.prepare_round()
+    player = game.players[0]
+    plan = default_space_picks(player, game.space("farm_expansion"), game)
+    assert isinstance(plan, ExpandPicks)
+    assert plan.continue_expand is True
+    with_target = default_space_picks(player, game.space("farm_expansion"), game, target=(0, 1))
+    assert isinstance(with_target, ExpandPicks)
+    assert with_target.continue_expand is False
+
+
+def test_expand_space_rejects_other_picks_type():
+    assert picks_family_error("farm_expansion", CardPicks()) == "wrong_picks"
+    assert picks_family_error("farm_expansion", Picks()) == "wrong_picks"
 
 
 def test_fence_spaces_default_plan_is_fence_picks():

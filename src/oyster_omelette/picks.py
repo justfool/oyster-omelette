@@ -31,6 +31,13 @@ class FencePicks:
     fence_after_renovate: bool | None = None
 
 
+@dataclass
+class ExpandPicks:
+    """農場擴建：選一格後要不要連蓋到材料用完。"""
+
+    continue_expand: bool | None = None
+
+
 # 未遷移家族暫用這個大雜燴，全部拆完就刪。
 @dataclass
 class Picks:
@@ -66,10 +73,13 @@ _FIELD_SPACES = frozenset({"sow_and_or_bake", "plow_and_or_sow"})
 
 _FENCE_SPACES = frozenset({"fences", "renovation_and_fences"})
 
+_EXPAND_SPACES = frozenset({"farm_expansion"})
+
 _FAMILY_OF_SPACE: dict[str, type] = (
     {space_id: CardPicks for space_id in _CARD_SPACES}
     | {space_id: FieldPicks for space_id in _FIELD_SPACES}
     | {space_id: FencePicks for space_id in _FENCE_SPACES}
+    | {space_id: ExpandPicks for space_id in _EXPAND_SPACES}
 )
 
 
@@ -92,7 +102,7 @@ def first_playable_minor(player, game=None) -> str:
 
 def default_space_picks(
     player, space, game=None, target=None, cells=None
-) -> CardPicks | FieldPicks | FencePicks | Picks:
+) -> CardPicks | FieldPicks | FencePicks | ExpandPicks | Picks:
     """現在的代打：第一張付得起的牌、兩個都做、市場拿蘆葦。
     沒指定格子時擴建／圍籬把材料用完；有 target 就只做那一格。"""
     del cells
@@ -106,24 +116,17 @@ def default_space_picks(
         return FieldPicks(plow=True, sow=True)
     if space.id in _FENCE_SPACES:
         return FencePicks(continue_fence=not only_that_cell, fence_after_renovate=True)
+    if space.id in _EXPAND_SPACES:
+        return ExpandPicks(continue_expand=not only_that_cell)
     return Picks(
-        occupation=occupation,
-        minor=None,
-        major=None,
-        sow=True,
-        bake=True,
-        plow=True,
         market="reed",
-        continue_expand=not only_that_cell,
-        continue_fence=not only_that_cell,
-        fence_after_renovate=True,
     )
 
 
 def merge_picks(
-    auto: CardPicks | FieldPicks | FencePicks | Picks,
-    picks: CardPicks | FieldPicks | FencePicks | Picks | None,
-) -> CardPicks | FieldPicks | FencePicks | Picks:
+    auto: CardPicks | FieldPicks | FencePicks | ExpandPicks | Picks,
+    picks: CardPicks | FieldPicks | FencePicks | ExpandPicks | Picks | None,
+) -> CardPicks | FieldPicks | FencePicks | ExpandPicks | Picks:
     """picks 裡不是 None 的欄位蓋掉 auto，其餘維持自動。"""
     if picks is None:
         return auto
@@ -135,7 +138,7 @@ def merge_picks(
 
 def resolve_picks(
     player, space, game=None, target=None, cells=None, picks=None
-) -> CardPicks | FieldPicks | FencePicks | Picks:
+) -> CardPicks | FieldPicks | FencePicks | ExpandPicks | Picks:
     auto = default_space_picks(player, space, game, target, cells)
     return merge_picks(auto, picks)
 
@@ -148,11 +151,11 @@ def picks_error(player, space, picks, game=None) -> str:
         return _field_picks_error(player, picks)
     if isinstance(picks, FencePicks):
         return ""
-    # 未遷移家族（擴建／市場／煮動物）暫走舊 Picks 的檢查。
+    if isinstance(picks, ExpandPicks):
+        return ""
+    # 未遷移家族（市場／煮動物）暫走舊 Picks 的檢查。
     if space.id == "resource_market_3p" and picks.market not in {"reed", "stone"}:
         return "illegal_cell"
-    if picks.sow and picks.sow_plants is not None:
-        return _sow_plants_error(player, picks.sow_plants)
     if picks.cook_animals is not None and picks.cook_animals < 0:
         return "illegal_cell"
     return ""
