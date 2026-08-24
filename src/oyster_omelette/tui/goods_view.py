@@ -57,10 +57,11 @@ def card_zh(card_id: str, theme: Theme | None = None) -> str:
     from oyster_omelette.theme import MAJOR_NAMES, SPACE_NAMES
 
     look = _look(theme)
+    if card_id in MAJOR_NAMES:
+        # 主要發展不加 emoji，跟次要發展一起列時才不會突兀。
+        return MAJOR_NAMES[card_id]
     if card_id in CARDS:
         name = card_name(card_id)
-    elif card_id in MAJOR_NAMES:
-        name = MAJOR_NAMES[card_id]
     else:
         name = SPACE_NAMES.get(card_id, card_id)
     mark = look.icon(card_id)

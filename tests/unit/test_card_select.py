@@ -168,3 +168,68 @@ def test_disabled_row_is_dimmed_in_list_text():
     text = modal._list_text()
     assert "[dim]" in text
     assert "A116" not in text  # 列表只放名稱，不影響
+
+
+def _grouped_options():
+    """主發／次發混列並帶分隔行：10 張主發、2 張次發，模擬主發編 1~0、次發接 A~。"""
+    from oyster_omelette.tui.card_select_view import group_header
+
+    options = [group_header("主要發展")]
+    options.extend((f"主發{i}", f"maj_{i}", True) for i in range(10))
+    options.append(group_header("次要發展"))
+    options.extend([("木工", "A116", True), ("陶工", "A063", True)])
+    return options
+
+
+def test_grouped_modal_renders_dividers_and_skips_them_when_navigating():
+    """分隔行要畫出來、不是可選項，方向鍵會跨過它。"""
+    chosen = []
+    modal = CardSelectionModal(
+        "測試", _grouped_options(), DEFAULT_THEME, lambda i: chosen.append(i)
+    )
+
+    async def go():
+        async with _ModalApp(modal).run_test(size=(100, 40)) as pilot:
+            text = str(modal.query_one("#card-list").render())
+            assert "┄" in text or "──" in text
+            assert "主要發展" in text
+            assert "次要發展" in text
+            # 初始游標停在第一張可選卡，不是分隔行。
+            assert modal.index == 1
+            for _ in range(12):
+                await pilot.press("down")
+                await pilot.pause()
+            assert modal.index == 12  # 跨過主發與次要分隔行，停到木工
+            detail = modal.query_one("#card-detail")
+            cards = list(detail.query(CardWidget))
+            assert cards[0].card_id == "A116"
+            await pilot.press("enter")
+            await pilot.pause()
+            assert chosen == [12]
+
+
+def test_grouped_modal_numbering_skips_dividers():
+    """分隔行不佔編號：主發編 1，次發第一張接 A。"""
+    modal = CardSelectionModal("測試", _grouped_options(), DEFAULT_THEME, lambda _i: None)
+    lines = modal._list_text().split("\n")
+    assert "── 主要發展 ──" in lines[0]
+    assert "1 主發0" in lines[1]
+    assert "0 主發9" in lines[10]
+    assert "── 次要發展 ──" in lines[11]
+    assert "A 木工" in lines[12]
+
+
+def test_grouped_modal_shortcut_picks_second_group_minor():
+    """快捷 A 選次要發展第一張，會跳過主發與分隔行。"""
+    chosen = []
+    modal = CardSelectionModal(
+        "測試", _grouped_options(), DEFAULT_THEME, lambda i: chosen.append(i)
+    )
+
+    async def go():
+        async with _ModalApp(modal).run_test(size=(100, 40)) as pilot:
+            await pilot.press("a")
+            await pilot.pause()
+            assert chosen == [12]
+
+    asyncio.run(go())

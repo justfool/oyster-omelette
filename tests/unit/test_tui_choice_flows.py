@@ -70,8 +70,9 @@ def test_hearth_upgrade_can_pick_hearth_5():
             index = next(
                 i for i, (_l, card_id, enabled) in enumerate(items) if card_id == "hearth_5"
             )
-            assert enabled_of(items, "hearth_5"), "升級應免費可选"
-            key = option_key(index)
+            assert enabled_of(items, "hearth_5"), "升級應免費可選"
+            # 主發前面有「主要發展」分隔行，快捷鍵用可選序號而非 item 索引。
+            key = option_key(index - 1)
             player = app.game.players[0]
             player.clay = 2
             await pilot.press(key)

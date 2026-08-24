@@ -51,6 +51,42 @@ def test_improvement_options_include_all_minors_and_renovation_prompt():
     assert any("翻修" in label for label in prompts)
 
 
+def test_improvement_options_group_major_then_minor_with_dividers():
+    """發展技術：主要發展與次要發展中間要有分隔行，順序先主後次。"""
+    from oyster_omelette.tui.card_select_view import GROUP_HEADER
+
+    game = _ready_game("major_or_minor")
+    player = game.players[0]
+    options = improvement_options(game, player, DEFAULT_THEME)
+    headers = [
+        (i, label) for i, (label, card_id, _e) in enumerate(options) if card_id == GROUP_HEADER
+    ]
+    assert len(headers) == 2
+    (major_at, major_label), (minor_at, minor_label) = headers
+    assert major_at < minor_at
+    assert "主要" in major_label
+    assert "次要" in minor_label
+    majors_between = [
+        card_id for _label, card_id, _e in options[major_at + 1 : minor_at] if card_id in ALL_MAJORS
+    ]
+    assert len(majors_between) == len(ALL_MAJORS)
+
+
+def test_improvement_major_label_has_no_emoji_icon():
+    """主要發展列在選項清單時不要加 emoji，跟次要發展並列才一致。"""
+    from oyster_omelette.theme import MAJOR_NAMES
+    from oyster_omelette.tui.goods_view import card_zh
+
+    game = _ready_game("major_or_minor")
+    player = game.players[0]
+    options = improvement_options(game, player, DEFAULT_THEME)
+    for label, card_id, _e in options:
+        if card_id in ALL_MAJORS:
+            assert label == MAJOR_NAMES[card_id]
+    # card_zh 本身對主發也不帶圖示。
+    assert card_zh("fireplace_2", DEFAULT_THEME) == MAJOR_NAMES["fireplace_2"]
+
+
 def test_minor_options_keep_skip_prompt_and_all_hand():
     game = _ready_game("meeting_place")
     player = game.players[0]

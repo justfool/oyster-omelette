@@ -26,6 +26,14 @@ PROMPT_ZH: dict[str, str] = {
     "不打次要發展": "不打出次要發展。",
 }
 
+# 主發／次發混列的選單用這格當分隔行，佔一格但不可是選項。
+GROUP_HEADER = "__group__"
+
+
+def group_header(text: str) -> tuple[str, str, bool]:
+    """把「主要發展」「次要發展」包成分隔行，卡號欄填 GROUP_HEADER。"""
+    return (text, GROUP_HEADER, False)
+
 
 class CardListModal(ModalScreen):
     """master-detail 選卡／看卡 modal 的共用骨架。
@@ -135,19 +143,54 @@ class CardListModal(ModalScreen):
                 )
 
     def on_mount(self) -> None:
+        if self._items and self._is_header(self._items[self._index]):
+            self._move(1)
         self._render_detail()
+
+    def _is_header(self, item: tuple[str, str, bool]) -> bool:
+        return item[1] == GROUP_HEADER
+
+    def _move(self, delta: int) -> None:
+        length = len(self._items)
+        if length < 2:
+            return
+        index = self._index
+        for _ in range(length):
+            index = (index + delta) % length
+            if not self._is_header(self._items[index]):
+                break
+        else:
+            return
+        self._index = index
+        self._refresh()
 
     def _current_enabled(self) -> bool:
         if not self._items:
             return False
         return self._items[self._index][2]
 
+    def _select_index(self, n: int) -> int | None:
+        """把「第 n 個可選卡」的快捷編號轉成它在 _items 的真實索引；不存在回 None。"""
+        count = -1
+        for index, item in enumerate(self._items):
+            if self._is_header(item):
+                continue
+            count += 1
+            if count == n:
+                return index
+        return None
+
     def _list_text(self) -> str:
         rows = []
+        select_no = 0
         for offset, (label, _card_id, enabled) in enumerate(self._items):
+            if _card_id == GROUP_HEADER:
+                rows.append(f"[dim]── {label} ──[/dim]")
+                continue
             mark = "→" if offset == self._index else " "
-            row = f"{mark}{option_number(offset)} {label}"
+            row = f"{mark}{option_number(select_no)} {label}"
             rows.append(row if enabled else f"[dim]{row}[/dim]")
+            select_no += 1
         return "\n".join(rows)
 
     def _render_detail(self) -> None:
@@ -156,6 +199,9 @@ class CardListModal(ModalScreen):
         if not self._items:
             return
         label, card_id, _enabled = self._items[self._index]
+        if card_id == GROUP_HEADER:
+            detail.mount(Static(label))
+            return
         if card_id:
             detail.mount(CardWidget(card_id, self._theme))
         else:
@@ -168,14 +214,12 @@ class CardListModal(ModalScreen):
     def action_prev(self) -> None:
         if not self._items:
             return
-        self._index = (self._index - 1) % len(self._items)
-        self._refresh()
+        self._move(-1)
 
     def action_next(self) -> None:
         if not self._items:
             return
-        self._index = (self._index + 1) % len(self._items)
-        self._refresh()
+        self._move(1)
 
     def action_confirm(self) -> None:
         if not self._current_enabled():
@@ -201,10 +245,13 @@ class CardListModal(ModalScreen):
             event.stop()
             return
         if event.character:
-            index = shortcut_index(event.character)
-            if index is None or index >= len(self._items):
+            n = shortcut_index(event.character)
+            if n is None:
                 return
-            self._index = index
+            target = self._select_index(n)
+            if target is None:
+                return
+            self._index = target
             self._refresh()
             if not self._read_only and self._current_enabled():
                 self.action_confirm()
@@ -247,4 +294,4 @@ def card_items(cards: list[str], theme: Theme) -> list[tuple[str, str]]:
     return items
 
 
-__all__ = ["CardListModal", "CardSelectionModal", "card_items"]
+__all__ = ["CardListModal", "CardSelectionModal", "card_items", "group_header"]

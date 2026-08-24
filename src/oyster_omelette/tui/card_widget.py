@@ -147,14 +147,11 @@ def _major_lines(major_id: str, theme: Theme) -> list[str]:
 
 
 def card_title(card_id: str, theme: Theme) -> str:
-    """border_title：卡號 名稱。主要發展只有名稱，沒卡號。"""
+    """border_title：卡號 名稱。主要發展只有名稱、不加 emoji，跟次發並列時一致。"""
     card = CARDS.get(card_id)
     if card is not None:
         return f"{card.id} {card.name_zh}"
-    if major_name := MAJOR_NAMES.get(card_id):
-        icon = theme.icon(card_id)
-        return f"{icon} {major_name}" if icon else major_name
-    return card_id
+    return MAJOR_NAMES.get(card_id, card_id)
 
 
 def card_body(card_id: str, theme: Theme) -> str:
