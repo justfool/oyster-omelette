@@ -14,7 +14,7 @@ from textual.widgets import Footer, Header, Static
 from oyster_omelette.game import Game
 from oyster_omelette.harvest import is_harvest_round
 from oyster_omelette.majors import ALL_MAJORS
-from oyster_omelette.picks import CardPicks, Picks, merge_picks, space_options
+from oyster_omelette.picks import CardPicks, FieldPicks, Picks, merge_picks, space_options
 from oyster_omelette.theme import DEFAULT_THEME, Theme, load_theme
 from oyster_omelette.tui.board_view import BoardView
 from oyster_omelette.tui.card_select_view import CardSelectionModal
@@ -301,7 +301,7 @@ class OysterOmeletteApp(App):
         self.look = theme or load_theme()
         self.pending_space: str | None = None
         self.pending_row: int | None = None
-        self._pending_picks: CardPicks | Picks | None = None
+        self._pending_picks: CardPicks | FieldPicks | Picks | None = None
         self._pending_plow_target: tuple[int, int] | None = None
         self.god_actor: int = 0
         self.farm_open: bool = False
@@ -810,7 +810,7 @@ class OysterOmeletteApp(App):
         self,
         space_id: str,
         target: tuple[int, int] | None,
-        picks: Picks,
+        picks: FieldPicks | Picks,
     ) -> None:
         turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
         if turn is None:
@@ -852,11 +852,11 @@ class OysterOmeletteApp(App):
             return
         player = self.game.players[turn]
         row, col = cell
-        options: list[tuple[str, Picks]] = []
+        options: list[tuple[str, FieldPicks]] = []
         if player.grain > 0:
-            options.append(("播穀", Picks(sow_plants=[(row, col, "grain")])))
+            options.append(("播穀", FieldPicks(sow_plants=[(row, col, "grain")])))
         if player.vegetable > 0:
-            options.append(("播菜", Picks(sow_plants=[(row, col, "vegetable")])))
+            options.append(("播菜", FieldPicks(sow_plants=[(row, col, "vegetable")])))
         if not options:
             self._clear_pending()
             self.note("沒有種子可播。")
@@ -912,7 +912,7 @@ class OysterOmeletteApp(App):
         self,
         space_id: str | None,
         target: tuple[int, int] | None,
-        picks: CardPicks | Picks | None = None,
+        picks: CardPicks | FieldPicks | Picks | None = None,
     ) -> None:
         if not space_id:
             return

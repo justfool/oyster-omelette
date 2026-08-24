@@ -12,6 +12,17 @@ class CardPicks:
     major: str | None = None
 
 
+@dataclass
+class FieldPicks:
+    """田地的格：播種且烤麵包、耕且播。"""
+
+    sow: bool | None = None
+    bake: bool | None = None
+    plow: bool | None = None
+    sow_plants: list[tuple[int, int, str]] | None = None
+    bake_grain: int | None = None
+
+
 # 未遷移家族暫用這個大雜燴，全部拆完就刪。
 @dataclass
 class Picks:
@@ -43,7 +54,11 @@ _CARD_SPACES = frozenset(
     }
 )
 
-_FAMILY_OF_SPACE: dict[str, type] = {space_id: CardPicks for space_id in _CARD_SPACES}
+_FIELD_SPACES = frozenset({"sow_and_or_bake", "plow_and_or_sow"})
+
+_FAMILY_OF_SPACE: dict[str, type] = {space_id: CardPicks for space_id in _CARD_SPACES} | {
+    space_id: FieldPicks for space_id in _FIELD_SPACES
+}
 
 
 def picks_family_error(space_id: str, picks) -> str:
@@ -63,13 +78,19 @@ def first_playable_minor(player, game=None) -> str:
     return ""
 
 
-def default_space_picks(player, space, game=None, target=None, cells=None) -> CardPicks | Picks:
+def default_space_picks(
+    player, space, game=None, target=None, cells=None
+) -> CardPicks | FieldPicks | Picks:
     """現在的代打：第一張付得起的牌、兩個都做、市場拿蘆葦。
     沒指定格子時擴建／圍籬把材料用完；有 target 就只做那一格。"""
     del cells
     occupation = player.occupations_hand[0] if player.occupations_hand else ""
     if space.id in _CARD_SPACES:
         return CardPicks(occupation=occupation)
+    if space.id == "sow_and_or_bake":
+        return FieldPicks(sow=True, bake=True)
+    if space.id == "plow_and_or_sow":
+        return FieldPicks(plow=True, sow=True)
     only_that_cell = target is not None
     return Picks(
         occupation=occupation,
@@ -85,7 +106,10 @@ def default_space_picks(player, space, game=None, target=None, cells=None) -> Ca
     )
 
 
-def merge_picks(auto: CardPicks | Picks, picks: CardPicks | Picks | None) -> CardPicks | Picks:
+def merge_picks(
+    auto: CardPicks | FieldPicks | Picks,
+    picks: CardPicks | FieldPicks | Picks | None,
+) -> CardPicks | FieldPicks | Picks:
     """picks 裡不是 None 的欄位蓋掉 auto，其餘維持自動。"""
     if picks is None:
         return auto
@@ -97,16 +121,30 @@ def merge_picks(auto: CardPicks | Picks, picks: CardPicks | Picks | None) -> Car
 
 def resolve_picks(
     player, space, game=None, target=None, cells=None, picks=None
-) -> CardPicks | Picks:
+) -> CardPicks | FieldPicks | Picks:
     auto = default_space_picks(player, space, game, target, cells)
     return merge_picks(auto, picks)
 
 
 def picks_error(player, space, picks, game=None) -> str:
+    """依家族檢查方案；回錯誤代碼，空字串表示合法。"""
+    if isinstance(picks, CardPicks):
+        return _card_picks_error(player, space, picks, game)
+    if isinstance(picks, FieldPicks):
+        return _field_picks_error(player, picks)
+    # 未遷移家族（圍籬／擴建／市場／煮動物）暫走舊 Picks 的檢查。
+    if space.id == "resource_market_3p" and picks.market not in {"reed", "stone"}:
+        return "illegal_cell"
+    if picks.sow and picks.sow_plants is not None:
+        return _sow_plants_error(player, picks.sow_plants)
+    if picks.cook_animals is not None and picks.cook_animals < 0:
+        return "illegal_cell"
+    return ""
+
+
+def _card_picks_error(player, space, picks: CardPicks, game=None) -> str:
     if space.id in {"lessons", "lessons_3p", "lessons_4p"}:
-        if not picks.occupation:
-            return "cannot_play_occupation"
-        if picks.occupation not in player.occupations_hand:
+        if not picks.occupation or picks.occupation not in player.occupations_hand:
             return "cannot_play_occupation"
     if picks.minor:
         from oyster_omelette.cards import can_play_minor
@@ -119,16 +157,13 @@ def picks_error(player, space, picks, game=None) -> str:
 
         if not can_take_major(player, supply, picks.major):
             return "cannot_build_fireplace"
-    if space.id == "resource_market_3p" and picks.market not in {"reed", "stone"}:
-        return "illegal_cell"
-    # 以下是非打卡家族的欄位；遷移期間只有舊 Picks 有這些屬性。
-    if isinstance(picks, CardPicks):
-        return ""
+    return ""
+
+
+def _field_picks_error(player, picks: FieldPicks) -> str:
     if picks.sow and picks.sow_plants is not None:
         return _sow_plants_error(player, picks.sow_plants)
     if picks.bake and picks.bake_grain is not None and picks.bake_grain < 0:
-        return "illegal_cell"
-    if picks.cook_animals is not None and picks.cook_animals < 0:
         return "illegal_cell"
     return ""
 
@@ -220,15 +255,15 @@ def space_options(game, player, space_id: str):
         return options
     if space_id == "sow_and_or_bake":
         return [
-            ("播種且烤麵包", Picks(sow=True, bake=True)),
-            ("只播種", Picks(sow=True, bake=False)),
-            ("只烤麵包", Picks(sow=False, bake=True)),
+            ("播種且烤麵包", FieldPicks(sow=True, bake=True)),
+            ("只播種", FieldPicks(sow=True, bake=False)),
+            ("只烤麵包", FieldPicks(sow=False, bake=True)),
         ]
     if space_id == "plow_and_or_sow":
         return [
-            ("耕且播", Picks(plow=True, sow=True)),
-            ("只耕", Picks(plow=True, sow=False)),
-            ("只播", Picks(plow=False, sow=True)),
+            ("耕且播", FieldPicks(plow=True, sow=True)),
+            ("只耕", FieldPicks(plow=True, sow=False)),
+            ("只播", FieldPicks(plow=False, sow=True)),
         ]
     if space_id == "resource_market_3p":
         return [

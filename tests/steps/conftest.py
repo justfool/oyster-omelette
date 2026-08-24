@@ -244,25 +244,27 @@ def queue_cook_animals(last_place: dict, number: int, count: int) -> None:
 @when(parsers.parse("玩家 {number:d} 下次烤麵包只烤 {count:d} 穀"))
 def queue_bake_grain(last_place: dict, number: int, count: int) -> None:
     del number
-    from oyster_omelette.picks import Picks
+    from oyster_omelette.picks import FieldPicks
 
-    last_place["picks"] = Picks(sow=False, bake=True, bake_grain=count)
+    last_place["picks"] = FieldPicks(sow=False, bake=True, bake_grain=count)
 
 
 @when(parsers.parse("玩家 {number:d} 下次播種只在第 {row:d} 列第 {col:d} 格播穀"))
 def queue_sow_one_grain(last_place: dict, number: int, row: int, col: int) -> None:
     del number
-    from oyster_omelette.picks import Picks
+    from oyster_omelette.picks import FieldPicks
 
-    last_place["picks"] = Picks(sow=True, bake=False, sow_plants=[(row - 1, col - 1, "grain")])
+    last_place["picks"] = FieldPicks(sow=True, bake=False, sow_plants=[(row - 1, col - 1, "grain")])
 
 
 @when(parsers.parse("玩家 {number:d} 下次播種只在第 {row:d} 列第 {col:d} 格播菜"))
 def queue_sow_one_vegetable(last_place: dict, number: int, row: int, col: int) -> None:
     del number
-    from oyster_omelette.picks import Picks
+    from oyster_omelette.picks import FieldPicks
 
-    last_place["picks"] = Picks(sow=True, bake=False, sow_plants=[(row - 1, col - 1, "vegetable")])
+    last_place["picks"] = FieldPicks(
+        sow=True, bake=False, sow_plants=[(row - 1, col - 1, "vegetable")]
+    )
 
 
 @when(parsers.parse("玩家 {number:d} 放置工人到 {space_id}"))

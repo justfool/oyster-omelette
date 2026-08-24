@@ -3,7 +3,7 @@
 from oyster_omelette.farmyard import CellKind
 from oyster_omelette.game import Game
 from oyster_omelette.pastures import pasture_cells, pasture_count
-from oyster_omelette.picks import CardPicks, Picks, space_options
+from oyster_omelette.picks import CardPicks, FieldPicks, Picks, space_options
 
 
 def test_space_options_lessons_default_is_first_card():
@@ -83,7 +83,7 @@ def test_sow_and_or_bake_can_plant_one_field():
     assert game.place_worker(
         0,
         "sow_and_or_bake",
-        picks=Picks(sow=True, bake=False, sow_plants=[(0, 1, "grain")]),
+        picks=FieldPicks(sow=True, bake=False, sow_plants=[(0, 1, "grain")]),
     ).ok
     assert player.farm.cell(0, 1).crop == "grain"
     assert player.farm.cell(0, 2).crop is None
@@ -99,7 +99,7 @@ def test_sow_plants_rejects_non_field():
     result = game.place_worker(
         0,
         "sow_and_or_bake",
-        picks=Picks(sow=True, bake=False, sow_plants=[(0, 0, "grain")]),
+        picks=FieldPicks(sow=True, bake=False, sow_plants=[(0, 0, "grain")]),
     )
     assert not result.ok
     assert "illegal_cell" in result.error
@@ -117,7 +117,7 @@ def test_sow_plants_rejects_not_enough_seed():
     result = game.place_worker(
         0,
         "sow_and_or_bake",
-        picks=Picks(
+        picks=FieldPicks(
             sow=True,
             bake=False,
             sow_plants=[(0, 1, "grain"), (0, 2, "grain")],
@@ -152,7 +152,7 @@ def test_sow_and_or_bake_can_bake_one_grain():
     assert game.place_worker(
         0,
         "sow_and_or_bake",
-        picks=Picks(sow=False, bake=True, bake_grain=1),
+        picks=FieldPicks(sow=False, bake=True, bake_grain=1),
     ).ok
     assert player.grain == 2
     assert player.food == food + 2
@@ -167,7 +167,7 @@ def test_sow_and_or_bake_can_sow_without_baking():
     player.has_fireplace = True
     player.majors.append("fireplace_2")
     food = player.food
-    assert game.place_worker(0, "sow_and_or_bake", picks=Picks(sow=True, bake=False)).ok
+    assert game.place_worker(0, "sow_and_or_bake", picks=FieldPicks(sow=True, bake=False)).ok
     assert player.farm.cell(0, 1).crop == "grain"
     assert player.grain == 1
     assert player.food == food
@@ -179,7 +179,7 @@ def test_plow_and_or_sow_can_plow_without_sowing():
     player = game.players[0]
     player.grain = 1
     assert game.place_worker(
-        0, "plow_and_or_sow", target=(2, 4), picks=Picks(plow=True, sow=False)
+        0, "plow_and_or_sow", target=(2, 4), picks=FieldPicks(plow=True, sow=False)
     ).ok
     assert player.farm.cell(2, 4).kind == CellKind.FIELD
     assert player.farm.cell(2, 4).crop_count == 0

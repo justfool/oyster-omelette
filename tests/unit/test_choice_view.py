@@ -5,7 +5,7 @@ import asyncio
 from textual.app import App
 from textual.widgets import Static
 
-from oyster_omelette.picks import CardPicks, Picks
+from oyster_omelette.picks import CardPicks, FieldPicks, Picks
 from oyster_omelette.theme import DEFAULT_THEME
 from oyster_omelette.tui.choice_view import ChoiceScreen, preview_text
 
@@ -90,6 +90,6 @@ def test_letter_a_confirms_eleventh_option():
 
 
 def test_preview_for_sow_plan_shows_plain_hint():
-    text = preview_text("只播種", Picks(sow=True, bake=False), DEFAULT_THEME)
+    text = preview_text("只播種", FieldPicks(sow=True, bake=False), DEFAULT_THEME)
     assert "播種" in text
     assert "不烤" in text

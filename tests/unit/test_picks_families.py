@@ -3,6 +3,7 @@
 from oyster_omelette.game import Game
 from oyster_omelette.picks import (
     CardPicks,
+    FieldPicks,
     Picks,
     default_space_picks,
     merge_picks,
@@ -36,7 +37,27 @@ def test_card_spaces_reject_other_picks_type():
 
 
 def test_unmigrated_space_still_takes_legacy_picks():
-    assert picks_family_error("sow_and_or_bake", Picks()) == ""
+    assert picks_family_error("fences", Picks()) == ""
+
+
+def test_field_spaces_default_plan_is_field_picks():
+    game = Game.setup(1, round_cards=["sow_and_or_bake", "plow_and_or_sow"] + ["fences"] * 12)
+    game.prepare_round()
+    game.prepare_round()
+    player = game.players[0]
+    sow_bake = default_space_picks(player, game.space("sow_and_or_bake"), game)
+    assert isinstance(sow_bake, FieldPicks)
+    assert sow_bake.sow is True
+    assert sow_bake.bake is True
+    plow_sow = default_space_picks(player, game.space("plow_and_or_sow"), game)
+    assert isinstance(plow_sow, FieldPicks)
+    assert plow_sow.plow is True
+    assert plow_sow.sow is True
+
+
+def test_field_spaces_reject_other_picks_type():
+    assert picks_family_error("sow_and_or_bake", CardPicks()) == "wrong_picks"
+    assert picks_family_error("plow_and_or_sow", Picks()) == "wrong_picks"
 
 
 def test_place_worker_rejects_legacy_picks_on_lessons():
