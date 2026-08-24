@@ -11,7 +11,6 @@ from textual.screen import ModalScreen
 from textual.widgets import Static
 
 from oyster_omelette.cards import CARDS
-from oyster_omelette.picks import PicksLike
 from oyster_omelette.theme import DEFAULT_THEME, MAJOR_NAMES, Theme
 from oyster_omelette.tui.card_widget import CardWidget
 from oyster_omelette.tui.hand_view import card_line
@@ -29,10 +28,22 @@ PLAIN_OPTION_HINTS: dict[str, str] = {
     "蘆葦與食物": "拿 1 蘆葦與 1 食物。",
     "石頭與食物": "拿 1 石頭與 1 食物。",
     "翻修後建造柵欄": "房屋翻修後木頭夠就自動圍下一塊 1 格牧場。",
+    "自動吃飯": "食物吃完了依序換穀、菜、羊豬牛。",
+    "不把穀菜動物換成食物": "手上食物吃完就不再換，不足改拿討飯卡。",
+    "留著穀菜，動物可煮": "穀和菜留著，缺的才煮羊豬牛或討飯。",
+    "留著動物不煮": "羊豬牛都留著，只吃食物和穀菜，不足討飯。",
+    "工坊都換": "收成時各間工坊用材料換一次食物。",
+    "工坊都不換": "收成時工坊都不換食物，材料留下。",
+    "木工坊不換": "這次收成木工坊不用木頭換食物。",
+    "陶藝坊不換": "這次收成陶藝坊不用黏土換食物。",
+    "籃匠工坊不換": "這次收成籃匠工坊不用蘆葦換食物。",
+    "羊→豬→牛": "容量夠就照羊、豬、牛的順序繁殖。",
+    "野豬先繁殖": "容量不夠全生時，先讓野豬生。",
+    "牛先繁殖": "容量不夠全生時，先讓牛生。",
 }
 
 
-def preview_card_id(picks: PicksLike) -> str:
+def preview_card_id(picks: object) -> str:
     """回傳這個選項要秀哪張卡；沒有卡就回空字串。"""
     from oyster_omelette.picks import CardPicks
 
@@ -44,7 +55,7 @@ def preview_card_id(picks: PicksLike) -> str:
     return ""
 
 
-def preview_text(label: str, picks: PicksLike, theme: Theme) -> str:
+def preview_text(label: str, picks: object, theme: Theme) -> str:
     """給選項生右邊的預覽（純文字版，測試也用這個檢查有沒有指到卡）。"""
     card_id = preview_card_id(picks)
     if card_id:
@@ -107,15 +118,17 @@ class ChoiceScreen(ModalScreen):
     def __init__(
         self,
         title: str,
-        options: Sequence[tuple[str, PicksLike]],
+        options: Sequence[tuple[str, object]],
         theme: Theme | None,
         on_confirm: Callable[[int], None],
+        on_cancel: Callable[[], None] | None = None,
     ) -> None:
         super().__init__()
         self._title = title
         self._options = list(options)
         self._theme = theme if theme is not None else DEFAULT_THEME
         self._on_confirm = on_confirm
+        self._on_cancel = on_cancel
         self._index = 0
 
     def compose(self) -> ComposeResult:
@@ -178,6 +191,8 @@ class ChoiceScreen(ModalScreen):
 
     def action_cancel(self) -> None:
         self.dismiss()
+        if self._on_cancel is not None:
+            self._on_cancel()
 
     def on_key(self, event) -> None:
         if event.key in {"up", "left"}:

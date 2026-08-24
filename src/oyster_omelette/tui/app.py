@@ -12,10 +12,11 @@ from textual.screen import ModalScreen
 from textual.widgets import Footer, Header, Static
 
 from oyster_omelette.game import Game
-from oyster_omelette.harvest import is_harvest_round
-from oyster_omelette.majors import ALL_MAJORS
+from oyster_omelette.harvest import FeedPlan, is_harvest_round
+from oyster_omelette.majors import ALL_MAJORS, CraftPlan
 from oyster_omelette.picks import (
     CardPicks,
+    CookPicks,
     FieldPicks,
     PicksLike,
     merge_picks,
@@ -286,7 +287,7 @@ class OysterOmeletteApp(App):
         Binding("q", "quit", "離開"),
         Binding("p", "prepare", "準備"),
         Binding("r", "go_home", "回家"),
-        Binding("h", "do_harvest", "收成", show=False),
+        Binding("h", "harvest_menu", "收成選單", show=False),
         Binding("s", "show_score", "計分"),
         Binding("question_mark", "help", "按鍵"),
         Binding("g", "toggle_god", "上帝", show=False),
@@ -318,6 +319,10 @@ class OysterOmeletteApp(App):
         self.pending_row: int | None = None
         self._pending_picks: PicksLike | None = None
         self._pending_plow_target: tuple[int, int] | None = None
+        self._harvest_menu_player: int = 0
+        self._menu_feed: dict[int, FeedPlan] = {}
+        self._menu_craft: dict[int, CraftPlan] = {}
+        self._menu_breed: dict[int, str] = {}
         self.god_actor: int = 0
         self.farm_open: bool = False
         self.trace = TraceLog(sink_path=trace_path)
@@ -642,14 +647,107 @@ class OysterOmeletteApp(App):
         else:
             self.note("農夫回家了。")
 
-    def action_do_harvest(self) -> None:
+    def action_harvest_menu(self) -> None:
         if self.game.work_phase and not self.game.god_mode:
             self.note("先回家再收成。")
             return
         if not is_harvest_round(self.game.round) and not self.game.god_mode:
             self.note("這一回合沒有收成。")
             return
-        self._run_harvest()
+        if self.game.harvested and not self.game.god_mode:
+            self.note("這一回合已經收成過了。")
+            return
+        self._harvest_menu_player = 0
+        self._menu_feed = {}
+        self._menu_craft = {}
+        self._menu_breed = {}
+        self._ask_feed_plan()
+
+    def _ask_feed_plan(self) -> None:
+        index = self._harvest_menu_player
+        if index >= len(self.game.players):
+            self.game.feed_plans = self._menu_feed
+            self.game.craft_plans = self._menu_craft
+            self.game.breed_prefers = self._menu_breed
+            self._run_harvest()
+            return
+        options: list[tuple[str, object]] = [
+            ("自動吃飯", None),
+            (
+                "不把穀菜動物換成食物",
+                FeedPlan(grain=0, vegetable=0, sheep=0, wild_boar=0, cattle=0),
+            ),
+            ("留著穀菜，動物可煮", FeedPlan(grain=0, vegetable=0)),
+            ("留著動物不煮", FeedPlan(sheep=0, wild_boar=0, cattle=0)),
+        ]
+        title = f"玩家{index + 1} 餵食"
+
+        def on_confirm(i: int) -> None:
+            plan = options[i][1]
+            if plan is not None:
+                self._menu_feed[index] = plan
+            self._ask_craft_plan()
+
+        def on_cancel() -> None:
+            self._next_menu_player()
+
+        self.push_screen(ChoiceScreen(title, options, self.look, on_confirm, on_cancel))
+
+    def _ask_craft_plan(self) -> None:
+        player = self.game.players[self._harvest_menu_player]
+        names = {"joinery": "木工坊", "pottery": "陶藝坊", "basketmaker": "籃匠工坊"}
+        owned = [m for m in ("joinery", "pottery", "basketmaker") if m in player.majors]
+        if not owned:
+            self._ask_breed_plan()
+            return
+        options: list[tuple[str, object]] = [("工坊都換", None)]
+        for major_id in owned:
+            options.append((f"{names[major_id]}不換", CraftPlan(**{major_id: False})))
+        options.append(("工坊都不換", CraftPlan(joinery=False, pottery=False, basketmaker=False)))
+        title = f"玩家{self._harvest_menu_player + 1} 工坊換食"
+
+        def on_confirm(i: int) -> None:
+            plan = options[i][1]
+            if plan is not None:
+                self._menu_craft[self._harvest_menu_player] = plan
+            self._ask_breed_plan()
+
+        def on_cancel() -> None:
+            self._next_menu_player()
+
+        self.push_screen(ChoiceScreen(title, options, self.look, on_confirm, on_cancel))
+
+    def _ask_breed_plan(self) -> None:
+        from oyster_omelette.animals import animal_total
+        from oyster_omelette.pastures import capacity_for
+
+        player = self.game.players[self._harvest_menu_player]
+        ready = [kind for kind in ("sheep", "wild_boar", "cattle") if getattr(player, kind) >= 2]
+        if not ready or animal_total(player) >= capacity_for(player):
+            self._next_menu_player()
+            return
+        options: list[tuple[str, object]] = [
+            ("羊→豬→牛", None),
+            ("野豬先繁殖", "wild_boar"),
+            ("牛先繁殖", "cattle"),
+        ]
+        title = f"玩家{self._harvest_menu_player + 1} 繁殖順序"
+
+        def on_confirm(i: int) -> None:
+            prefer = options[i][1]
+            if prefer is not None:
+                self._menu_breed[self._harvest_menu_player] = str(prefer)
+            self._next_menu_player()
+
+        def on_cancel() -> None:
+            self._next_menu_player()
+
+        self.push_screen(ChoiceScreen(title, options, self.look, on_confirm, on_cancel))
+
+    def _next_menu_player(self) -> None:
+        """這位玩家剩下的問題都用預設，輪到下一位。"""
+        self._harvest_menu_player += 1
+        self._ask_feed_plan()
 
     def _run_harvest(self) -> None:
         if self.game.harvested and not self.game.god_mode:
@@ -674,7 +772,7 @@ class OysterOmeletteApp(App):
         self.note(
             "方向鍵／Tab 選格。Enter／空白放工人。I 跳出格子說明。"
             "C 職業手牌  J 主要發展  V 次要發展。"
-            "P 準備  R 回家  S 計分  G 上帝  N 換操作者  M 農場  T 主題  ? 按鍵  Q 離開。"
+            "P 準備  R 回家  H 收成選單（逐玩家問餵食／工坊／繁殖）  S 計分  G 上帝  N 換操作者  M 農場  T 主題  ? 按鍵  Q 離開。"
             "犁田建造柵欄蓋房先選行動再方向鍵選農場格。"
             "技能培訓／發展技術／糧食生產會先列出選項，Enter 用預設。"
         )
@@ -794,6 +892,9 @@ class OysterOmeletteApp(App):
         }:
             self._offer_card(space_id, target, player)
             return
+        if space_id in {"sheep", "wild_boar", "cattle"}:
+            self._offer_cook_choice(space_id, target, player)
+            return
         options = space_options(self.game, player, space_id)
         if space_id in {"sow_and_or_bake", "plow_and_or_sow"} and len(options) > 1:
             title = f"{self.look.space_caption(space_id)}：選一個做法"
@@ -889,6 +990,36 @@ class OysterOmeletteApp(App):
 
         self.app.push_screen(ChoiceScreen("種什麼作物？", options, self.look, on_confirm))
         self.note("方向鍵切作物，Enter 確認，Esc 取消。")
+
+    def _offer_cook_choice(self, space_id: str, target: tuple[int, int] | None, player) -> None:
+        """拿動物住不下且有爐時，先問住不下的要煮幾隻；其餘直接放。"""
+        from oyster_omelette.animals import animal_total
+        from oyster_omelette.majors import can_cook
+        from oyster_omelette.pastures import capacity_for
+
+        space = self.game.space(space_id)
+        amount = space.accumulated if space else 0
+        extra = amount - max(0, capacity_for(player) - animal_total(player))
+        if extra <= 0 or not can_cook(player):
+            self._place_on(space_id, target, None)
+            return
+        options: list[tuple[str, object]] = [
+            ("全煮（自動）", None),
+            *(
+                (
+                    f"只煮 {count} 隻",
+                    CookPicks(cook_animals=count),
+                )
+                for count in range(1, extra)
+            ),
+            ("都不煮，讓牠們跑", CookPicks(cook_animals=0)),
+        ]
+        title = f"{self.look.space_caption(space_id)}：住不下 {extra} 隻"
+
+        def on_confirm(index: int) -> None:
+            self._place_on(space_id, target, options[index][1])
+
+        self.push_screen(ChoiceScreen(title, options, self.look, on_confirm))
 
     def _ask_bake_then_place(
         self,
