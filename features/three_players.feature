@@ -42,3 +42,13 @@ Feature: 3 人局加格
     Then 上次放置應成功
     And 玩家 1 應有 1 蘆葦
     And 玩家 1 應有 3 食物
+
+  Scenario: 3 人資源市場可以改拿石頭與 1 食
+    Given 3 位玩家的農家樂修訂版
+    When 完成開局設置
+    And 準備下一回合
+    And 玩家 1 下次資源市場拿石頭
+    And 玩家 1 放置工人到 resource_market_3p
+    Then 上次放置應成功
+    And 玩家 1 應有 1 石頭
+    And 玩家 1 應有 3 食物

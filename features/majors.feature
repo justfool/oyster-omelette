@@ -177,4 +177,22 @@ Feature: 主要改良
     And 玩家 1 放置工人到 major_or_minor
     Then 玩家 1 應有灶
     And 玩家 1 應持有主要改良 hearth_5
+
+  Scenario: 兩張灶都在供應時可指定免費換成 5 黏土灶
+    Given 1 位玩家的農家樂修訂版
+    And 回合卡先翻 major_or_minor
+    When 完成開局設置
+    And 準備下一回合
+    And 玩家 1 身上有 2 黏土
+    And 玩家 1 放置工人到 major_or_minor
+    And 所有家人回家
+    And 準備下一回合
+    And 玩家 1 身上有 2 黏土
+    And 玩家 1 下次改良蓋 hearth_5
+    And 玩家 1 放置工人到 major_or_minor
+    Then 上次放置應成功
+    And 玩家 1 應有灶
+    And 玩家 1 應持有主要改良 hearth_5
+    And 玩家 1 不應有壁爐牌
+    And 玩家 1 應有 2 黏土
     And 玩家 1 不應有壁爐牌

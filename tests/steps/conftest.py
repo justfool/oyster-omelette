@@ -233,6 +233,22 @@ def play_minor_in_front(game: Game, number: int, card_id: str) -> None:
     game.players[number - 1].minors_played.append(card_id)
 
 
+@when(parsers.parse("玩家 {number:d} 下次改良蓋 {major_id}"))
+def queue_major_pick(last_place: dict, number: int, major_id: str) -> None:
+    del number
+    from oyster_omelette.picks import CardPicks
+
+    last_place["picks"] = CardPicks(major=major_id, minor="")
+
+
+@when(parsers.parse("玩家 {number:d} 下次資源市場拿石頭"))
+def queue_market_stone(last_place: dict, number: int) -> None:
+    del number
+    from oyster_omelette.picks import MarketPicks
+
+    last_place["picks"] = MarketPicks(market="stone")
+
+
 @when(parsers.parse("玩家 {number:d} 下次住不下的動物煮 {count:d} 隻"))
 def queue_cook_animals(last_place: dict, number: int, count: int) -> None:
     del number
