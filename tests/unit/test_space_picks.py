@@ -3,7 +3,14 @@
 from oyster_omelette.farmyard import CellKind
 from oyster_omelette.game import Game
 from oyster_omelette.pastures import pasture_cells, pasture_count
-from oyster_omelette.picks import CardPicks, FencePicks, FieldPicks, Picks, space_options
+from oyster_omelette.picks import (
+    CardPicks,
+    FencePicks,
+    FieldPicks,
+    MarketPicks,
+    Picks,
+    space_options,
+)
 
 
 def test_space_options_lessons_default_is_first_card():
@@ -190,7 +197,7 @@ def test_resource_market_3p_can_take_stone():
     game = Game.setup(3)
     game.prepare_round()
     player = game.players[0]
-    assert game.place_worker(0, "resource_market_3p", picks=Picks(market="stone")).ok
+    assert game.place_worker(0, "resource_market_3p", picks=MarketPicks(market="stone")).ok
     assert player.stone == 1
     assert player.reed == 0
     assert player.food == 3

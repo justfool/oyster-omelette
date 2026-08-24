@@ -6,6 +6,7 @@ from oyster_omelette.picks import (
     ExpandPicks,
     FencePicks,
     FieldPicks,
+    MarketPicks,
     Picks,
     default_space_picks,
     merge_picks,
@@ -53,6 +54,20 @@ def test_expand_space_default_plan_is_expand_picks():
 def test_expand_space_rejects_other_picks_type():
     assert picks_family_error("farm_expansion", CardPicks()) == "wrong_picks"
     assert picks_family_error("farm_expansion", Picks()) == "wrong_picks"
+
+
+def test_market_space_default_plan_is_market_picks():
+    game = Game.setup(3)
+    game.prepare_round()
+    player = game.players[0]
+    plan = default_space_picks(player, game.space("resource_market_3p"), game)
+    assert isinstance(plan, MarketPicks)
+    assert plan.market == "reed"
+
+
+def test_market_space_rejects_other_picks_type():
+    assert picks_family_error("resource_market_3p", CardPicks()) == "wrong_picks"
+    assert picks_family_error("resource_market_3p", Picks()) == "wrong_picks"
 
 
 def test_fence_spaces_default_plan_is_fence_picks():
