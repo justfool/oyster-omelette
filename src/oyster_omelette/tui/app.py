@@ -202,6 +202,15 @@ def improvement_options(game, player, theme: Theme | None = None, space_id: str 
     return options
 
 
+def bake_grain_options(count: int) -> list[tuple[str, FieldPicks]]:
+    """烤幾顆穀的選項：第一項維持預設烤光，再列只烤 k 顆與不烤。"""
+    options = [(f"烤光 {count} 顆", FieldPicks(bake=True, bake_grain=None))]
+    for grains in range(1, count):
+        options.append((f"只烤 {grains} 顆", FieldPicks(bake=True, bake_grain=grains)))
+    options.append(("不烤", FieldPicks(bake=False)))
+    return options
+
+
 def god_panel(game: Game, theme: Theme | None = None) -> str:
     look = _theme(theme)
     upcoming = game.upcoming_round_cards()
@@ -796,7 +805,7 @@ class OysterOmeletteApp(App):
                 if picks.sow:
                     self._push_sow_field_screen(space_id, target, picks)
                 else:
-                    self._place_on(space_id, target, picks)
+                    self._ask_bake_then_place(space_id, target, picks)
 
             self.app.push_screen(ChoiceScreen(title, options, self.look, on_sow_choice))
             return
@@ -876,10 +885,32 @@ class OysterOmeletteApp(App):
             if base is None:
                 return
             final = merge_picks(base, crop_picks)
-            self._place_on(space_id, plow_target, final)
+            self._ask_bake_then_place(space_id, plow_target, final)
 
         self.app.push_screen(ChoiceScreen("種什麼作物？", options, self.look, on_confirm))
         self.note("方向鍵切作物，Enter 確認，Esc 取消。")
+
+    def _ask_bake_then_place(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: FieldPicks,
+    ) -> None:
+        """做法含烤麵包且手上有穀時，先問烤幾顆再放工人；其餘直接放。"""
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        player = self.game.players[turn] if turn is not None else None
+        if picks.bake and player is not None and player.grain > 0:
+            options = bake_grain_options(player.grain)
+            title = f"{self.look.space_caption(space_id)}：烤幾顆穀？"
+
+            def on_confirm(
+                index: int, space_id=space_id, target=target, picks=picks, options=options
+            ) -> None:
+                self._place_on(space_id, target, merge_picks(picks, options[index][1]))
+
+            self.push_screen(ChoiceScreen(title, options, self.look, on_confirm))
+            return
+        self._place_on(space_id, target, picks)
 
     def _offer_occupation(self, space_id: str, target: tuple[int, int] | None, player) -> None:
         items = occupation_options(self.game, player, space_id, self.look)
