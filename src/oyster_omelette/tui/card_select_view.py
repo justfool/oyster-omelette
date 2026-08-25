@@ -59,7 +59,7 @@ class CardListModal(ModalScreen):
         align: center middle;
     }
     #card-box {
-        width: 82;
+        width: 100;
         max-width: 95%;
         height: auto;
         max-height: 90%;

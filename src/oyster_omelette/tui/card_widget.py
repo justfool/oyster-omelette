@@ -97,30 +97,21 @@ def _cost_bits(cost: tuple[tuple[str, int], ...], theme: Theme) -> str:
     return " ".join(bits)
 
 
-def _kind_label(card: Card) -> str:
-    if card.kind == "occupation":
-        return "職業"
-    if card.traveling:
-        return "旅行次要發展"
-    return "次要發展"
+def _play_bits(card: Card, theme: Theme) -> str:
+    if not (card.play_resource and card.play_amount):
+        return "—"
+    icon = theme.icon(card.play_resource) or card.play_resource
+    return f"{icon}{card.play_amount}"
 
 
 def _card_lines(card: Card, theme: Theme) -> list[str]:
-    lines = [_kind_label(card)]
-    if card.cost:
-        lines.append(f"費 {_cost_bits(card.cost, theme)}")
-    else:
-        lines.append("費 —")
-    if card.prereq:
-        lines.append(f"需 {PREREQ_ZH.get(card.prereq, card.prereq)}")
-    else:
-        lines.append("需 —")
-    if card.play_resource and card.play_amount:
-        icon = theme.icon(card.play_resource) or card.play_resource
-        lines.append(f"打出 {icon}{card.play_amount}")
-    else:
-        lines.append("打出 —")
+    # 職業／次要不再單獨列一行類型；旅行卡在標籤列標「旅行」。
+    cost = _cost_bits(card.cost, theme) or "—"
+    prereq = PREREQ_ZH.get(card.prereq, card.prereq) or "—"
+    lines = [f"費用 {cost} / 需求 {prereq} / 打出 {_play_bits(card, theme)}"]
     tags = []
+    if card.traveling:
+        tags.append("旅行")
     if card.vp:
         tags.append(f"VP {card.vp:+d}")
     if card.players and card.players not in {"1+", "—", ""}:
@@ -137,7 +128,7 @@ def _major_lines(major_id: str, theme: Theme) -> list[str]:
         for resource, amount in costs.items():
             icon = theme.icon(resource) or resource
             bits.append(f"{icon}{amount}")
-        lines.append("費 " + " ".join(bits))
+        lines.append("費用 " + " ".join(bits))
     lines.append("")  # 費用與效果之間留一行
     lines.extend(MAJOR_EFFECT_ZH.get(major_id, ()))
     vp = POINTS.get(major_id, 0)
@@ -209,7 +200,7 @@ class CardWidget(Static):
         height: 4;
     }}
     CardWidget.detail {{
-        width: auto;
+        width: 1fr;
         height: auto;
         max-height: 40;
         overflow-y: auto;

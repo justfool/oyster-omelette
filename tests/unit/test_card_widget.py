@@ -9,13 +9,15 @@ def test_occupation_card_title_shows_id_and_name():
     assert "A116" in title
 
 
-def test_occupation_card_body_has_kind_cost_prereq_and_reward():
+def test_occupation_card_body_single_line_cost_prereq_reward():
     body = card_body("A063", DEFAULT_THEME)
     lines = body.split("\n")
-    assert lines[0] == "次要發展"
-    assert "費" in lines[1]
-    assert "需" in lines[2]
-    assert "打出" in lines[3]
+    # 費／需／打出合成一行；職業不再單列類型行。
+    assert "費用" in lines[0]
+    assert "需求" in lines[0]
+    assert "打出" in lines[0]
+    assert "次要發展" not in lines[0]
+    assert "職業" not in lines[0]
 
 
 def test_prereq_translated_to_chinese():
@@ -32,11 +34,11 @@ def test_major_card_title_is_zh_name():
 def test_major_card_body_shows_cost_effect_and_vp():
     body = card_body("fireplace_2", DEFAULT_THEME)
     # 主要發展格內只放費用、效果、VP；不再放 kind/prereq/打出。
-    assert body.startswith("費")
+    assert body.startswith("費用")
     assert "烤麵包" in body
     assert "VP" in body
     assert "主要發展" not in body
-    assert "需" not in body
+    assert "需求" not in body
     assert "打出" not in body
 
 
