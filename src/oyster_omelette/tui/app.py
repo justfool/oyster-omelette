@@ -41,6 +41,7 @@ from oyster_omelette.tui.farm_view import (
     minimap_text,
     should_show_farm_detail,
 )
+from oyster_omelette.tui.game_log_view import GameLogScreen
 from oyster_omelette.tui.goods_view import (
     GoodsBar,
     all_goods_text,
@@ -311,6 +312,7 @@ class OysterOmeletteApp(App):
         Binding("left", "move_left", "左", show=False),
         Binding("right", "move_right", "右", show=False),
         Binding("escape", "cancel_pending", "取消", show=False),
+        Binding("f8", "toggle_game_log", "記錄", show=False),
         Binding("f9", "toggle_debug", "除錯軌跡", show=False),
     ]
 
@@ -786,6 +788,12 @@ class OysterOmeletteApp(App):
             "犁田建造柵欄蓋房先選行動再方向鍵選農場格。"
             "技能培訓／發展技術／糧食生產會先列出選項，Enter 用預設。"
         )
+
+    def action_toggle_game_log(self) -> None:
+        if isinstance(self.screen, GameLogScreen):
+            self.pop_screen()
+        else:
+            self.push_screen(GameLogScreen(self.game.log))
 
     def action_show_score(self) -> None:
         self.push_screen(ScoreScreen(self.game))
