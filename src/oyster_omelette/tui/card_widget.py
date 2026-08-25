@@ -57,13 +57,13 @@ MAJOR_EFFECT_ZH: dict[str, tuple[str, ...]] = {
         "隨時把蔬菜／動物換食：",
         "蔬菜 3、綿羊 2、野豬 3、牛隻 4。",
         "烤麵包：1 小麥 → 3 食。",
-        "若持有火爐，可歸還火爐免費升級為灶。",
+        "若持有火爐，可歸還火爐免費升級為壁爐。",
     ),
     "hearth_5": (
         "隨時把蔬菜／動物換食：",
         "蔬菜 3、綿羊 2、野豬 3、牛隻 4。",
         "烤麵包：1 小麥 → 3 食。",
-        "若持有火爐，可歸還火爐免費升級為灶。",
+        "若持有火爐，可歸還火爐免費升級為壁爐。",
     ),
     "clay_oven": (
         "烤麵包行動：",
@@ -124,7 +124,7 @@ def _major_lines(major_id: str, theme: Theme) -> list[str]:
     lines: list[str] = []
     costs = COSTS.get(major_id, {})
     if major_id.startswith("hearth"):
-        # 灶可以歸還火爐（免費）或照付費用。
+        # 壁爐可以歸還火爐（免費）或照付費用。
         bits = []
         for resource, amount in costs.items():
             icon = theme.icon(resource) or resource

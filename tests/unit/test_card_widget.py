@@ -56,7 +56,7 @@ def test_hearth_shows_return_fireplace_alternative_cost():
     lines = body.split("\n")
     assert "歸還火爐" in lines[0]
     assert "費用 歸還火爐 或" in lines[0]
-    assert "升級為灶" in body
+    assert "升級為壁爐" in body
     assert "VP +1" in lines[1]
 
 
