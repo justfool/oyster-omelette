@@ -211,7 +211,7 @@ class CardWidget(Static):
     CardWidget.detail {{
         width: 1fr;
         height: auto;
-        max-height: 40;
+        max-height: 48;
         overflow-y: auto;
     }}
     """

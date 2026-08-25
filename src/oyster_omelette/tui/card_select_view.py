@@ -61,8 +61,7 @@ class CardListModal(ModalScreen):
     #card-box {
         width: 100;
         max-width: 95%;
-        height: auto;
-        max-height: 100%;
+        height: 70%;
         border: heavy $accent;
         padding: 1 2;
         background: $panel;
@@ -74,7 +73,7 @@ class CardListModal(ModalScreen):
         margin-bottom: 1;
     }
     #card-body {
-        height: auto;
+        height: 1fr;
     }
     #card-list {
         width: 26;
@@ -82,8 +81,7 @@ class CardListModal(ModalScreen):
     }
     #card-detail {
         width: 1fr;
-        height: auto;
-        max-height: 100%;
+        height: 1fr;
         padding: 0 1;
         border-left: solid $primary;
         overflow-y: auto;
