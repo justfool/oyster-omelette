@@ -2,7 +2,10 @@
 
 from dataclasses import dataclass
 
+from oyster_omelette.game_log import RESOURCE_NAMES, record_log
+
 HARVEST_ROUNDS = (4, 7, 9, 11, 13, 14)
+ANIMAL_KINDS = ("sheep", "wild_boar", "cattle")
 
 
 @dataclass
@@ -159,5 +162,17 @@ def harvest(
         after_harvest_fields(game, player)
         take_crops(player)
         convert_crafts(player, crafts.get(index))
+        begging_before = player.begging
+        animals_before = {kind: getattr(player, kind) for kind in ANIMAL_KINDS}
         feed_player(player, plans.get(index))
         breed_player(player, prefers.get(index))
+        bred = [
+            f"{RESOURCE_NAMES[kind]}+1"
+            for kind in ANIMAL_KINDS
+            if getattr(player, kind) - animals_before[kind] > 0
+        ]
+        if bred:
+            record_log(game, index, f"繁殖：{'、'.join(bred)}")
+        short = player.begging - begging_before
+        if short:
+            record_log(game, index, f"餵不起，乞討 {short}")

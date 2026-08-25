@@ -39,6 +39,7 @@ from oyster_omelette.farmyard import (
     renovate_house,
     sow_fields,
 )
+from oyster_omelette.game_log import player_index_of, record_log
 from oyster_omelette.majors import (
     bake_best,
     choose_major,
@@ -83,6 +84,17 @@ def _can_sow(player) -> bool:
     return False
 
 
+HOUSE_NAMES = {
+    CellKind.WOOD_ROOM: "木屋",
+    CellKind.CLAY_ROOM: "磚屋",
+    CellKind.STONE_ROOM: "石屋",
+}
+
+
+def _stable_count(farm) -> int:
+    return sum(1 for row in farm.cells for cell in row if cell.stable)
+
+
 def _grow_family(player) -> None:
     player.family_members += 1
     player.newborns_this_round += 1
@@ -105,6 +117,8 @@ def _do_renovate(player, game=None) -> None:
     else:
         renovate_house(player.farm)
     after_renovate(game, player, before)
+    material = HOUSE_NAMES.get(player.farm.house_material(), "新房")
+    record_log(game, player_index_of(game, player), f"翻修房屋成{material}")
 
 
 def _fence_block_reason(player) -> str:
@@ -154,6 +168,7 @@ def _do_fence(
     continue_fence: bool = True,
 ) -> None:
     free = fence_discount(player)
+    fenced = 0
     if cells:
         cost = shape_cost(player.farm, cells)
         if cost is None:
@@ -162,28 +177,33 @@ def _do_fence(
         pay_fence_cost(player, pay)
         enclose_shape(player.farm, cells)
         after_fence(game, player, cells)
-        return
-    if target is not None:
-        cost = enclose_pasture_at(player.farm, target[0], target[1])
-        pay = max(0, cost - free)
-        pay_fence_cost(player, pay)
-        free = max(0, free - cost)
-        after_fence(game, player, {target})
-        if not continue_fence:
-            return
-    while continue_fence:
-        spot = first_legal_pasture_cell(player.farm)
-        cost = next_pasture_cost(player.farm)
-        if cost is None:
-            break
-        pay = max(0, cost - free)
-        if fence_currency(player) < pay:
-            break
-        pay_fence_cost(player, pay)
-        free = max(0, free - cost)
-        enclose_one_pasture(player.farm)
-        if spot is not None:
-            after_fence(game, player, {spot})
+        fenced = len(cells)
+    else:
+        keep_going = continue_fence
+        if target is not None:
+            cost = enclose_pasture_at(player.farm, target[0], target[1])
+            pay = max(0, cost - free)
+            pay_fence_cost(player, pay)
+            free = max(0, free - cost)
+            after_fence(game, player, {target})
+            fenced += 1
+            keep_going = continue_fence
+        while keep_going:
+            spot = first_legal_pasture_cell(player.farm)
+            cost = next_pasture_cost(player.farm)
+            if cost is None:
+                break
+            pay = max(0, cost - free)
+            if fence_currency(player) < pay:
+                break
+            pay_fence_cost(player, pay)
+            free = max(0, free - cost)
+            enclose_one_pasture(player.farm)
+            fenced += 1
+            if spot is not None:
+                after_fence(game, player, {spot})
+    if fenced:
+        record_log(game, player_index_of(game, player), f"圍了牧場（{fenced} 格）")
 
 
 def target_error(
@@ -330,6 +350,7 @@ def _apply_space(
 
     if space.id == "farm_expansion":
         rooms_before = player.farm.room_count()
+        stables_before = _stable_count(player.farm)
         if target is not None:
             row, col = target
             if _can_build_room(player) and can_place_room(player.farm, row, col):
@@ -346,6 +367,13 @@ def _apply_space(
                 player.wood -= 2
                 build_one_stable(player.farm)
         after_rooms_built(game, player, player.farm.room_count() - rooms_before)
+        index = player_index_of(game, player)
+        rooms = player.farm.room_count() - rooms_before
+        stables = _stable_count(player.farm) - stables_before
+        if rooms:
+            record_log(game, index, f"蓋了 {rooms} 間房")
+        if stables:
+            record_log(game, index, f"蓋了 {stables} 間馬廄")
         return
 
     if space.id == "renovation":
@@ -361,6 +389,7 @@ def _apply_space(
 
     if space.id in {"family_growth", "family_growth_without_room"}:
         _grow_family(player)
+        record_log(game, player_index_of(game, player), "生了一個小孩")
         _play_minor_plan(player, game, plan)
         return
 

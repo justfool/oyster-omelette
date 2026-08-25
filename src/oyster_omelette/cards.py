@@ -9,6 +9,7 @@ from oyster_omelette.effects import (
     bonus_on_score,
     bonus_on_take,
 )
+from oyster_omelette.game_log import player_index_of, record_log
 
 
 @dataclass(frozen=True)
@@ -130,6 +131,7 @@ def play_occupation(player, card_id: str, game=None) -> None:
     player.occupations_played.append(card_id)
     _grant_play_goods(player, card)
     after_play(game, player, card_id)
+    record_log(game, player_index_of(game, player), f"打出職業：{card_id} {card.name_zh}")
 
 
 def _meets_prereq(player, card: Card, game=None) -> bool:
@@ -228,6 +230,7 @@ def play_minor(player, card_id: str, game=None) -> None:
         setattr(player, resource, getattr(player, resource) - amount)
     player.minors_hand.remove(card_id)
     _grant_play_goods(player, card)
+    record_log(game, player_index_of(game, player), f"打出次要發展：{card_id} {card.name_zh}")
     after_play(game, player, card_id)
     if not card.traveling:
         player.minors_played.append(card_id)

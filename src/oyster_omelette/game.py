@@ -12,7 +12,9 @@ from oyster_omelette.farmyard import (
     starting_farmyard,
     take_one_person,
 )
+from oyster_omelette.game_log import RESOURCE_NAMES, describe_goods, record_log
 from oyster_omelette.majors import starting_supply
+from oyster_omelette.theme import SPACE_NAMES
 
 
 class PlaceResult(NamedTuple):
@@ -82,6 +84,7 @@ class Game:
     feed_plans: dict = field(default_factory=dict)
     craft_plans: dict = field(default_factory=dict)
     breed_prefers: dict = field(default_factory=dict)
+    log: list = field(default_factory=list)
     _turn_from: int = 0
 
     @classmethod
@@ -297,7 +300,14 @@ class Game:
             space.shared_occupant = player_index
         else:
             space.occupant = player_index
+        record_log(
+            self, player_index, f"玩家{player_index + 1} → {SPACE_NAMES.get(space_id, space_id)}"
+        )
+        before = {name: getattr(player, name) for name in RESOURCE_NAMES}
         resolve_space(self, player, space, target, cells, picks)
+        gains = {name: getattr(player, name) - before[name] for name in RESOURCE_NAMES}
+        if any(amount > 0 for amount in gains.values()):
+            record_log(self, player_index, f"拿到{describe_goods(gains)}")
 
         from oyster_omelette.effects import keep_turn
 
