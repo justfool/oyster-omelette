@@ -644,7 +644,10 @@ class OysterOmeletteApp(App):
         if not self.game.work_phase and not self.game.god_mode:
             self.note("現在不在工作階段。")
             return
-        self.game.return_home()
+        result = self.game.return_home()
+        if not result.ok:
+            self.note("還有工人沒放完，不能回家。")
+            return
         if is_harvest_round(self.game.round):
             self._run_harvest()
         else:

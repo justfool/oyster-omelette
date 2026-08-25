@@ -99,7 +99,7 @@ def test_a090_plows_in_stone_house():
         for cell in row:
             if cell.kind == CellKind.WOOD_ROOM:
                 cell.kind = CellKind.STONE_ROOM
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert player.food == 0
     assert player.farm.field_count() == 1
@@ -140,7 +140,7 @@ def test_a165_boar_and_round_12_breed():
     enclose_one_pasture(player.farm)
     player.wild_boar = 2
     game.round = 12
-    game.return_home()
+    game.return_home(force=True)
     assert player.wild_boar == 3
 
 
@@ -169,9 +169,9 @@ def test_b084_schedules_two_boar():
     game, player = _ready(reed=1)
     player.occupations_played = ["A116", "A088", "A098"]
     _play_min(game, player, "B084")
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert player.wild_boar == 1
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert player.wild_boar == 2

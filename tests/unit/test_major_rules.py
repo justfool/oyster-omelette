@@ -118,7 +118,7 @@ def test_well_pays_food_on_following_prepares():
     game.major_supply = ["well"]
     assert game.place_worker(0, "major_or_minor").ok
     start_food = player.food
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert player.food == start_food + 1
     assert player.well_food_left == 4

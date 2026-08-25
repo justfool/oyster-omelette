@@ -78,12 +78,12 @@ def prepare_round(game: Game) -> None:
 def prepare_four_rounds(game: Game) -> None:
     for _ in range(4):
         game.prepare_round()
-        game.return_home()
+        game.return_home(force=True)
 
 
 @when("所有家人回家")
 def return_home(game: Game) -> None:
-    game.return_home()
+    game.return_home(force=True)
 
 
 @when("進行收成")
@@ -821,7 +821,7 @@ def play_through_round_14(game: Game) -> None:
 
     while game.round < 14:
         game.prepare_round()
-        game.return_home()
+        game.return_home(force=True)
         if is_harvest_round(game.round):
             game.harvest()
 
@@ -830,7 +830,7 @@ def play_through_round_14(game: Game) -> None:
 def prepare_fourteen_rounds(game: Game) -> None:
     for _ in range(14):
         game.prepare_round()
-        game.return_home()
+        game.return_home(force=True)
 
 
 @then("已翻開回合卡張數依階段應為 4、3、2、2、2、1")

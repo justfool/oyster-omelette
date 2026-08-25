@@ -189,12 +189,21 @@ class Game:
             player.gained_building = 0
             player.flags.discard("B024_combo")
 
-    def return_home(self) -> None:
+    def return_home(self, force: bool = False) -> PlaceResult:
+        """結束工作階段：所有玩家必須把手上的工人都放完才能回家。
+
+        force=True 給測試／情境設定，跳過「有工人沒放」的檢查。
+        """
+        if not force:
+            for player in self.players:
+                if player.unplaced_workers > 0:
+                    return PlaceResult(ok=False, error="workers_unplaced")
         self._reset_workers()
         self.work_phase = False
         from oyster_omelette.effects import after_return_home
 
         after_return_home(self)
+        return PlaceResult(ok=True, error="")
 
     def upcoming_round_cards(self) -> list[str]:
         """尚未翻開的回合卡，依即將出現的順序。"""

@@ -14,9 +14,9 @@ def _menu_app():
     game = Game.setup(2)
     while game.round < 3:
         game.prepare_round()
-        game.return_home()
+        game.return_home(force=True)
     game.prepare_round()  # 第 4 回合：收成回合
-    game.return_home()  # 回家了，還沒收成
+    game.return_home(force=True)  # 回家了，還沒收成
     app.game = game
     return app
 

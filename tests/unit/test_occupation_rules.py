@@ -62,7 +62,7 @@ def test_second_lesson_costs_one_food():
     game.prepare_round()
     player = game.players[0]
     assert game.place_worker(0, "lessons").ok
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     player.food = 0
     result = game.place_worker(0, "lessons")

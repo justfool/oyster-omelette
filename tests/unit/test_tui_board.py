@@ -350,3 +350,25 @@ def test_text_theme_workers_are_words():
     forest = next(slot for slot in board_slots(game) if slot.space_id == "forest")
     body = slot_body(forest, theme)
     assert "工1" in body
+
+
+def test_go_home_blocked_while_worker_unplaced():
+    """有工人沒放完就按 R 回家會被擋下，工作階段保持。"""
+    app = OysterOmeletteApp()
+    app.game = Game.setup(2, round_cards=list(DEFAULT_ROUND_CARDS))
+    app.game.prepare_round()
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("forest")
+            board.sync_selection()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app.game.players[0].unplaced_workers == 1
+            await pilot.press("r")
+            await pilot.pause()
+            assert app.game.work_phase is True
+            assert app.trace.has("不能回家")
+
+    asyncio.run(go())

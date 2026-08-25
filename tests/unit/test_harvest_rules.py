@@ -29,7 +29,7 @@ def test_second_harvest_in_same_round_does_nothing():
 
     game = Game.setup(1)
     game.prepare_round()
-    game.return_home()
+    game.return_home(force=True)
     game.harvest()
     first = game.players[0].begging
     game.harvest()
@@ -63,7 +63,7 @@ def test_harvest_clears_feed_plans():
 
     game = Game.setup(1)
     game.prepare_round()
-    game.return_home()
+    game.return_home(force=True)
     game.feed_plans[0] = FeedPlan(grain=0, vegetable=0, sheep=0, wild_boar=0, cattle=0)
     game.harvest()
     assert game.feed_plans == {}

@@ -73,7 +73,7 @@ def test_unused_accumulation_stacks_for_three_prepares():
     game = Game.setup(player_count=2)
     for _ in range(3):
         game.prepare_round()
-        game.return_home()
+        game.return_home(force=True)
     assert game.space("forest").accumulated == 9
     assert game.space("clay_pit").accumulated == 3
     assert game.space("reed_bank").accumulated == 3
@@ -105,5 +105,5 @@ def test_default_first_four_reveals_are_always_stage_1():
         game = Game.setup(player_count=2)
         for _ in range(4):
             game.prepare_round()
-            game.return_home()
+            game.return_home(force=True)
         assert set(game.board.revealed_round_cards) == STAGE_1_CARDS

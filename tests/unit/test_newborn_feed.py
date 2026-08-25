@@ -33,10 +33,10 @@ def test_prepare_round_clears_newborns_this_round():
     player.wood = 5
     player.reed = 2
     assert game.place_worker(0, "farm_expansion").ok
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert game.place_worker(0, "family_growth").ok
     assert player.newborns_this_round == 1
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert player.newborns_this_round == 0

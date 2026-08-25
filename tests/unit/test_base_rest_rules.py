@@ -44,7 +44,7 @@ def test_a019_plows_five_rounds_later():
     _play_min(game, player, "A019")
     assert player.farm.field_count() == 0
     for _ in range(5):
-        game.return_home()
+        game.return_home(force=True)
         game.prepare_round()
     assert player.farm.field_count() == 1
 
@@ -68,7 +68,7 @@ def test_a053_food_after_seven_building_resources():
     game, player = _ready(minors=["A053"], clay=0)
     player.gained_building = 7
     food = player.food
-    game.return_home()
+    game.return_home(force=True)
     assert player.food == food + 2
 
 
@@ -127,7 +127,7 @@ def test_a123_substitutes_two_clay_with_wood():
     player.reed = 1
     player.wood = 0
     assert game.place_worker(0, "renovation").ok
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     player.clay = 3
     player.reed = 2
@@ -202,7 +202,7 @@ def test_b097_plays_occupation_in_stone_house():
             if cell.kind == CellKind.WOOD_ROOM:
                 cell.kind = CellKind.STONE_ROOM
     player.occupations_hand = ["A116"]
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert "A116" in player.occupations_played
     assert player.food == 0
@@ -253,9 +253,9 @@ def test_b163_goods_when_sole_two_room_house():
 def test_b164_schedules_sheep():
     game, player = _ready()
     _play_occ(game, player, "B164")
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert player.sheep == 0
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert player.sheep == 1

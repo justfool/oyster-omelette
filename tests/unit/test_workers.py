@@ -46,7 +46,7 @@ def test_cannot_place_before_first_prepare():
 
 def test_cannot_place_after_return_home_until_next_prepare():
     game = _ready_two_player()
-    game.return_home()
+    game.return_home(force=True)
     result = game.place_worker(0, "day_laborer")
     assert result.ok is False
     assert matches(result.error, "不是工作階段")
@@ -80,9 +80,9 @@ def test_same_player_cannot_stack_two_workers_on_one_space():
 def test_forest_nine_wood_on_third_work_phase():
     game = Game.setup(player_count=2)
     game.prepare_round()
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     result = game.place_worker(0, "forest")
     assert result.ok is True
@@ -93,7 +93,7 @@ def test_forest_nine_wood_on_third_work_phase():
 def test_after_take_next_prepare_only_adds_one_pile():
     game = _ready_two_player()
     game.place_worker(0, "forest")
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert game.players[0].wood == 3
     assert game.space("forest").accumulated == 3
@@ -148,7 +148,7 @@ def test_unknown_space_is_case_sensitive_and_does_not_consume_worker():
 def test_day_laborer_gives_two_food_and_does_not_stack():
     game = Game.setup(player_count=2)
     game.prepare_round()
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     result = game.place_worker(0, "day_laborer")
     assert result.ok is True
@@ -165,9 +165,9 @@ def test_grain_seeds_gives_one_grain():
 def test_fishing_takes_stacked_food():
     game = Game.setup(player_count=2)
     game.prepare_round()
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert game.space("fishing").accumulated == 3
     assert game.place_worker(0, "fishing").ok
@@ -181,7 +181,7 @@ def test_meeting_place_passes_start_player_to_next_round():
     assert game.place_worker(1, "meeting_place").ok
     assert game.players[1].is_start_player is True
     assert game.players[0].is_start_player is False
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert game.whose_turn() == 1
     denied = game.place_worker(0, "clay_pit")
@@ -228,7 +228,7 @@ def test_return_home_puts_both_people_back_into_wood_rooms():
     farm = game.players[0].farm
     assert farm.cell(0, 0).people == 0
     assert farm.cell(1, 0).people == 0
-    game.return_home()
+    game.return_home(force=True)
     assert game.space("forest").occupant is None
     assert game.space("clay_pit").occupant is None
     assert farm.cell(0, 0).kind == CellKind.WOOD_ROOM
@@ -242,6 +242,38 @@ def test_return_home_puts_both_people_back_into_wood_rooms():
 def test_return_home_does_not_replenish_taken_forest():
     game = _ready_two_player()
     game.place_worker(0, "forest")
-    game.return_home()
+    game.return_home(force=True)
     assert game.space("forest").accumulated == 0
     assert game.players[0].wood == 3
+
+
+def test_cannot_return_home_while_any_worker_unplaced():
+    """工作階段只要還有人有工人沒放完，就不能回家。"""
+    game = _ready_two_player()
+    assert game.place_worker(0, "forest").ok  # 玩家 0 還有 1 個工人沒放
+    result = game.return_home()
+    assert result.ok is False
+    assert matches(result.error, "workers_unplaced")
+    assert game.work_phase is True
+    assert game.players[0].unplaced_workers == 1
+
+
+def test_return_home_allowed_when_all_workers_placed():
+    game = _ready_two_player()
+    assert game.place_worker(0, "forest").ok
+    assert game.place_worker(1, "clay_pit").ok
+    assert game.place_worker(0, "reed_bank").ok
+    assert game.place_worker(1, "fishing").ok
+    assert all(p.unplaced_workers == 0 for p in game.players)
+    result = game.return_home()
+    assert result.ok is True
+    assert game.work_phase is False
+
+
+def test_return_home_force_bypasses_unplaced_check():
+    """情境設定可強制回家，即使還有工人沒放。"""
+    game = _ready_two_player()
+    assert game.place_worker(0, "forest").ok
+    result = game.return_home(force=True)
+    assert result.ok is True
+    assert game.work_phase is False

@@ -83,7 +83,7 @@ def test_a044_schedules_food():
     game, player = _ready(wood=1)
     player.occupations_played = ["x", "y"]
     _play_min(game, player, "A044")
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert player.food >= 1
 
@@ -133,7 +133,7 @@ def test_a078_fishing_bonus():
 def test_a080_stone_bonus():
     game, player = _ready(minors=["A080"], round=8)
     game.remaining_round_cards = ["western_quarry"]
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert game.place_worker(0, "western_quarry").ok
     assert player.stone == 2
@@ -351,7 +351,7 @@ def test_b056_brook():
 def test_b057_round_start_wood_house():
     game, player = _ready(minors=["B057"])
     food = player.food
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert player.food == food + 1
 
@@ -470,7 +470,7 @@ def test_b109_food_before_next_occupation():
 def test_b114_empty_nest():
     game, player = _ready(played=["B114"])
     player.farm.cell(0, 1).kind = CellKind.WOOD_ROOM
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert player.food == 3
     assert player.grain == 1
@@ -478,7 +478,7 @@ def test_b114_empty_nest():
 
 def test_b118_two_rooms_wood():
     game, player = _ready(played=["B118"])
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert player.wood == 1
 

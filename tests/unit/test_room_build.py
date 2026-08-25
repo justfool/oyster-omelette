@@ -28,7 +28,7 @@ def test_family_growth_needs_a_spare_room():
     player.wood = 5
     player.reed = 2
     assert game.place_worker(0, "farm_expansion").ok
-    game.return_home()
+    game.return_home(force=True)
     game.prepare_round()
     assert game.place_worker(0, "family_growth").ok
     assert player.family_size() == 3
