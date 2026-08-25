@@ -48,6 +48,7 @@ class CardListModal(ModalScreen):
     BINDINGS = [
         Binding("escape", "cancel", "取消", show=True),
         Binding("enter", "confirm", "確認", show=True),
+        Binding("l", "toggle_lang", "中/EN", show=True),
         Binding("up", "prev", "上", show=False, priority=True),
         Binding("down", "next", "下", show=False, priority=True),
         Binding("left", "prev", "上", show=False, priority=True),
@@ -82,8 +83,10 @@ class CardListModal(ModalScreen):
     #card-detail {
         width: 1fr;
         height: auto;
+        max-height: 90%;
         padding: 0 1;
         border-left: solid $primary;
+        overflow-y: auto;
     }
     #card-hint {
         color: $text-muted;
@@ -116,6 +119,7 @@ class CardListModal(ModalScreen):
         self._read_only = read_only
         self._on_confirm = on_confirm
         self._index = 0
+        self._lang = "zh"
 
     @property
     def index(self) -> int:
@@ -133,12 +137,12 @@ class CardListModal(ModalScreen):
                 yield Vertical(id="card-detail")
             if self._read_only:
                 yield Static(
-                    "方向鍵瀏覽　1-9・0・A-Z　Enter／Esc 關閉",
+                    "方向鍵瀏覽　1-9・0・A-Z　Enter／Esc 關閉　L 切換中/EN",
                     id="card-hint",
                 )
             else:
                 yield Static(
-                    "方向鍵選卡　1-9・0・A-Z 快選　Enter 確認　Esc 取消（灰階不可選）",
+                    "方向鍵選卡　1-9・0・A-Z 快選　Enter 確認　Esc 取消　L 切換中/EN（灰階不可選）",
                     id="card-hint",
                 )
 
@@ -203,9 +207,13 @@ class CardListModal(ModalScreen):
             detail.mount(Static(label))
             return
         if card_id:
-            detail.mount(CardWidget(card_id, self._theme))
+            detail.mount(CardWidget(card_id, self._theme, detail=True, lang=self._lang))
         else:
             detail.mount(Static(PROMPT_ZH.get(label, label)))
+
+    def action_toggle_lang(self) -> None:
+        self._lang = "en" if self._lang == "zh" else "zh"
+        self._render_detail()
 
     def _refresh(self) -> None:
         self.query_one("#card-list", Static).update(self._list_text())

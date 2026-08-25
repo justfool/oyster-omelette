@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from textual.widgets import Static
 
+from oyster_omelette.card_text import card_text
 from oyster_omelette.cards import CARDS, Card
 from oyster_omelette.majors import COSTS, POINTS
 from oyster_omelette.theme import DEFAULT_THEME, MAJOR_NAMES, Theme
@@ -146,6 +147,22 @@ def _major_lines(major_id: str, theme: Theme) -> list[str]:
     return lines
 
 
+def card_detail_text(card_id: str, theme: Theme, lang: str = "zh") -> str:
+    """詳情面板的完整內文：在原本欄位後接上「說明」。lang 'en' 給英文原文。"""
+    card = CARDS.get(card_id)
+    if card is not None:
+        lines = _card_lines(card, theme)
+        text = card_text(card_id, lang)
+        if text:
+            lines.append("")
+            lines.append(f"說明（{'EN' if lang == 'en' else '中文'}）")
+            lines.append(text)
+        return "\n".join(lines)
+    if card_id in MAJOR_NAMES:
+        return "\n".join(_major_lines(card_id, theme))
+    return card_id
+
+
 def card_title(card_id: str, theme: Theme) -> str:
     """border_title：卡號 名稱。主要發展只有名稱、不加 emoji，跟次發並列時一致。"""
     card = CARDS.get(card_id)
@@ -191,6 +208,12 @@ class CardWidget(Static):
         min-width: 14;
         height: 4;
     }}
+    CardWidget.detail {{
+        width: auto;
+        height: auto;
+        max-height: 40;
+        overflow-y: auto;
+    }}
     """
 
     def __init__(
@@ -200,6 +223,8 @@ class CardWidget(Static):
         *,
         selected: bool = False,
         compact: bool = False,
+        detail: bool = False,
+        lang: str = "zh",
         owner: str | None = None,
     ) -> None:
         look = theme if theme is not None else DEFAULT_THEME
@@ -210,9 +235,12 @@ class CardWidget(Static):
             classes.append("major")
         if compact:
             classes.append("compact")
-        body = "" if compact else card_body(card_id, look)
+        if detail:
+            classes.append("detail")
+        body = "" if compact else card_detail_text(card_id, look, lang)
         super().__init__(body, classes=" ".join(classes))
         self.card_id = card_id
+        self.lang = lang
         if compact:
             self.border_title = card_compact_title(card_id, look, owner)
         else:
@@ -241,6 +269,7 @@ __all__ = [
     "CardWidget",
     "card_body",
     "card_compact_title",
+    "card_detail_text",
     "card_title",
     "card_zh_name",
 ]

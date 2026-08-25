@@ -96,6 +96,31 @@ def test_hand_and_supply_screens_are_read_only_and_show_card_detail():
     asyncio.run(go())
 
 
+def test_lang_toggle_switches_detail_between_zh_and_en():
+    """L 鍵切換詳情說明語言：預設中文，按一次變英文，再按回中文。"""
+    chosen = []
+    options = [("夯土", "A016")]
+    modal = CardSelectionModal("選卡", options, DEFAULT_THEME, lambda i: chosen.append(i))
+
+    async def go():
+        async with _ModalApp(modal).run_test(size=(100, 40)) as pilot:
+            detail = modal.query_one("#card-detail")
+            cards = list(detail.query(CardWidget))
+            assert cards[0].lang == "zh"
+            assert "磚頭" in str(cards[0].render())
+            await pilot.press("l")
+            await pilot.pause()
+            cards = list(detail.query(CardWidget))
+            assert cards[0].lang == "en"
+            assert "fences" in str(cards[0].render())
+            await pilot.press("l")
+            await pilot.pause()
+            cards = list(detail.query(CardWidget))
+            assert cards[0].lang == "zh"
+
+    asyncio.run(go())
+
+
 def test_hand_screen_centers_box_on_real_app():
     """子類 modal（HandScreen）的 CSS 要全域套用，卡片框要真的置中。"""
     from oyster_omelette.game import Game
