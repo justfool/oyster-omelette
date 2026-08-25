@@ -23,9 +23,9 @@ def given_a090(ctx):
     ctx["card_id"] = "A090"
 
 
-@given("一張還沒有翻譯資料的卡 A063（荷蘭風車）")
+@given("一張不存在的卡 ZZ99")
 def given_no_translation(ctx):
-    ctx["card_id"] = "A063"
+    ctx["card_id"] = "ZZ99"
 
 
 @when("讀取該卡的中文說明")

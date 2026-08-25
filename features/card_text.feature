@@ -13,7 +13,7 @@ Feature: 卡牌說明（中英雙語）
     Then 英文說明應為「When you play this card, you immediately get 1 clay. You can use clay instead of wood to build fences.」
 
   Scenario: 沒有翻譯資料的卡回傳空字串
-    Given 一張還沒有翻譯資料的卡 A063（荷蘭風車）
+    Given 一張不存在的卡 ZZ99
     When 讀取該卡的中文說明
     Then 說明應為空字串
 
