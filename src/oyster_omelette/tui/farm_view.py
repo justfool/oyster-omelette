@@ -412,6 +412,10 @@ class FarmScreen(ModalScreen):
         border: double yellow;
         text-style: bold;
     }
+    #farm-hint {
+        color: $text-muted;
+        margin-top: 1;
+    }
     """
 
     def __init__(
@@ -441,6 +445,11 @@ class FarmScreen(ModalScreen):
     def compose(self) -> ComposeResult:
         self._grid = FarmGrid()
         yield self._grid
+        if self.multi:
+            hint = "方向鍵選格　空白 標記／取消標記　Enter 確認　Esc／0 取消"
+        else:
+            hint = "方向鍵選格　Enter 確認　Esc／0 取消"
+        yield Static(hint, id="farm-hint")
 
     def on_mount(self) -> None:
         assert self._grid is not None
