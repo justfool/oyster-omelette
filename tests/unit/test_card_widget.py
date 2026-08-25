@@ -42,6 +42,24 @@ def test_major_card_body_shows_cost_effect_and_vp():
     assert "打出" not in body
 
 
+def test_major_vp_is_on_tags_line_like_occupation():
+    # VP 跟職業／次發一樣放在標籤列（第二行），不是效果下方。
+    body = card_body("fireplace_2", DEFAULT_THEME)
+    lines = body.split("\n")
+    assert "費用" in lines[0]
+    assert "VP +1" in lines[1]
+    assert lines[1].startswith("VP")
+
+
+def test_hearth_shows_return_fireplace_alternative_cost():
+    body = card_body("hearth_4", DEFAULT_THEME)
+    lines = body.split("\n")
+    assert "歸還火爐" in lines[0]
+    assert "費用 歸還火爐 或" in lines[0]
+    assert "升級為灶" in body
+    assert "VP +1" in lines[1]
+
+
 def test_well_card_body_lists_five_round_effect():
     body = card_body("well", DEFAULT_THEME)
     assert "5 回合" in body

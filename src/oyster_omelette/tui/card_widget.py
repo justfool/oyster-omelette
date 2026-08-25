@@ -57,13 +57,13 @@ MAJOR_EFFECT_ZH: dict[str, tuple[str, ...]] = {
         "隨時把蔬菜／動物換食：",
         "蔬菜 3、綿羊 2、野豬 3、牛隻 4。",
         "烤麵包：1 小麥 → 3 食。",
-        "火爐可免費升級。",
+        "若持有火爐，可歸還火爐免費升級為灶。",
     ),
     "hearth_5": (
         "隨時把蔬菜／動物換食：",
         "蔬菜 3、綿羊 2、野豬 3、牛隻 4。",
         "烤麵包：1 小麥 → 3 食。",
-        "火爐可免費升級。",
+        "若持有火爐，可歸還火爐免費升級為灶。",
     ),
     "clay_oven": (
         "烤麵包行動：",
@@ -123,18 +123,27 @@ def _card_lines(card: Card, theme: Theme) -> list[str]:
 def _major_lines(major_id: str, theme: Theme) -> list[str]:
     lines: list[str] = []
     costs = COSTS.get(major_id, {})
-    if costs:
+    if major_id.startswith("hearth"):
+        # 灶可以歸還火爐（免費）或照付費用。
+        bits = []
+        for resource, amount in costs.items():
+            icon = theme.icon(resource) or resource
+            bits.append(f"{icon}{amount}")
+        lines.append("費用 歸還火爐 或 " + " ".join(bits))
+    elif costs:
         bits = []
         for resource, amount in costs.items():
             icon = theme.icon(resource) or resource
             bits.append(f"{icon}{amount}")
         lines.append("費用 " + " ".join(bits))
-    lines.append("")  # 費用與效果之間留一行
-    lines.extend(MAJOR_EFFECT_ZH.get(major_id, ()))
+    # VP 跟職業／次發一樣放在標籤列。
+    tags = []
     vp = POINTS.get(major_id, 0)
     if vp:
-        lines.append("")
-        lines.append(f"VP {vp:+d}")
+        tags.append(f"VP {vp:+d}")
+    lines.append("　".join(tags) if tags else "")
+    lines.append("")  # 費用與效果之間留一行
+    lines.extend(MAJOR_EFFECT_ZH.get(major_id, ()))
     return lines
 
 
