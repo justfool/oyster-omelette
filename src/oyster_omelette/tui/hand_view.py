@@ -8,7 +8,12 @@ from __future__ import annotations
 
 from oyster_omelette.cards import CARDS
 from oyster_omelette.theme import DEFAULT_THEME, Theme
-from oyster_omelette.tui.card_select_view import CardListModal, card_items
+from oyster_omelette.tui.card_select_view import (
+    PLAYED_MARK,
+    CardListModal,
+    card_items,
+    group_header,
+)
 
 
 def _cost_bits(card, theme: Theme) -> str:
@@ -49,18 +54,46 @@ def hand_text(card_ids: list[str], theme: Theme) -> str:
     return "\n".join(card_line(card_id, theme) for card_id in card_ids)
 
 
-class HandScreen(CardListModal):
-    """手牌瀏覽 modal：左列表、右卡片詳情，唯讀。"""
+def browse_items(cards: list[str], played: list[str], theme: Theme) -> list[tuple[str, ...]]:
+    """手牌在前、已打出在後，各用分隔行隔開。
 
-    def __init__(self, title: str, cards: list[str], theme: Theme | None = None) -> None:
+    已打出的卡名稱加 ✓ 前綴且 enabled=False（看得到、選不走）。
+    兩邊都空就只剩一列「（沒有卡）」。
+    """
+    items = []
+    if cards:
+        items.append(group_header("手牌"))
+        items.extend((label, card_id, True) for label, card_id in card_items(cards, theme))
+    if played:
+        items.append(group_header("已打出"))
+        items.extend(
+            (f"{PLAYED_MARK}{label}", card_id, False)
+            for label, card_id in card_items(played, theme)
+        )
+    if not items:
+        items.append(("（沒有卡）", "", False))
+    return items
+
+
+class HandScreen(CardListModal):
+    """手牌瀏覽 modal：左列表、右卡片詳情，唯讀。已打出的卡可瀏覽不可選。"""
+
+    def __init__(
+        self,
+        title: str,
+        cards: list[str],
+        theme: Theme | None = None,
+        *,
+        played: list[str] | None = None,
+    ) -> None:
         look = theme if theme is not None else DEFAULT_THEME
         super().__init__(
             title,
-            card_items(cards, look),
+            browse_items(cards, played or [], look),
             look,
             read_only=True,
             on_confirm=None,
         )
 
 
-__all__ = ["HandScreen", "card_line", "hand_text"]
+__all__ = ["HandScreen", "browse_items", "card_line", "hand_text"]

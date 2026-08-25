@@ -29,6 +29,9 @@ PROMPT_ZH: dict[str, str] = {
 # 主發／次發混列的選單用這格當分隔行，佔一格但不可是選項。
 GROUP_HEADER = "__group__"
 
+# 已打出的卡在列表與詳情卡上的標記；詳情面板靠這個前綴判斷要不要標 played。
+PLAYED_MARK = "✓"
+
 
 def group_header(text: str) -> tuple[str, str, bool]:
     """把「主要發展」「次要發展」包成分隔行，卡號欄填 GROUP_HEADER。"""
@@ -205,7 +208,11 @@ class CardListModal(ModalScreen):
             detail.mount(Static(label))
             return
         if card_id:
-            detail.mount(CardWidget(card_id, self._theme, detail=True, lang=self._lang))
+            # 名稱帶 ✓ 前綴的代表已打出，詳情卡也標同樣記號。
+            played = label.startswith(PLAYED_MARK)
+            detail.mount(
+                CardWidget(card_id, self._theme, detail=True, lang=self._lang, played=played)
+            )
         else:
             detail.mount(Static(PROMPT_ZH.get(label, label)))
 
@@ -228,8 +235,8 @@ class CardListModal(ModalScreen):
         self._move(1)
 
     def action_confirm(self) -> None:
-        if not self._current_enabled():
-            return  # 灰階選項不可選
+        if not self._read_only and not self._current_enabled():
+            return  # 灰階選項不可選；唯讀畫面不受限，Enter 照樣關閉
         if self._read_only or self._on_confirm is None:
             self.dismiss()
             return
@@ -300,4 +307,4 @@ def card_items(cards: list[str], theme: Theme) -> list[tuple[str, str]]:
     return items
 
 
-__all__ = ["CardListModal", "CardSelectionModal", "card_items", "group_header"]
+__all__ = ["CardListModal", "CardSelectionModal", "PLAYED_MARK", "card_items", "group_header"]

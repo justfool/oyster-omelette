@@ -203,6 +203,10 @@ class CardWidget(Static):
     CardWidget.major {{
         border: round $success;
     }}
+    CardWidget.played {{
+        border: heavy $success;
+        text-style: bold;
+    }}
     CardWidget.compact {{
         width: 14;
         min-width: 14;
@@ -226,6 +230,7 @@ class CardWidget(Static):
         detail: bool = False,
         lang: str = "zh",
         owner: str | None = None,
+        played: bool = False,
     ) -> None:
         look = theme if theme is not None else DEFAULT_THEME
         classes = []
@@ -237,14 +242,19 @@ class CardWidget(Static):
             classes.append("compact")
         if detail:
             classes.append("detail")
+        if played:
+            classes.append("played")
         body = "" if compact else card_detail_text(card_id, look, lang)
         super().__init__(body, classes=" ".join(classes))
         self.card_id = card_id
         self.lang = lang
+        title = "" if compact else card_title(card_id, look)
         if compact:
             self.border_title = card_compact_title(card_id, look, owner)
+        elif played:
+            self.border_title = f"✓{title}"
         else:
-            self.border_title = card_title(card_id, look)
+            self.border_title = title
 
 
 def card_zh_name(card_id: str, theme: Theme) -> str:

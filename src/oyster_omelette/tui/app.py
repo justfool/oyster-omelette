@@ -547,9 +547,11 @@ class OysterOmeletteApp(App):
         player = self.game.players[actor]
         self.push_screen(
             HandScreen(
-                f"玩家{actor + 1} 職業手牌（{len(player.occupations_hand)} 張）",
+                f"玩家{actor + 1} 職業（手牌 {len(player.occupations_hand)}・已打出"
+                f" {len(player.occupations_played)}）",
                 player.occupations_hand,
                 self.look,
+                played=player.occupations_played,
             )
         )
 
@@ -561,9 +563,11 @@ class OysterOmeletteApp(App):
         player = self.game.players[actor]
         self.push_screen(
             HandScreen(
-                f"玩家{actor + 1} 次要發展手牌（{len(player.minors_hand)} 張）",
+                f"玩家{actor + 1} 次要發展（手牌 {len(player.minors_hand)}・已打出"
+                f" {len(player.minors_played)}）",
                 player.minors_hand,
                 self.look,
+                played=player.minors_played,
             )
         )
 
