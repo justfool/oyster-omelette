@@ -1060,11 +1060,12 @@ class OysterOmeletteApp(App):
         target: tuple[int, int] | None,
         picks: FieldPicks,
     ) -> None:
-        """做法含烤麵包且手上有穀時，先問烤幾顆再放工人；其餘直接放。"""
+        """做法含烤麵包且有「不會種掉的穀」時，先問烤幾顆再放工人；其餘直接放。"""
         turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
         player = self.game.players[turn] if turn is not None else None
-        if picks.bake and player is not None and player.grain > 0:
-            options = bake_grain_options(player.grain)
+        bakeable = 0 if player is None else self._bakeable_grain(player, picks)
+        if picks.bake and bakeable > 0:
+            options = bake_grain_options(bakeable)
             title = f"{self.look.space_caption(space_id)}：烤幾顆穀？"
 
             def on_confirm(
@@ -1075,6 +1076,14 @@ class OysterOmeletteApp(App):
             self.push_screen(ChoiceScreen(title, options, self.look, on_confirm))
             return
         self._place_on(space_id, target, picks)
+
+    def _bakeable_grain(self, player, picks: FieldPicks) -> int:
+        """烤麵包可用的穀：手上穀扣掉準備種到田裡的穀。"""
+        reserved = 0
+        for plant in picks.sow_plants or []:
+            if len(plant) == 3 and plant[2] == "grain":
+                reserved += 1
+        return max(0, player.grain - reserved)
 
     def _offer_occupation(self, space_id: str, target: tuple[int, int] | None, player) -> None:
         items = occupation_options(self.game, player, space_id, self.look)

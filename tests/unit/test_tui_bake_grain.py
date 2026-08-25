@@ -100,3 +100,26 @@ def test_no_grain_skips_bake_question():
             assert app.game.players[0].food == 2
 
     asyncio.run(go())
+
+
+def test_only_grain_sown_to_field_skips_bake_question():
+    """唯一 1 穀種到田後，不該再問烤幾顆（沒有剩穀可烤）。"""
+    app = _bake_app(grain=1)
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            await _choose_option(app, pilot, "1")  # 播種且烤麵包
+            assert isinstance(app.screen, FarmScreen)
+            await pilot.press("enter")  # 選 (0,1) 空田
+            await pilot.pause()
+            await pilot.press("enter")  # 播穀
+            await pilot.pause()
+            # 穀全種掉，不再問烤幾顆，直接放工人。
+            assert not isinstance(app.screen, ChoiceScreen)
+            player = app.game.players[0]
+            assert player.grain == 0
+            assert player.farm.cell(0, 1).crop == "grain"
+            assert player.food == 2
+            assert app.game.space("sow_and_or_bake").occupant == 0
+
+    asyncio.run(go())
