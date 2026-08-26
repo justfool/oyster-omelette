@@ -397,15 +397,21 @@ class FarmScreen(ModalScreen):
     FarmScreen {
         align: center middle;
     }
-    FarmScreen FarmGrid {
+    /* 格線與提示列要包在同一個容器裡，align 才會整包置中、提示也跟著格線走 */
+    #farm-box {
         width: 50;
+        max-width: 95%;
         height: auto;
         border: heavy cyan;
         padding: 0 1 1 1;
         background: $panel;
-        display: block;
     }
-    FarmScreen FarmGrid.shown {
+    FarmScreen FarmGrid {
+        width: 1fr;
+        height: auto;
+        border: none;
+        padding: 0;
+        background: transparent;
         display: block;
     }
     FarmScreen FarmCellWidget.marked {
@@ -413,6 +419,7 @@ class FarmScreen(ModalScreen):
         text-style: bold;
     }
     #farm-hint {
+        width: 1fr;
         color: $text-muted;
         margin-top: 1;
     }
@@ -444,12 +451,13 @@ class FarmScreen(ModalScreen):
 
     def compose(self) -> ComposeResult:
         self._grid = FarmGrid()
-        yield self._grid
-        if self.multi:
-            hint = "方向鍵選格　空白 標記／取消標記　Enter 確認　Esc／0 取消"
-        else:
-            hint = "方向鍵選格　Enter 確認　Esc／0 取消"
-        yield Static(hint, id="farm-hint")
+        with Vertical(id="farm-box"):
+            yield self._grid
+            if self.multi:
+                hint = "方向鍵選格　空白 標記／取消標記　Enter 確認　Esc／0 取消"
+            else:
+                hint = "方向鍵選格　Enter 確認　Esc／0 取消"
+            yield Static(hint, id="farm-hint")
 
     def on_mount(self) -> None:
         assert self._grid is not None
