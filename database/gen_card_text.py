@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from pathlib import Path
 
 from oyster_omelette.cards import CARDS
@@ -17,6 +18,12 @@ ROOT = Path(__file__).resolve().parent.parent
 UGG_DIR = ROOT / "database" / "ugg" / "text"
 CSV_PATH = ROOT / "database" / "agricola-database.csv"
 OUT = ROOT / "src" / "oyster_omelette" / "card_text_data.py"
+
+
+def normalize_zh(text: str) -> str:
+    """烏嘎嘎用語統一：「穀」改「小麥」、「菜」（非「蔬」開頭）改「蔬菜」。"""
+    text = text.replace("穀物", "小麥").replace("穀種", "小麥").replace("穀", "小麥")
+    return re.sub(r"(?<!蔬)菜", "蔬菜", text)
 
 
 def main() -> None:
@@ -40,7 +47,7 @@ def main() -> None:
         if not ugg_path.exists():
             missing_ugg.append(cid)
             continue
-        zh = json.loads(ugg_path.read_text(encoding="utf-8"))["說明"]
+        zh = normalize_zh(json.loads(ugg_path.read_text(encoding="utf-8"))["說明"])
         en = csv_map.get((cid[0], str(int(cid[1:]))))
         if not en:
             missing_en.append(cid)
