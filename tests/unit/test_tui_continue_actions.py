@@ -1,4 +1,4 @@
-"""TUI 連做入口：農場擴建選格後，可選只蓋這格或連蓋到材料用完。"""
+"""TUI 擴建入口：先問要蓋房還是馬廄，再依方案進入農場大圖。"""
 
 import asyncio
 
@@ -20,8 +20,8 @@ def _expansion_app():
     return app
 
 
-def test_expansion_can_keep_building_until_material_runs_out():
-    """擴建選一格後問要不要連蓋：連蓋會把 12 木 4 蘆用成兩間新房。"""
+def test_expansion_asks_what_to_build_then_keeps_building_rooms():
+    """選「連蓋房到材料用完」：兩間新房，剩材不會被自動補的馬廄吃掉。"""
     app = _expansion_app()
 
     async def go():
@@ -32,20 +32,26 @@ def test_expansion_can_keep_building_until_material_runs_out():
             await pilot.pause()
             await pilot.press("enter")
             await pilot.pause()
-            assert isinstance(app.screen, FarmScreen)
-            await pilot.press("enter")  # 選第一個合法格
-            await pilot.pause()
             assert isinstance(app.screen, ChoiceScreen)
             labels = [label for label, _picks in app.screen._options]
-            assert any("連蓋" in label for label in labels)
             keep_index = next(i for i, label in enumerate(labels) if "連蓋" in label)
             from oyster_omelette.tui.shortcuts import option_number
 
             await pilot.press(option_number(keep_index))
             await pilot.pause()
+            assert isinstance(app.screen, FarmScreen)
+            await pilot.press("enter")  # 選第一個合法格當第一間房
+            await pilot.pause()
             player = app.game.players[0]
             assert player.farm.room_count() == 4
-            assert player.wood == 0
+            assert player.wood == 2
             assert player.reed == 0
+            stables = [
+                (r, c)
+                for r, row_cells in enumerate(player.farm.cells)
+                for c, cell in enumerate(row_cells)
+                if cell.stable
+            ]
+            assert stables == []
 
     asyncio.run(go())

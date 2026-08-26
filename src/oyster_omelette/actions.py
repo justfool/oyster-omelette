@@ -213,15 +213,25 @@ def target_error(
     cells: set[tuple[int, int]] | None = None,
 ) -> str:
     if cells:
-        if space.id != "fences":
+        if space.id == "farm_expansion":
+            # 擴建的多格是馬廄位置：每格都得是空地且沒放過馬廄。
+            for row, col in cells:
+                try:
+                    cell = player.farm.cell(row, col)
+                except IndexError:
+                    return "illegal_cell"
+                if cell.kind != CellKind.EMPTY or cell.stable:
+                    return "illegal_cell"
+        elif space.id != "fences":
             return "illegal_cell"
-        blocked = shape_block_reason(player.farm, cells)
-        if blocked:
-            return blocked
-        cost = shape_cost(player.farm, cells) or 0
-        if fence_currency(player) < max(0, cost - fence_discount(player)):
-            return "cannot_fence"
-        return ""
+        else:
+            blocked = shape_block_reason(player.farm, cells)
+            if blocked:
+                return blocked
+            cost = shape_cost(player.farm, cells) or 0
+            if fence_currency(player) < max(0, cost - fence_discount(player)):
+                return "cannot_fence"
+            return ""
     if target is None:
         return ""
     row, col = target
@@ -245,6 +255,41 @@ def target_error(
         if not can_room and not can_stable:
             return "illegal_cell"
     return ""
+
+
+def _resolve_expand_explicit(player, plan, target, cells) -> None:
+    """明示方案：rooms／stables 照選的做，缺材不會偷換成另一種。"""
+    if plan.rooms:
+        if target is not None and _can_build_room(player) and can_place_room(player.farm, *target):
+            pay_for_room(player)
+            place_room(player.farm, target[0], target[1])
+        # 沒指定格＝連蓋到材料用完（跟其他沒指定目標的行動同慣例）。
+        if target is None or plan.continue_expand:
+            while _can_build_room(player):
+                pay_for_room(player)
+                build_one_room(player.farm)
+    if not plan.stables:
+        return
+    marks = sorted(set(cells or ()))
+    if marks:
+        for row, col in marks:
+            if player.wood < 2:
+                break
+            if 0 <= row < player.farm.rows and 0 <= col < player.farm.cols:
+                cell = player.farm.cell(row, col)
+                if cell.kind == CellKind.EMPTY and not cell.stable:
+                    player.wood -= 2
+                    cell.stable = True
+        return
+    count = None if (target is None or plan.continue_expand) else 1
+    built = 0
+    while (count is None or built < count) and player.wood >= 2:
+        spot = first_legal_stable(player.farm)
+        if spot is None:
+            break
+        player.wood -= 2
+        player.farm.cell(spot[0], spot[1]).stable = True
+        built += 1
 
 
 def cannot_use(player, space, game=None) -> str:
@@ -356,21 +401,26 @@ def _apply_space(
     if space.id == "farm_expansion":
         rooms_before = player.farm.room_count()
         stables_before = _stable_count(player.farm)
-        if target is not None:
-            row, col = target
-            if _can_build_room(player) and can_place_room(player.farm, row, col):
-                pay_for_room(player)
-                place_room(player.farm, row, col)
-            elif player.wood >= 2:
-                player.wood -= 2
-                player.farm.cell(row, col).stable = True
-        if plan.continue_expand:
-            while _can_build_room(player):
-                pay_for_room(player)
-                build_one_room(player.farm)
-            if player.wood >= 2 and first_legal_stable(player.farm) is not None:
-                player.wood -= 2
-                build_one_stable(player.farm)
+        explicit = plan.rooms is not None or plan.stables is not None
+        if explicit:
+            _resolve_expand_explicit(player, plan, target, cells)
+        else:
+            # 舊代打：房優先；連蓋到底之後剩材剛好夠 2 木再補一間馬廄。
+            if target is not None:
+                row, col = target
+                if _can_build_room(player) and can_place_room(player.farm, row, col):
+                    pay_for_room(player)
+                    place_room(player.farm, row, col)
+                elif player.wood >= 2:
+                    player.wood -= 2
+                    player.farm.cell(row, col).stable = True
+            if plan.continue_expand:
+                while _can_build_room(player):
+                    pay_for_room(player)
+                    build_one_room(player.farm)
+                if player.wood >= 2 and first_legal_stable(player.farm) is not None:
+                    player.wood -= 2
+                    build_one_stable(player.farm)
         after_rooms_built(game, player, player.farm.room_count() - rooms_before)
         index = player_index_of(game, player)
         rooms = player.farm.room_count() - rooms_before

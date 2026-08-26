@@ -34,9 +34,15 @@ class FencePicks:
 
 @dataclass
 class ExpandPicks:
-    """農場擴建：選一格後要不要連蓋到材料用完。"""
+    """農場擴建：先決定要蓋房還是馬廄，再選格。
+
+    rooms／stables 都是 None 時沿用舊代打（房優先、剩材補一間馬廄）。
+    明示 True／False 就嚴格照做：材料不夠也不會偷偷換成另一種。
+    """
 
     continue_expand: bool | None = None
+    rooms: bool | None = None
+    stables: bool | None = None
 
 
 @dataclass

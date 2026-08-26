@@ -857,6 +857,9 @@ class OysterOmeletteApp(App):
         if space_id == "day_laborer":
             self._push_day_laborer_plow()
             return
+        if space_id == "farm_expansion":
+            self._ask_expand_kind(space_id)
+            return
         if space_id in NEEDS_CELL:
             self.pending_space = space_id
             self.pending_row = None
@@ -936,21 +939,138 @@ class OysterOmeletteApp(App):
         self.note(f"選{caption}的格子：{hint}")
 
     def _after_cell_choice(self, space_id: str, target: tuple[int, int]) -> None:
-        """農場擴建選好一格後，先問只蓋這格還是連蓋到材料用完。"""
-        if space_id != "farm_expansion":
-            self._offer_or_place(space_id, target)
-            return
+        """其他要選格的行動選好後直接結算；擴建已改走 _ask_expand_kind。"""
+        self._offer_or_place(space_id, target)
 
-        options: list[tuple[str, PicksLike]] = [
-            ("只蓋這一格", ExpandPicks(continue_expand=False)),
-            ("連蓋到材料用完", ExpandPicks(continue_expand=True)),
-        ]
-        title = "農場擴建"
+    def _expand_player(self):
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            return None
+        return self.game.players[turn]
+
+    def _ask_expand_kind(self, space_id: str) -> None:
+        """擴建先決定要蓋房還是馬廄，不夠材也不會被引擎偷偷改蓋另一種。"""
+        player = self._expand_player()
+        if player is None:
+            self.note("沒有人可以放了，按 R 回家。")
+            return
+        from oyster_omelette.effects import can_afford_room
+        from oyster_omelette.farmyard import first_legal_room, first_legal_stable
+
+        can_room = can_afford_room(player) and first_legal_room(player.farm) is not None
+        can_stable = player.wood >= 2 and first_legal_stable(player.farm) is not None
+        if not can_room and not can_stable:
+            self.note("木頭和材料都不夠，這次什麼也蓋不了。")
+            return
+        options: list[tuple[str, ExpandPicks]] = []
+        if can_room:
+            options.append(("只蓋 1 間房", ExpandPicks(rooms=True, stables=False)))
+            options.append(
+                ("連蓋房到材料用完", ExpandPicks(rooms=True, stables=False, continue_expand=True))
+            )
+        if can_room and can_stable:
+            options.append(("房＋馬廄", ExpandPicks(rooms=True, stables=True)))
+        if can_stable:
+            options.append(("馬廄（空白鍵多選格）", ExpandPicks(rooms=False, stables=True)))
 
         def on_confirm(index: int) -> None:
-            self._place_on(space_id, target, options[index][1])
+            self._run_expand_plan(space_id, options[index][1])
 
-        self.push_screen(ChoiceScreen(title, options, self.look, on_confirm))
+        def on_cancel() -> None:
+            self._clear_pending()
+            self.note("取消擴建。")
+
+        self.push_screen(ChoiceScreen("擴建農場：要蓋什麼？", options, self.look, on_confirm))
+        self.note("先決定蓋房或馬廄；每間馬廄 2 木，可用空白鍵一次標好幾格。")
+
+    def _stable_spots(self, player) -> set[tuple[int, int]]:
+        from oyster_omelette.farmyard import CellKind
+
+        return {
+            (row, col)
+            for row in range(player.farm.rows)
+            for col in range(player.farm.cols)
+            if player.farm.cell(row, col).kind == CellKind.EMPTY
+            and not player.farm.cell(row, col).stable
+        }
+
+    def _run_expand_plan(self, space_id: str, plan: ExpandPicks) -> None:
+        """依方案進入選格：有房先挑房間格，接著（若有）標記馬廄位置。"""
+        player = self._expand_player()
+        if player is None:
+            self._clear_pending()
+            return
+        from oyster_omelette.farmyard import can_place_room
+
+        if plan.rooms:
+            spots = {
+                (row, col)
+                for row in range(player.farm.rows)
+                for col in range(player.farm.cols)
+                if can_place_room(player.farm, row, col)
+            }
+
+            def on_room(cell: object) -> None:
+                assert isinstance(cell, tuple)
+                if plan.stables:
+                    self._ask_stable_marks(space_id, plan, cell)
+                else:
+                    self._place_on(space_id, cell, plan)
+
+            def on_cancel() -> None:
+                self._clear_pending()
+                self.note("取消擴建。")
+
+            self.push_screen(
+                FarmScreen(
+                    player,
+                    self.look,
+                    legal=spots,
+                    title="選要蓋的房間格",
+                    on_confirm=on_room,
+                    on_cancel=on_cancel,
+                )
+            )
+            self.note("方向鍵選房間格後 Enter，Esc 取消。")
+        elif plan.stables:
+            self._ask_stable_marks(space_id, plan, None)
+
+    def _ask_stable_marks(
+        self,
+        space_id: str,
+        plan: ExpandPicks,
+        room_target: tuple[int, int] | None,
+    ) -> None:
+        player = self._expand_player()
+        if player is None:
+            self._clear_pending()
+            return
+        spots = self._stable_spots(player)
+
+        def on_confirm(cells: object) -> None:
+            assert isinstance(cells, set)
+            self._place_on(space_id, room_target, plan, cells=set(cells))
+
+        def on_cancel() -> None:
+            self._clear_pending()
+            self.note("取消擴建。")
+
+        if not spots:
+            # 沒地方放馬廄就直接結算（只有房 or 材料用不到馬廄格）。
+            self._place_on(space_id, room_target, plan)
+            return
+        self.push_screen(
+            FarmScreen(
+                player,
+                self.look,
+                legal=spots,
+                multi=True,
+                title="用空白鍵標記每間馬廄的位置",
+                on_confirm=on_confirm,
+                on_cancel=on_cancel,
+            )
+        )
+        self.note("方向鍵移動、空白鍵標記／取消、Enter 確認；每間 2 木。")
 
     def _offer_or_place(self, space_id: str | None, target: tuple[int, int] | None) -> None:
         if not space_id:
