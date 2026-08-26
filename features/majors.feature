@@ -17,16 +17,16 @@ Feature: 主要改良
     And 玩家 1 應有灶
     And 玩家 1 不應有壁爐牌
 
-  Scenario: 黏土爐蓋成立刻把 1 穀烤成 5 食
+  Scenario: 黏土爐蓋成立刻把 1 小麥烤成 5 食
     Given 1 位玩家的農家樂修訂版
     And 回合卡先翻 major_or_minor
     When 完成開局設置
     And 準備下一回合
     And 公共供應只剩下 clay_oven
     And 玩家 1 身上有 3 黏土與 1 石頭
-    And 玩家 1 身上有 1 穀
+    And 玩家 1 身上有 1 小麥
     And 玩家 1 放置工人到 major_or_minor
-    Then 玩家 1 應有 0 穀物
+    Then 玩家 1 應有 0 小麥
     And 玩家 1 應有 7 食物
     And 玩家 1 應有黏土爐
 
@@ -126,16 +126,16 @@ Feature: 主要改良
     And 玩家 1 放置工人到 major_or_minor
     Then 玩家 1 應持有主要改良 hearth_5
 
-  Scenario: 石頭爐蓋成立刻把 1 穀烤成 4 食
+  Scenario: 石頭爐蓋成立刻把 1 小麥烤成 4 食
     Given 1 位玩家的農家樂修訂版
     And 回合卡先翻 major_or_minor
     When 完成開局設置
     And 準備下一回合
     And 公共供應只剩下 stone_oven
     And 玩家 1 身上有 3 黏土與 1 石頭
-    And 玩家 1 身上有 1 穀
+    And 玩家 1 身上有 1 小麥
     And 玩家 1 放置工人到 major_or_minor
-    Then 玩家 1 應有 0 穀物
+    Then 玩家 1 應有 0 小麥
     And 玩家 1 應持有主要改良 stone_oven
 
   Scenario: 陶藝坊收成時用 1 黏換 2 食

@@ -57,7 +57,7 @@ def food_need(player) -> int:
 
 
 def default_feed_plan(player) -> FeedPlan:
-    """現在的代打：食物→穀(1)→菜→羊→豬→牛。"""
+    """現在的代打：食物→小麥(1)→蔬菜→羊→豬→牛。"""
     from oyster_omelette.majors import can_cook, cook_table
 
     need = food_need(player)

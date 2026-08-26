@@ -167,7 +167,7 @@ Bubulcus 120（120）
 [ ] B037
     來源：Bubulcus    種類：次要    旅行卡：否    人數：—    分類：分數
     英文：Grange
-    中文：穀倉莊
+    中文：小麥倉莊
     費用：—    前提：6 Field Tiles and All Animal Types    分數：3    難度：3
     卡文：When you play this card, you immediately get 1 food.
 [ ] B038
@@ -287,7 +287,7 @@ Bubulcus 120（120）
 [ ] B065
     來源：Bubulcus    種類：次要    旅行卡：否    人數：—    分類：作物
     英文：Grain Depot
-    中文：穀倉
+    中文：小麥倉
     費用：2 Wood/2 Clay/2 Stone    前提：—    分數：—    難度：4
     卡文：If you paid wood/clay/stone for this card, place 1 grain on each of the next 2/3/4 round spaces. At the start of these rounds, you get the grain.
 [ ] B067

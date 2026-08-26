@@ -264,7 +264,7 @@ CROP_ON_FIELD = {"grain": 3, "vegetable": 2}
 
 
 def default_sow_plan(player) -> list[tuple[int, int, str]]:
-    """現在的代打：所有空田先穀後菜。卡片上的田不列在這份，仍由 sow_fields 自動播。"""
+    """現在的代打：所有空田先小麥後蔬菜。卡片上的田不列在這份，仍由 sow_fields 自動播。"""
     plants = []
     grain = player.grain
     vegetable = player.vegetable
@@ -336,7 +336,7 @@ def _sow_card_fields(player) -> bool:
 
 
 def sow_fields(player, plants: list[tuple[int, int, str]] | None = None) -> bool:
-    """播種。plants 為 None 時所有空田先穀後菜，並播卡片上的田。有列出就只播那些農場格。"""
+    """播種。plants 為 None 時所有空田先小麥後蔬菜，並播卡片上的田。有列出就只播那些農場格。"""
     if plants is None:
         planted = apply_sow(player, default_sow_plan(player))
         return _sow_card_fields(player) or planted

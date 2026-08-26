@@ -23,11 +23,11 @@ Feature: 基本盒難度 1 到 4 的卡
     And 玩家 1 應有 0 黏土
     And 玩家 1 的牧場數應為 1
 
-  Scenario: 穀鏟使用穀種多拿 1 穀
+  Scenario: 穀鏟使用小麥多拿 1 小麥
     Given 1 位玩家的農家樂修訂版
     When 完成開局設置
     And 玩家 1 已打出次要 A067
     And 準備下一回合
     And 玩家 1 放置工人到 grain_seeds
     Then 上次放置應成功
-    And 玩家 1 應有 2 穀
+    And 玩家 1 應有 2 小麥

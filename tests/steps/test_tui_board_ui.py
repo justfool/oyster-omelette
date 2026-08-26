@@ -35,7 +35,7 @@ def when_enable_god(game):
     game.god_mode = True
 
 
-@then("固定區應包含農場擴建、聚會所、穀種、耕地、上課、日工、森林、黏土坑、蘆葦岸、漁場")
+@then("固定區應包含農場擴建、聚會所、小麥、耕地、上課、日工、森林、黏土坑、蘆葦岸、漁場")
 def then_fixed_zone_has_two_player_spaces(game):
     ids = [slot.space_id for slot in board_slots(game) if slot.zone == "fixed"]
     assert ids == [

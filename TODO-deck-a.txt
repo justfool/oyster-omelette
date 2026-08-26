@@ -185,7 +185,7 @@ Artifex 120（120）
 [ ] A041
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：貨物
     英文：Vegetable Slicer
-    中文：切菜器
+    中文：切蔬菜器
     費用：1 Wood    前提：—    分數：—    難度：4
     卡文：Each time you upgrade a Fireplace to a Cooking Hearth, you immediately get 2 wood and 1 vegetable (not retroactively).
 [ ] A042
@@ -275,7 +275,7 @@ Artifex 120（120）
 [ ] A061
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：食物
     英文：Winnowing Fan
-    中文：簸穀扇
+    中文：簸小麥扇
     費用：1 Reed    前提：Baking Improvement    分數：—    難度：5
     卡文：After the field phase of each harvest, you can use a baking improvement but only to turn exactly 1 grain into food. (This is not considered a "Bake Bread" action.)
 [ ] A062

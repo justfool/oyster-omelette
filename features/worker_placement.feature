@@ -38,14 +38,14 @@ Feature: 行動板與工人擺放
     Then 目前回合應為 2
     And 輪到玩家 1
 
-  Scenario: 日工拿到 2 食物、穀種拿到 1 穀
+  Scenario: 日工拿到 2 食物、小麥拿到 1 小麥
     When 完成開局設置
     And 準備下一回合
     And 玩家 1 放置工人到 day_laborer
     Then 上次放置應成功
     And 玩家 1 應有 4 食物
     When 玩家 2 放置工人到 grain_seeds
-    Then 玩家 2 應有 1 穀物
+    Then 玩家 2 應有 1 小麥
 
   Scenario: 累積格拿走後歸零
     When 完成開局設置

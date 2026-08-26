@@ -208,7 +208,7 @@ def improvement_options(game, player, theme: Theme | None = None, space_id: str 
 
 
 def bake_grain_options(count: int) -> list[tuple[str, FieldPicks]]:
-    """烤幾顆穀的選項：第一項維持預設烤光，再列只烤 k 顆與不烤。"""
+    """烤幾顆小麥的選項：第一項維持預設烤光，再列只烤 k 顆與不烤。"""
     options = [(f"烤光 {count} 顆", FieldPicks(bake=True, bake_grain=None))]
     for grains in range(1, count):
         options.append((f"只烤 {grains} 顆", FieldPicks(bake=True, bake_grain=grains)))
@@ -686,10 +686,10 @@ class OysterOmeletteApp(App):
         options: list[tuple[str, object]] = [
             ("自動吃飯", None),
             (
-                "不把穀菜動物換成食物",
+                "不把小麥蔬菜動物換成食物",
                 FeedPlan(grain=0, vegetable=0, sheep=0, wild_boar=0, cattle=0),
             ),
-            ("留著穀菜，動物可煮", FeedPlan(grain=0, vegetable=0)),
+            ("留著小麥蔬菜，動物可煮", FeedPlan(grain=0, vegetable=0)),
             ("留著動物不煮", FeedPlan(sheep=0, wild_boar=0, cattle=0)),
         ]
         title = f"玩家{index + 1} 餵食"
@@ -1015,9 +1015,9 @@ class OysterOmeletteApp(App):
         row, col = cell
         options: list[tuple[str, FieldPicks]] = []
         if player.grain > 0:
-            options.append(("播穀", FieldPicks(sow_plants=[(row, col, "grain")])))
+            options.append(("播小麥", FieldPicks(sow_plants=[(row, col, "grain")])))
         if player.vegetable > 0:
-            options.append(("播菜", FieldPicks(sow_plants=[(row, col, "vegetable")])))
+            options.append(("播蔬菜", FieldPicks(sow_plants=[(row, col, "vegetable")])))
         if not options:
             self._clear_pending()
             self.note("沒有種子可播。")
@@ -1072,13 +1072,13 @@ class OysterOmeletteApp(App):
         target: tuple[int, int] | None,
         picks: FieldPicks,
     ) -> None:
-        """做法含烤麵包且有「不會種掉的穀」時，先問烤幾顆再放工人；其餘直接放。"""
+        """做法含烤麵包且有「不會種掉的小麥」時，先問烤幾顆再放工人；其餘直接放。"""
         turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
         player = self.game.players[turn] if turn is not None else None
         bakeable = 0 if player is None else self._bakeable_grain(player, picks)
         if picks.bake and bakeable > 0:
             options = bake_grain_options(bakeable)
-            title = f"{self.look.space_caption(space_id)}：烤幾顆穀？"
+            title = f"{self.look.space_caption(space_id)}：烤幾顆小麥？"
 
             def on_confirm(
                 index: int, space_id=space_id, target=target, picks=picks, options=options
@@ -1090,7 +1090,7 @@ class OysterOmeletteApp(App):
         self._place_on(space_id, target, picks)
 
     def _bakeable_grain(self, player, picks: FieldPicks) -> int:
-        """烤麵包可用的穀：手上穀扣掉準備種到田裡的穀。"""
+        """烤麵包可用的小麥：手上小麥扣掉準備種到田裡的小麥。"""
         reserved = 0
         for plant in picks.sow_plants or []:
             if len(plant) == 3 and plant[2] == "grain":

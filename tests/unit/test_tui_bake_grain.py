@@ -1,4 +1,4 @@
-"""TUI 烤麵包顆數：選了含烤的做法後，要先問烤幾顆穀再放工人。"""
+"""TUI 烤麵包顆數：選了含烤的做法後，要先問烤幾顆小麥再放工人。"""
 
 import asyncio
 
@@ -11,7 +11,7 @@ from oyster_omelette.tui.farm_view import FarmScreen
 
 
 def _bake_app(*, grain=2, vegetable=0, fields=((0, 1),)):
-    """翻開糧食生產、玩家 1 有壁爐與穀，可播可烤。"""
+    """翻開糧食生產、玩家 1 有壁爐與小麥，可播可烤。"""
     app = OysterOmeletteApp()
     app.game = Game.setup(2, round_cards=["sow_and_or_bake", *DEFAULT_ROUND_CARDS])
     app.game.prepare_round()
@@ -37,7 +37,7 @@ async def _choose_option(app, pilot, key: str) -> None:
 
 
 def test_sow_and_bake_asks_how_many_to_bake():
-    """選「播種且烤麵包」→ 選田選作物後，要出現「烤幾顆」；只烤 1 顆時留 1 穀。"""
+    """選「播種且烤麵包」→ 選田選作物後，要出現「烤幾顆」；只烤 1 顆時留 1 小麥。"""
     app = _bake_app(grain=3)
 
     async def go():
@@ -46,12 +46,12 @@ def test_sow_and_bake_asks_how_many_to_bake():
             assert isinstance(app.screen, FarmScreen)
             await pilot.press("enter")  # 選 (0,1) 空田
             await pilot.pause()
-            await pilot.press("enter")  # 播穀
+            await pilot.press("enter")  # 播小麥
             await pilot.pause()
             assert isinstance(app.screen, ChoiceScreen)
             labels = [label for label, _picks in app.screen._options]
             assert any("烤" in label for label in labels)
-            # 「只烤 1 顆」：3 穀播掉 1、烤掉 1，留 1 穀在手上，得 2 食。
+            # 「只烤 1 顆」：3 小麥播掉 1、烤掉 1，留 1 小麥在手上，得 2 食。
             labels_with_index = {label: i for i, (label, _p) in enumerate(app.screen._options)}
             only_one = next(label for label in labels_with_index if label.startswith("只烤"))
             index = labels_with_index[only_one]
@@ -69,7 +69,7 @@ def test_sow_and_bake_asks_how_many_to_bake():
 
 
 def test_bake_only_asks_without_farm_screen():
-    """選「只烤麵包」不經過農場選格，直接問烤幾顆；選「不烤」就不動穀。"""
+    """選「只烤麵包」不經過農場選格，直接問烤幾顆；選「不烤」就不動小麥。"""
     app = _bake_app(grain=2)
 
     async def go():
@@ -89,7 +89,7 @@ def test_bake_only_asks_without_farm_screen():
 
 
 def test_no_grain_skips_bake_question():
-    """手上沒穀就不問烤幾顆，直接放工人。"""
+    """手上沒小麥就不問烤幾顆，直接放工人。"""
     app = _bake_app(grain=0, vegetable=1)
 
     async def go():
@@ -103,7 +103,7 @@ def test_no_grain_skips_bake_question():
 
 
 def test_only_grain_sown_to_field_skips_bake_question():
-    """唯一 1 穀種到田後，不該再問烤幾顆（沒有剩穀可烤）。"""
+    """唯一 1 小麥到田後，不該再問烤幾顆（沒有剩小麥可烤）。"""
     app = _bake_app(grain=1)
 
     async def go():
@@ -112,9 +112,9 @@ def test_only_grain_sown_to_field_skips_bake_question():
             assert isinstance(app.screen, FarmScreen)
             await pilot.press("enter")  # 選 (0,1) 空田
             await pilot.pause()
-            await pilot.press("enter")  # 播穀
+            await pilot.press("enter")  # 播小麥
             await pilot.pause()
-            # 穀全種掉，不再問烤幾顆，直接放工人。
+            # 小麥全種掉，不再問烤幾顆，直接放工人。
             assert not isinstance(app.screen, ChoiceScreen)
             player = app.game.players[0]
             assert player.grain == 0

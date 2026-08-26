@@ -103,7 +103,7 @@ def prefer_boar_on_breed(game: Game, number: int) -> None:
     game.breed_prefers[number - 1] = "wild_boar"
 
 
-@when(parsers.parse("玩家 {number:d} 餵食時不把穀菜動物換成食物"))
+@when(parsers.parse("玩家 {number:d} 餵食時不把小麥蔬菜動物換成食物"))
 def skip_convert_on_feed(game: Game, number: int) -> None:
     from oyster_omelette.harvest import FeedPlan
 
@@ -165,7 +165,7 @@ def only_one_major(game: Game, major_id: str) -> None:
     game.major_supply = [major_id]
 
 
-@when(parsers.parse("玩家 {number:d} 身上有 {count:d} 穀"))
+@when(parsers.parse("玩家 {number:d} 身上有 {count:d} 小麥"))
 def give_grain(game: Game, number: int, count: int) -> None:
     game.players[number - 1].grain = count
 
@@ -257,7 +257,7 @@ def queue_cook_animals(last_place: dict, number: int, count: int) -> None:
     last_place["picks"] = CookPicks(cook_animals=count)
 
 
-@when(parsers.parse("玩家 {number:d} 下次烤麵包只烤 {count:d} 穀"))
+@when(parsers.parse("玩家 {number:d} 下次烤麵包只烤 {count:d} 小麥"))
 def queue_bake_grain(last_place: dict, number: int, count: int) -> None:
     del number
     from oyster_omelette.picks import FieldPicks
@@ -265,7 +265,7 @@ def queue_bake_grain(last_place: dict, number: int, count: int) -> None:
     last_place["picks"] = FieldPicks(sow=False, bake=True, bake_grain=count)
 
 
-@when(parsers.parse("玩家 {number:d} 下次播種只在第 {row:d} 列第 {col:d} 格播穀"))
+@when(parsers.parse("玩家 {number:d} 下次播種只在第 {row:d} 列第 {col:d} 格播小麥"))
 def queue_sow_one_grain(last_place: dict, number: int, row: int, col: int) -> None:
     del number
     from oyster_omelette.picks import FieldPicks
@@ -273,7 +273,7 @@ def queue_sow_one_grain(last_place: dict, number: int, row: int, col: int) -> No
     last_place["picks"] = FieldPicks(sow=True, bake=False, sow_plants=[(row - 1, col - 1, "grain")])
 
 
-@when(parsers.parse("玩家 {number:d} 下次播種只在第 {row:d} 列第 {col:d} 格播菜"))
+@when(parsers.parse("玩家 {number:d} 下次播種只在第 {row:d} 列第 {col:d} 格播蔬菜"))
 def queue_sow_one_vegetable(last_place: dict, number: int, row: int, col: int) -> None:
     del number
     from oyster_omelette.picks import FieldPicks
@@ -478,8 +478,7 @@ def then_has_stable(game: Game, row: int, col: int) -> None:
     assert game.players[0].farm.cell(row - 1, col - 1).stable
 
 
-@then(parsers.parse("玩家 {number:d} 應有 {count:d} 穀物"))
-@then(parsers.parse("玩家 {number:d} 應有 {count:d} 穀"))
+@then(parsers.parse("玩家 {number:d} 應有 {count:d} 小麥"))
 def then_player_grain(game: Game, number: int, count: int) -> None:
     assert game.players[number - 1].grain == count
 
@@ -593,7 +592,7 @@ def then_empty_field(game: Game, row: int, col: int) -> None:
     assert cell.crop_count == 0
 
 
-@then(parsers.parse("第 {row:d} 列第 {col:d} 格田上應有 {count:d} 穀"))
+@then(parsers.parse("第 {row:d} 列第 {col:d} 格田上應有 {count:d} 小麥"))
 def then_field_grain(game: Game, row: int, col: int, count: int) -> None:
     cell = game.players[0].farm.cell(row - 1, col - 1)
     assert cell.crop == "grain"
@@ -676,7 +675,7 @@ def then_player_sheep(game: Game, number: int, count: int) -> None:
     assert game.players[number - 1].sheep == count
 
 
-@then(parsers.parse("玩家 {number:d} 應有 {count:d} 菜"))
+@then(parsers.parse("玩家 {number:d} 應有 {count:d} 蔬菜"))
 def then_player_vegetable(game: Game, number: int, count: int) -> None:
     assert game.players[number - 1].vegetable == count
 
@@ -691,7 +690,7 @@ def then_player_cattle(game: Game, number: int, count: int) -> None:
     assert game.players[number - 1].cattle == count
 
 
-@when(parsers.parse("玩家 {number:d} 身上有 {count:d} 菜"))
+@when(parsers.parse("玩家 {number:d} 身上有 {count:d} 蔬菜"))
 def give_vegetable(game: Game, number: int, count: int) -> None:
     game.players[number - 1].vegetable = count
 
@@ -793,7 +792,7 @@ def then_no_space(game: Game, space_id: str) -> None:
     assert game.space(space_id) is None
 
 
-@then(parsers.parse("第 {row:d} 列第 {col:d} 格田上應有 {count:d} 菜"))
+@then(parsers.parse("第 {row:d} 列第 {col:d} 格田上應有 {count:d} 蔬菜"))
 def then_field_vegetable(game: Game, row: int, col: int, count: int) -> None:
     cell = game.players[0].farm.cell(row - 1, col - 1)
     assert cell.crop == "vegetable"
@@ -875,7 +874,7 @@ def then_pasture_score(game: Game, number: int, points: int) -> None:
     assert score_player(game.players[number - 1])["pastures"] == points
 
 
-@then(parsers.parse("玩家 {number:d} 的穀物計分應為 {points:d}"))
+@then(parsers.parse("玩家 {number:d} 的小麥計分應為 {points:d}"))
 def then_grain_score(game: Game, number: int, points: int) -> None:
     from oyster_omelette.scoring import score_player
 
@@ -945,7 +944,7 @@ def then_leftover(game: Game, number: int, count: int) -> None:
     assert score_player(game.players[number - 1])["leftover"] == count
 
 
-@when(parsers.parse("玩家 {number:d} 的穀物設為 {count:d}"))
+@when(parsers.parse("玩家 {number:d} 的小麥設為 {count:d}"))
 def set_grain(game: Game, number: int, count: int) -> None:
     game.players[number - 1].grain = count
 

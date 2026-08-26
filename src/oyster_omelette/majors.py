@@ -42,7 +42,7 @@ POINTS: dict[str, int] = {
     "well": 4,
 }
 
-# 數字以主要改良卡文為準：壁爐羊／豬 2、牛 3、菜 2；灶羊 2、豬 3、牛 4、菜 3。
+# 數字以主要改良卡文為準：壁爐羊／豬 2、牛 3、蔬菜 2；灶羊 2、豬 3、牛 4、蔬菜 3。
 COOK_FOOD = {
     "sheep": 2,
     "wild_boar": 2,
@@ -148,7 +148,7 @@ def take_major(player, supply: list[str], major_id: str, game=None) -> None:
 
 
 def bake_best(player, grain: int | None = None) -> int:
-    """選一種烤法，回傳得到的食物。grain 為 None 時把能烤的穀烤光。"""
+    """選一種烤法，回傳得到的食物。grain 為 None 時把能烤的小麥烤光。"""
     available = player.grain if grain is None else min(max(0, grain), player.grain)
     if available <= 0:
         return 0

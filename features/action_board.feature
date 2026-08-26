@@ -1,6 +1,6 @@
 Feature: 2 人版行動板的刁鑽規則
   固定格英文 id：farm_expansion（蓋房或畜舍）、meeting_place（集會所）、
-  grain_seeds（穀物種子）、farmland（農田）、lessons（課程）、
+  grain_seeds（小麥種子）、farmland（農田）、lessons（課程）、
   day_laborer（日工）、forest（森林）、clay_pit（黏土坑）、
   reed_bank（蘆葦塘）、fishing（漁場）。
 
@@ -155,12 +155,12 @@ Feature: 2 人版行動板的刁鑽規則
     Then 上次放置應成功
     And 玩家 1 應有 4 食物
 
-  Scenario: 穀物種子拿到 1 穀
+  Scenario: 小麥種子拿到 1 小麥
     When 完成開局設置
     And 準備下一回合
     And 玩家 1 放置工人到 grain_seeds
     Then 上次放置應成功
-    And 玩家 1 應有 1 穀物
+    And 玩家 1 應有 1 小麥
 
   Scenario: 集會所讓後手成為起始玩家，下回合由其先放
     When 完成開局設置

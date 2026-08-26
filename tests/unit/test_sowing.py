@@ -1,4 +1,4 @@
-"""播種：1 穀下田後田上有 3 穀。"""
+"""播種：1 小麥下田後田上有 3 小麥。"""
 
 from oyster_omelette.farmyard import CellKind, place_field, sow_fields, starting_farmyard
 from oyster_omelette.game import Player

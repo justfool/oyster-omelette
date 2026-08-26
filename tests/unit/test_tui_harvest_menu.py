@@ -28,7 +28,7 @@ async def _open_menu(app, pilot) -> None:
 
 
 def test_harvest_menu_feed_keep_grain_begs():
-    """餵食選「不把穀菜動物換成食物」：穀留著、改拿討飯卡。"""
+    """餵食選「不把小麥蔬菜動物換成食物」：小麥留著、改拿討飯卡。"""
     app = _menu_app()
     p1 = app.game.players[0]
     p1.food = 0
@@ -37,7 +37,7 @@ def test_harvest_menu_feed_keep_grain_begs():
     async def go():
         async with app.run_test(size=(140, 40)) as pilot:
             await _open_menu(app, pilot)
-            await pilot.press("2")  # 不把穀菜動物換成食物
+            await pilot.press("2")  # 不把小麥蔬菜動物換成食物
             await pilot.pause()
             # 玩家 1 沒工坊沒動物，直接輪到玩家 2 的餵食；Esc 用預設。
             assert isinstance(app.screen, ChoiceScreen)

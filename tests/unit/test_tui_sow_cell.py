@@ -57,7 +57,7 @@ def test_pick_sow_opens_farm_selection_not_auto_seed():
 
 
 def test_pick_sow_grain_on_cell():
-    """選一格指定播穀：該格變 3 穀，手頭穀扣 1。"""
+    """選一格指定播小麥：該格變 3 小麥，手頭小麥扣 1。"""
     app = _sow_app(grain=1, fields=((0, 1),))
 
     async def go():
@@ -66,7 +66,7 @@ def test_pick_sow_grain_on_cell():
             await pilot.press("enter")  # 選 (0,1) 空田
             await pilot.pause()
             assert isinstance(app.screen, ChoiceScreen)
-            await pilot.press("enter")  # 選作物（播穀）
+            await pilot.press("enter")  # 選作物（播小麥）
             await pilot.pause()
             cell = app.game.players[0].farm.cell(0, 1)
             assert cell.crop == "grain"
@@ -77,7 +77,7 @@ def test_pick_sow_grain_on_cell():
 
 
 def test_pick_sow_vegetable_on_cell():
-    """選一格指定播菜後，該格變 2 菜、手頭蔬菜扣 1。"""
+    """選一格指定播蔬菜後，該格變 2 蔬菜、手頭蔬菜扣 1。"""
     app = _sow_app(vegetable=1, fields=((0, 1),))
 
     async def go():
@@ -86,7 +86,7 @@ def test_pick_sow_vegetable_on_cell():
             await pilot.press("enter")  # 選 (0,1) 空田
             await pilot.pause()
             assert isinstance(app.screen, ChoiceScreen)
-            await pilot.press("enter")  # 選作物（播菜）
+            await pilot.press("enter")  # 選作物（播蔬菜）
             await pilot.pause()
             cell = app.game.players[0].farm.cell(0, 1)
             assert cell.crop == "vegetable"
@@ -107,7 +107,7 @@ def test_pick_sow_only_one_cell_other_stays_empty():
             assert app.screen.grid.cursor == (0, 1)
             await pilot.press("enter")
             await pilot.pause()
-            await pilot.press("enter")  # 播穀
+            await pilot.press("enter")  # 播小麥
             await pilot.pause()
             planted = app.game.players[0].farm.cell(0, 1)
             other = app.game.players[0].farm.cell(0, 2)
