@@ -21,6 +21,7 @@ class FieldPicks:
     plow: bool | None = None
     sow_plants: list[tuple[int, int, str]] | None = None
     bake_grain: int | None = None
+    plow_cell: tuple[int, int] | None = None
 
 
 @dataclass
@@ -69,7 +70,7 @@ _CARD_SPACES = frozenset(
     }
 )
 
-_FIELD_SPACES = frozenset({"sow_and_or_bake", "plow_and_or_sow"})
+_FIELD_SPACES = frozenset({"sow_and_or_bake", "plow_and_or_sow", "day_laborer"})
 
 _FENCE_SPACES = frozenset({"fences", "renovation_and_fences"})
 
@@ -116,6 +117,9 @@ def default_space_picks(player, space, game=None, target=None, cells=None) -> Pi
         return CardPicks(occupation=occupation)
     if space.id == "sow_and_or_bake":
         return FieldPicks(sow=True, bake=True)
+    if space.id == "day_laborer":
+        # 日工本身不必選；FieldPicks 只為了帶 B091 的犁田格（plow_cell）。
+        return FieldPicks()
     if space.id == "plow_and_or_sow":
         return FieldPicks(plow=True, sow=True)
     if space.id in _FENCE_SPACES:
@@ -190,6 +194,12 @@ def _field_picks_error(player, picks: FieldPicks) -> str:
         return _sow_plants_error(player, picks.sow_plants)
     if picks.bake and picks.bake_grain is not None and picks.bake_grain < 0:
         return "illegal_cell"
+    if picks.plow_cell is not None:
+        from oyster_omelette.farmyard import can_place_field
+
+        row, col = picks.plow_cell
+        if not can_place_field(player.farm, row, col):
+            return "illegal_cell"
     return ""
 
 

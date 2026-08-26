@@ -11,6 +11,7 @@ from textual.dom import DOMNode
 from textual.screen import ModalScreen
 from textual.widgets import Footer, Header, Static
 
+from oyster_omelette.effects import plow_choice_cells
 from oyster_omelette.game import Game
 from oyster_omelette.harvest import FeedPlan, is_harvest_round
 from oyster_omelette.majors import ALL_MAJORS, CraftPlan
@@ -853,12 +854,46 @@ class OysterOmeletteApp(App):
         self._begin_or_place(space_id)
 
     def _begin_or_place(self, space_id: str) -> None:
+        if space_id == "day_laborer":
+            self._push_day_laborer_plow()
+            return
         if space_id in NEEDS_CELL:
             self.pending_space = space_id
             self.pending_row = None
             self._push_farm_screen(space_id)
             return
         self._offer_or_place(space_id, None)
+
+    def _push_day_laborer_plow(self) -> None:
+        """有耕地助手（B091）時，放日工先選要犁的田；沒有就直接放。"""
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            self.note("沒有人可以放了，按 R 回家。")
+            return
+        player = self.game.players[turn]
+        legal = plow_choice_cells(player)
+        if not legal:
+            self._offer_or_place("day_laborer", None)
+            return
+
+        def on_confirm(cell: object) -> None:
+            assert isinstance(cell, tuple)
+            self._place_on("day_laborer", None, FieldPicks(plow_cell=cell))
+
+        def on_cancel() -> None:
+            self.note("取消選格。")
+
+        self.push_screen(
+            FarmScreen(
+                player,
+                self.look,
+                legal=legal,
+                title="選耕地助手要犁的田",
+                on_confirm=on_confirm,
+                on_cancel=on_cancel,
+            )
+        )
+        self.note("選耕地助手要犁的田：方向鍵選格後 Enter，Esc／0 取消。")
 
     def _push_farm_screen(self, space_id: str) -> None:
         turn = self.god_actor if self.game.god_mode else self.game.whose_turn()

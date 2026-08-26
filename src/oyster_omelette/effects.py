@@ -33,6 +33,21 @@ def after_space(game, player, space_id: str) -> None:
                 AFTER_ANY_SPACE[card_id](game, holder, player, space_id)
 
 
+def plow_choice_cells(player) -> set[tuple[int, int]]:
+    """B091 耕地助手：放日工時可自選的犁田格；沒這張卡或沒空地回空集合。"""
+    if "B091" not in played_card_ids(player):
+        return set()
+    from oyster_omelette.farmyard import can_place_field
+
+    farm = player.farm
+    return {
+        (row, col)
+        for row in range(farm.rows)
+        for col in range(farm.cols)
+        if can_place_field(farm, row, col)
+    }
+
+
 def after_play(game, player, card_id: str) -> None:
     from oyster_omelette.cards import CARDS
 

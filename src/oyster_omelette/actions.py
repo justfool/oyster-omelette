@@ -310,7 +310,12 @@ def resolve_space(
 ) -> None:
     plan = resolve_picks(player, space, game, target, cells, picks)
     _apply_space(game, player, space, target, cells, plan)
+    # after_space 的卡效可能要讀這格的方案（例如 B091 的犁田格）。
+    if game is not None:
+        game.space_plan = plan
     after_space(game, player, space.id)
+    if game is not None:
+        game.space_plan = None
 
 
 def _apply_space(

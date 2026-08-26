@@ -1,6 +1,11 @@
 """基本盒卡具名效果函式。對照表在 effects.py。"""
 
-from oyster_omelette.farmyard import CellKind, first_legal_stable, plow_first_legal
+from oyster_omelette.farmyard import (
+    CellKind,
+    first_legal_stable,
+    place_field,
+    plow_first_legal,
+)
 from oyster_omelette.majors import bake_best
 from oyster_omelette.pastures import enclose_one_pasture, pasture_cells
 
@@ -286,9 +291,17 @@ def B077_after_space(_game, player, space_id: str) -> None:
         grant(player, "clay", 3)
 
 
-def B091_after_space(_game, player, space_id: str) -> None:
-    if space_id == "day_laborer":
-        plow_first_legal(player.farm)
+def B091_after_space(game, player, space_id: str) -> None:
+    if space_id != "day_laborer":
+        return
+    from oyster_omelette.picks import FieldPicks
+
+    plan = getattr(game, "space_plan", None)
+    cell = plan.plow_cell if isinstance(plan, FieldPicks) else None
+    if cell is not None:
+        place_field(player.farm, cell[0], cell[1])
+        return
+    plow_first_legal(player.farm)
 
 
 def B108_after_space(_game, player, space_id: str) -> None:

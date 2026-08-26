@@ -84,6 +84,7 @@ class Game:
     feed_plans: dict = field(default_factory=dict)
     craft_plans: dict = field(default_factory=dict)
     breed_prefers: dict = field(default_factory=dict)
+    space_plan: object | None = None
     log: list = field(default_factory=list)
     _turn_from: int = 0
 
