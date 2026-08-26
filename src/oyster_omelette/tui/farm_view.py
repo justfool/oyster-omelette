@@ -124,6 +124,17 @@ def legal_cells_for(player, space_id: str) -> set[tuple[int, int]]:
 
     from oyster_omelette.actions import target_error
 
+    if space_id == "fences":
+        # 圍籬可圈新地、也可在既有牧場內部加籬分割，兩種都算合法格。
+        from oyster_omelette.pastures import can_enclose_cell, pasture_cells
+
+        spots = set()
+        inside = pasture_cells(player.farm)
+        for row in range(player.farm.rows):
+            for col in range(player.farm.cols):
+                if can_enclose_cell(player.farm, row, col) or (row, col) in inside:
+                    spots.add((row, col))
+        return spots
     space = SimpleNamespace(id=space_id)
     spots = set()
     for row in range(player.farm.rows):

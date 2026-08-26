@@ -333,11 +333,30 @@ def shape_cost(farm: Farmyard, cells: set[tuple[int, int]]) -> int | None:
 
 
 def shape_block_reason(farm: Farmyard, cells: set[tuple[int, int]]) -> str:
-    if not cells or not _connected(cells):
+    if not cells:
         return "illegal_cell"
-    already = pasture_cells(farm)
+    groups = find_pastures(farm)
+    inside_cells: set[tuple[int, int]] = set()
+    for group in groups:
+        inside_cells |= group
+    if all((row, col) in inside_cells for row, col in cells):
+        # 分割模式：標記的格子全在同一塊既有牧場內，內部加籬把大塊分小。
+        owners = [group for group in groups if cells & group]
+        if len(owners) != 1:
+            return "illegal_cell"
+        cost = len(_shape_missing_edges(farm, cells))
+        if farm.fences.used() + cost > MAX_FENCES:
+            return "cannot_fence"
+        return ""
+    for group in groups:
+        if cells & group:
+            # 混到已圍好的格子但又不是整組都在同一塊內：不允許。
+            return "illegal_cell"
+    already = inside_cells
+    if not _connected(cells):
+        return "illegal_cell"
     for row, col in cells:
-        if (row, col) in already or not _eligible(farm, row, col):
+        if not _eligible(farm, row, col):
             return "illegal_cell"
     if already and not any(
         (n_row, n_col) in already for row, col in cells for n_row, n_col in _neighbors(row, col)
