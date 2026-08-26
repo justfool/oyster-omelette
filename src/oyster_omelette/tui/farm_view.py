@@ -205,6 +205,10 @@ class FarmCellWidget(Static, can_focus=True):
     FarmCellWidget.legal {
         border: solid $success;
     }
+    FarmCellWidget.pastured {
+        /* 圍籬格用框線顏色標示，不放牧場 emoji */
+        border: dashed yellow;
+    }
     FarmCellWidget:focus, FarmCellWidget.selected {
         border: heavy $accent;
         text-style: bold;
@@ -363,13 +367,18 @@ class FarmGrid(Vertical):
             for col in range(player.farm.cols):
                 cell = player.farm.cell(row, col)
                 legal = (row, col) in self.legal
-                mark = cell_mark(cell, (row, col) in fenced, self.look, legal, blank_empty=True)
+                is_pastured = (row, col) in fenced
+                # 大圖的牧場格用框線顏色標示；內容只在有作物／動物／馬廄時出現
+                mark = cell_mark(cell, False, self.look, legal, blank_empty=True)
                 if need_mount:
-                    grid.mount(FarmCellWidget(row, col, mark, legal))
+                    widget = FarmCellWidget(row, col, mark, legal)
+                    widget.set_class(is_pastured, "pastured")
+                    grid.mount(widget)
                 else:
                     widget = children[index]
                     widget.update(mark)
                     widget.set_class(legal, "legal")
+                    widget.set_class(is_pastured, "pastured")
                 index += 1
         self.sync_selection()
 
