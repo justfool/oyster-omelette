@@ -248,6 +248,14 @@ def queue_major_pick(last_place: dict, number: int, major_id: str) -> None:
     last_place["picks"] = CardPicks(major=major_id, minor="")
 
 
+@when(parsers.parse("玩家 {number:d} 下次改良蓋 {major_id} 且烤 {count:d} 小麥"))
+def queue_major_bake(last_place: dict, number: int, major_id: str, count: int) -> None:
+    del number
+    from oyster_omelette.picks import CardPicks
+
+    last_place["picks"] = CardPicks(major=major_id, minor="", bake_grain=count)
+
+
 @when(parsers.parse("玩家 {number:d} 下次資源市場拿石頭"))
 def queue_market_stone(last_place: dict, number: int) -> None:
     del number

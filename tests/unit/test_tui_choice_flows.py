@@ -84,6 +84,46 @@ def test_hearth_upgrade_can_pick_hearth_5():
     asyncio.run(go())
 
 
+def test_building_clay_oven_asks_how_many_to_bake():
+    """蓋黏土爐且手上有小麥時要問烤幾顆；選不烤就留小麥。"""
+    app = OysterOmeletteApp()
+    app.game = Game.setup(2, round_cards=["major_or_minor", *DEFAULT_ROUND_CARDS])
+    app.game.prepare_round()
+    player = app.game.players[0]
+    player.clay = 3
+    player.stone = 1
+    player.grain = 2
+    player.food = 2
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("major_or_minor")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, CardSelectionModal)
+            items = app.screen.items
+            index = next(
+                i for i, (_l, card_id, enabled) in enumerate(items) if card_id == "clay_oven"
+            )
+            key = option_key(index - 1)
+            await pilot.press(key)
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            labels = [label for label, _picks in app.screen._options]
+            assert any("烤" in label for label in labels)
+            skip = next(i for i, label in enumerate(labels) if "不烤" in label)
+            await pilot.press(option_key(skip))
+            await pilot.pause()
+            assert "clay_oven" in player.majors
+            assert player.grain == 2
+            assert player.food == 2
+
+    asyncio.run(go())
+
+
 def enabled_of(items, card_id):
     return next(enabled for _l, cid, enabled in items if cid == card_id)
 

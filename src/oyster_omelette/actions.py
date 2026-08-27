@@ -153,7 +153,7 @@ def _play_chosen_major_or_minor(game, player, picks: CardPicks) -> None:
     if major:
         take_major(player, game.major_supply, major, game)
         if major in {"clay_oven", "stone_oven"}:
-            bake_best(player)
+            bake_best(player, picks.bake_grain)
         if major == "well":
             player.well_food_left = well_food_rounds(game.round)
         return

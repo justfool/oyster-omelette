@@ -10,6 +10,7 @@ class CardPicks:
     occupation: str | None = None
     minor: str | None = None
     major: str | None = None
+    bake_grain: int | None = None
 
 
 @dataclass
@@ -192,6 +193,8 @@ def _card_picks_error(player, space, picks: CardPicks, game=None) -> str:
 
         if not can_take_major(player, supply, picks.major):
             return "cannot_build_fireplace"
+    if picks.bake_grain is not None and picks.bake_grain < 0:
+        return "illegal_cell"
     return ""
 
 

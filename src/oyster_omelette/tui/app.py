@@ -1326,6 +1326,34 @@ class OysterOmeletteApp(App):
 
         self.push_screen(ChoiceScreen(title, options, self.look, on_confirm))
 
+    def _ask_oven_bake(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: CardPicks,
+    ) -> None:
+        """蓋黏土爐／石爐且手上有小麥時，先問烤幾顆。"""
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        player = self.game.players[turn] if turn is not None else None
+        count = 0 if player is None else player.grain
+        options: list[tuple[str, CardPicks]] = [
+            (f"烤光 {count} 顆", CardPicks(major=picks.major, minor="", bake_grain=None))
+        ]
+        for grains in range(1, count):
+            options.append(
+                (
+                    f"只烤 {grains} 顆",
+                    CardPicks(major=picks.major, minor="", bake_grain=grains),
+                )
+            )
+        options.append(("不烤", CardPicks(major=picks.major, minor="", bake_grain=0)))
+        title = f"{self.look.space_caption(space_id)}：蓋爐後烤幾顆小麥？"
+
+        def on_confirm(index: int, space_id=space_id, target=target, options=options) -> None:
+            self._place_on(space_id, target, options[index][1])
+
+        self.push_screen(ChoiceScreen(title, options, self.look, on_confirm))
+
     def _ask_bake_then_place(
         self,
         space_id: str,
@@ -1385,6 +1413,9 @@ class OysterOmeletteApp(App):
                 picks = CardPicks(major="", minor=card_id)
             else:
                 picks = CardPicks(major="", minor="")
+            if card_id in {"clay_oven", "stone_oven"} and player.grain > 0:
+                self._ask_oven_bake(space_id, target, picks)
+                return
             self._place_on(space_id, target, picks)
 
         self.app.push_screen(CardSelectionModal(title, items, self.look, on_confirm))

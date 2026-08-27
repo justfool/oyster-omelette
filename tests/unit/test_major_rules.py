@@ -56,6 +56,27 @@ def test_clay_oven_bakes_one_grain_for_five():
     assert major_points(player) == 2
 
 
+def test_building_oven_can_skip_baking():
+    """蓋黏土爐時 bake_grain=0 就留小麥。"""
+    from oyster_omelette.picks import CardPicks
+
+    game = Game.setup(1, round_cards=["major_or_minor"] + ["fences"] * 13)
+    game.major_supply = ["clay_oven"]
+    game.prepare_round()
+    player = game.players[0]
+    player.clay = 3
+    player.stone = 1
+    player.grain = 2
+    player.food = 2
+    player.minors_hand = []
+    assert game.place_worker(
+        0, "major_or_minor", picks=CardPicks(major="clay_oven", minor="", bake_grain=0)
+    ).ok
+    assert player.grain == 2
+    assert player.food == 2
+    assert "clay_oven" in player.majors
+
+
 def test_bake_best_can_use_fewer_grain():
     player = Player(
         farm=starting_farmyard(),

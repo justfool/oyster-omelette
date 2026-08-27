@@ -30,6 +30,20 @@ Feature: 主要改良
     And 玩家 1 應有 7 食物
     And 玩家 1 應有黏土爐
 
+  Scenario: 蓋黏土爐可以指定不烤
+    Given 1 位玩家的農家樂修訂版
+    And 回合卡先翻 major_or_minor
+    When 完成開局設置
+    And 準備下一回合
+    And 公共供應只剩下 clay_oven
+    And 玩家 1 身上有 3 黏土與 1 石頭
+    And 玩家 1 身上有 2 小麥
+    And 玩家 1 下次改良蓋 clay_oven 且烤 0 小麥
+    And 玩家 1 放置工人到 major_or_minor
+    Then 玩家 1 應有 2 小麥
+    And 玩家 1 應有 2 食物
+    And 玩家 1 應有黏土爐
+
   Scenario: 木工坊收成時用 1 木換 2 食
     Given 1 位玩家的農家樂修訂版
     And 回合卡先翻 major_or_minor
