@@ -194,6 +194,20 @@ def give_pasture(game: Game, number: int) -> None:
     enclose_one_pasture(game.players[number - 1].farm)
 
 
+@when(parsers.parse("玩家 {number:d} 圍出一塊兩格牧場"))
+def give_two_cell_pasture(game: Game, number: int) -> None:
+    from oyster_omelette.pastures import enclose_shape
+
+    enclose_shape(game.players[number - 1].farm, {(0, 1), (0, 2)})
+
+
+@when(parsers.parse("玩家 {number:d} 拿 {count:d} 隻野豬住進來"))
+def house_boar_now(game: Game, number: int, count: int) -> None:
+    from oyster_omelette.animals import house_animals
+
+    house_animals(game.players[number - 1], "wild_boar", count)
+
+
 @when(
     parsers.parse(
         "玩家 {number:d} 依序圍出第 {r1:d} 列第 {c1:d} 格、第 {r2:d} 列第 {c2:d} 格、"

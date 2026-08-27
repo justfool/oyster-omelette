@@ -122,6 +122,9 @@ def apply_feed(player, plan: FeedPlan) -> None:
             setattr(player, kind, getattr(player, kind) - spend)
             need = max(0, need - spend * table[kind])
     player.begging += need
+    from oyster_omelette.animals import sync_animals
+
+    sync_animals(player)
 
 
 def feed_player(player, plan: FeedPlan | None = None) -> None:
@@ -130,8 +133,7 @@ def feed_player(player, plan: FeedPlan | None = None) -> None:
 
 
 def breed_player(player, prefer: str | None = None) -> None:
-    from oyster_omelette.animals import animal_total
-    from oyster_omelette.pastures import capacity_for
+    from oyster_omelette.animals import remaining_for, sync_animals
 
     kinds = ["sheep", "wild_boar", "cattle"]
     if prefer in kinds:
@@ -140,9 +142,10 @@ def breed_player(player, prefer: str | None = None) -> None:
     for kind in kinds:
         if getattr(player, kind) < 2:
             continue
-        if animal_total(player) >= capacity_for(player):
+        if remaining_for(player, kind) <= 0:
             continue
         setattr(player, kind, getattr(player, kind) + 1)
+    sync_animals(player)
 
 
 def harvest(

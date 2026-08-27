@@ -1298,15 +1298,14 @@ class OysterOmeletteApp(App):
 
     def _offer_cook_choice(self, space_id: str, target: tuple[int, int] | None, player) -> None:
         """拿動物住不下且有爐時，先問住不下的要煮幾隻；其餘直接放。"""
-        from oyster_omelette.animals import animal_total
+        from oyster_omelette.animals import remaining_for
         from oyster_omelette.majors import can_cook
-        from oyster_omelette.pastures import capacity_for
 
         space = self.game.space(space_id)
         amount = space.accumulated if space else 0
-        extra = amount - max(0, capacity_for(player) - animal_total(player))
+        extra = amount - remaining_for(player, space_id)
         if extra <= 0 or not can_cook(player):
-            self._place_on(space_id, target, None)
+            self._ask_animal_place(space_id, target, player, None)
             return
         options: list[tuple[str, object]] = [
             ("全煮（自動）", None),
@@ -1322,9 +1321,47 @@ class OysterOmeletteApp(App):
         title = f"{self.look.space_caption(space_id)}：住不下 {extra} 隻"
 
         def on_confirm(index: int) -> None:
-            self._place_on(space_id, target, options[index][1])
+            self._ask_animal_place(space_id, target, player, options[index][1])
 
         self.push_screen(ChoiceScreen(title, options, self.look, on_confirm))
+
+    def _ask_animal_place(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        player,
+        picks: CookPicks | None,
+    ) -> None:
+        """多塊牧場／畜舍時可指定新動物關在哪一格；只有一個住處就自動排。"""
+        from oyster_omelette.animals import housing_choice_needed, legal_animal_cells, remaining_for
+
+        room = remaining_for(player, space_id)
+        spots = legal_animal_cells(player, space_id)
+        if room <= 0 or not housing_choice_needed(player):
+            self._place_on(space_id, target, picks)
+            return
+
+        def on_confirm(cell: object) -> None:
+            assert isinstance(cell, tuple)
+            base = picks if picks is not None else CookPicks()
+            self._place_on(
+                space_id, target, CookPicks(cook_animals=base.cook_animals, place_cell=cell)
+            )
+
+        def on_cancel() -> None:
+            self._place_on(space_id, target, picks)
+
+        self.push_screen(
+            FarmScreen(
+                player,
+                self.look,
+                legal=spots,
+                title="選要把動物關在哪一格",
+                on_confirm=on_confirm,
+                on_cancel=on_cancel,
+            )
+        )
+        self.note("方向鍵選牧場／畜舍／房間後 Enter；Esc 用自動排法。")
 
     def _ask_oven_bake(
         self,

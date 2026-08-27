@@ -32,6 +32,8 @@ class Cell:
     crop: str | None = None
     crop_count: int = 0
     stable: bool = False
+    animal: str | None = None
+    animal_count: int = 0
 
 
 @dataclass

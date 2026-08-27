@@ -58,6 +58,7 @@ class CookPicks:
     """動物累積格：住不下時指定煮幾隻。"""
 
     cook_animals: int | None = None
+    place_cell: tuple[int, int] | None = None
 
 
 # 任何一格的方案都會是這六種之一。

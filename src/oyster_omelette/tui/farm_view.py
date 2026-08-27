@@ -49,6 +49,8 @@ def cell_mark(
         mark = "" if blank_empty else look.icon("empty")
     if cell.stable:
         mark = look.icon("stable") if mark == look.icon("empty") else f"{mark}{look.icon('stable')}"
+    if getattr(cell, "animal_count", 0) and cell.animal:
+        mark = f"{mark}{look.icon(cell.animal)}{cell.animal_count}"
     if cell.people:
         mark = f"{mark}{cell.people}"
     elif cell.crop_count:

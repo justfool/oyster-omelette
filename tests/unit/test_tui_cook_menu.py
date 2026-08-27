@@ -54,6 +54,32 @@ def test_overflow_opens_cook_question():
     asyncio.run(go())
 
 
+def test_two_pastures_ask_where_to_keep_sheep():
+    """兩塊牧場拿羊時會先問關哪一格；選第二塊就把羊放那裡。"""
+    from oyster_omelette.pastures import enclose_one_pasture, find_pastures
+    from oyster_omelette.tui.farm_view import FarmScreen
+
+    app = OysterOmeletteApp()
+    app.game = Game.setup(2, round_cards=["sheep", *DEFAULT_ROUND_CARDS])
+    app.game.prepare_round()
+    player = app.game.players[0]
+    enclose_one_pasture(player.farm)
+    enclose_one_pasture(player.farm)
+    groups = find_pastures(player.farm)
+    assert len(groups) == 2
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            await _press_sheep(app, pilot)
+            assert isinstance(app.screen, FarmScreen)
+            await pilot.press("enter")
+            await pilot.pause()
+            assert player.sheep == 1
+            assert any(player.farm.cell(*cell).animal == "sheep" for cell in groups[0] | groups[1])
+
+    asyncio.run(go())
+
+
 def test_cook_one_of_overflow():
     """選只煮 1 隻：壁爐煮羊 1 隻得 2 食，其餘跑掉。"""
     app = _cook_app()
