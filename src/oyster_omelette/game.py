@@ -85,6 +85,7 @@ class Game:
     craft_plans: dict = field(default_factory=dict)
     breed_prefers: dict = field(default_factory=dict)
     space_plan: object | None = None
+    skip_cards: set = field(default_factory=set)
     log: list = field(default_factory=list)
     _turn_from: int = 0
 
@@ -281,17 +282,22 @@ class Game:
                     sharing = True
                 else:
                     return PlaceResult(ok=False, error="space_occupied")
-            blocked = cannot_use(player, space, self)
-            if blocked:
-                return PlaceResult(ok=False, error=blocked)
-            blocked = target_error(player, space, target, cells)
-            if blocked:
-                return PlaceResult(ok=False, error=blocked)
             from oyster_omelette.picks import picks_error, resolve_picks
 
             plan = resolve_picks(player, space, self, target, cells, picks)
+            player._game = self
+            self.space_plan = plan
+            blocked = cannot_use(player, space, self)
+            if blocked:
+                self.space_plan = None
+                return PlaceResult(ok=False, error=blocked)
+            blocked = target_error(player, space, target, cells)
+            if blocked:
+                self.space_plan = None
+                return PlaceResult(ok=False, error=blocked)
             blocked = picks_error(player, space, plan, self)
             if blocked:
+                self.space_plan = None
                 return PlaceResult(ok=False, error=blocked)
 
         if player.unplaced_workers > 0:

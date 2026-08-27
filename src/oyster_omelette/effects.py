@@ -21,14 +21,57 @@ def bonus_on_take(player, resource: str, space_id: str = "") -> int:
     return extra
 
 
+def skipped(game, card_id: str) -> bool:
+    return game is not None and card_id in getattr(game, "skip_cards", set())
+
+
+OPTIONAL_PROMPTS = {
+    "A056": "把 2 木換成 3 食，並把木放回格上？",
+    "A108": "把 1 木換成 2 食，並把木放回格上？",
+    "A138": "付 1 木換食與蘆葦？",
+    "A147": "再花 1 食買 1 隻？",
+    "A092": "付 1 食讓新生兒這回合工作？",
+    "A160": "花 2 食買 1 蔬菜？",
+    "B166": "花 1 食買 1 牛？",
+    "A090": "付 1 食耕 1 田？",
+    "B089": "花 1 木蓋 1 間畜舍？",
+    "B123": "付食換石頭？",
+}
+
+_WOOD_OPTIONAL = ("A056", "A108")
+OPTIONAL_SPACE_CARDS = {
+    "forest": _WOOD_OPTIONAL,
+    "grove_3p": _WOOD_OPTIONAL,
+    "grove_4p": _WOOD_OPTIONAL,
+    "copse_4p": _WOOD_OPTIONAL,
+    "fishing": ("A138",),
+    "sheep": ("A147",),
+    "wild_boar": ("A147",),
+    "cattle": ("A147",),
+    "family_growth": ("A092",),
+    "family_growth_without_room": ("A092",),
+    "grain_seeds": ("B166",),
+}
+
+
+def optional_cards_on_space(player, space_id: str) -> list[str]:
+    """這位玩家在這格可以選要不要發動的卡。"""
+    owned = set(played_card_ids(player))
+    return [card_id for card_id in OPTIONAL_SPACE_CARDS.get(space_id, ()) if card_id in owned]
+
+
 def after_space(game, player, space_id: str) -> None:
     for card_id in played_card_ids(player):
+        if skipped(game, card_id):
+            continue
         if card_id in AFTER_SPACE:
             AFTER_SPACE[card_id](game, player, space_id)
     if game is None:
         return
     for holder in game.players:
         for card_id in played_card_ids(holder):
+            if skipped(game, card_id):
+                continue
             if card_id in AFTER_ANY_SPACE:
                 AFTER_ANY_SPACE[card_id](game, holder, player, space_id)
 
@@ -53,7 +96,7 @@ def after_play(game, player, card_id: str) -> None:
 
     if game is not None:
         player._game = game
-    if card_id in AFTER_PLAY:
+    if card_id in AFTER_PLAY and not skipped(game, card_id):
         AFTER_PLAY[card_id](game, player)
     card = CARDS.get(card_id)
     if card is not None and card.kind == "occupation":
@@ -77,6 +120,8 @@ def after_improvement(game, player) -> None:
 def after_round_start(game, player) -> None:
     fx.collect_round_goods(player, game.round)
     for card_id in played_card_ids(player):
+        if skipped(game, card_id):
+            continue
         if card_id in AFTER_ROUND_START:
             AFTER_ROUND_START[card_id](game, player)
 

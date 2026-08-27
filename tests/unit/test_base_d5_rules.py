@@ -31,6 +31,20 @@ def _play_occ(game, player, card_id):
     play_occupation(player, card_id, game)
 
 
+def test_a016_can_refuse_clay_for_fences():
+    from oyster_omelette.picks import FencePicks
+
+    game = Game.setup(1, round_cards=["fences"] + ["sheep"] * 13)
+    game.prepare_round()
+    player = game.players[0]
+    player.wood = 0
+    player.clay = 4
+    _play_min(game, player, "A016")
+    result = game.place_worker(0, "fences", picks=FencePicks(use_clay=False))
+    assert not result.ok
+    assert player.clay == 5
+
+
 def test_a016_clay_can_pay_for_fences():
     game = Game.setup(1, round_cards=["fences"] + ["sheep"] * 13)
     game.prepare_round()
@@ -74,6 +88,53 @@ def test_a050_cattle_gives_owner_three_and_others_one():
     assert other.food == 1
 
 
+def test_a056_can_skip_wood_exchange():
+    game, player = _ready(minors=["A056"])
+    player.wood = 0
+    player.food = 0
+    game.skip_cards.add("A056")
+    assert game.place_worker(0, "forest").ok
+    assert player.wood == 3
+    assert player.food == 0
+    assert game.space("forest").accumulated == 0
+
+
+def test_a056_tui_can_skip_wood_exchange():
+    """森林拿木後，採菇人／籃子會問要不要換；選跳過就留木頭。"""
+    import asyncio
+
+    from oyster_omelette.tui.app import OysterOmeletteApp
+    from oyster_omelette.tui.choice_view import ChoiceScreen
+
+    app = OysterOmeletteApp()
+    app.game = Game.setup(1)
+    app.game.prepare_round()
+    player = app.game.players[0]
+    player.minors_played = ["A056"]
+    player.wood = 0
+    player.food = 0
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("forest")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            labels = [label for label, _p in app.screen._options]
+            skip = next(i for i, label in enumerate(labels) if "跳過" in label)
+            from oyster_omelette.tui.shortcuts import option_number
+
+            await pilot.press(option_number(skip))
+            await pilot.pause()
+            assert player.wood == 3
+            assert player.food == 0
+
+    asyncio.run(go())
+
+
 def test_a056_exchanges_wood_after_forest():
     game, player = _ready(minors=["A056"])
     player.wood = 0
@@ -91,6 +152,19 @@ def test_a108_exchanges_one_wood_after_forest():
     assert player.wood == 2
     assert player.food == 2
     assert game.space("forest").accumulated == 1
+
+
+def test_a090_can_skip_plow_in_stone_house():
+    game, player = _ready(played=["A090"], food=1)
+    for row in player.farm.cells:
+        for cell in row:
+            if cell.kind == CellKind.WOOD_ROOM:
+                cell.kind = CellKind.STONE_ROOM
+    game.skip_cards.add("A090")
+    game.return_home(force=True)
+    game.prepare_round()
+    assert player.food == 1
+    assert player.farm.field_count() == 0
 
 
 def test_a090_plows_in_stone_house():
@@ -115,6 +189,21 @@ def test_a092_newborn_can_work_for_one_food():
     assert player.food == 0
     assert player.unplaced_workers == 2
     assert player.newborns_this_round == 0
+
+
+def test_a147_can_skip_buying_extra_sheep():
+    from oyster_omelette.pastures import enclose_one_pasture
+
+    game = Game.setup(1, round_cards=["sheep"] + ["fences"] * 13)
+    game.prepare_round()
+    player = game.players[0]
+    enclose_one_pasture(player.farm)
+    player.occupations_played = ["A147"]
+    player.food = 1
+    game.skip_cards.add("A147")
+    assert game.place_worker(0, "sheep").ok
+    assert player.sheep == 1
+    assert player.food == 1
 
 
 def test_a147_buys_extra_sheep():

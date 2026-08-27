@@ -661,7 +661,63 @@ class OysterOmeletteApp(App):
         if self.game.round >= 14 and not self.game.god_mode:
             self.note("14 回合打完了，按 S 看分數。")
             return
+        pending = self._round_start_optional()
+        if pending:
+            self._ask_round_start_cards(pending)
+            return
+        self._finish_prepare()
+
+    def _round_start_optional(self) -> list[str]:
+        from oyster_omelette.effects import played_card_ids
+        from oyster_omelette.farmyard import CellKind
+
+        pending = []
+        for player in self.game.players:
+            ids = played_card_ids(player)
+            stone = player.farm.house_material() == CellKind.STONE_ROOM
+            if "A090" in ids and stone and player.food >= 1:
+                pending.append("A090")
+            if "B089" in ids and stone and player.wood >= 1:
+                pending.append("B089")
+            if "B114" in ids:
+                pending.append("B114")
+        return pending
+
+    def _ask_round_start_cards(self, pending: list[str]) -> None:
+        from oyster_omelette.effects import OPTIONAL_PROMPTS
+
+        card_id = pending[0]
+        rest = pending[1:]
+        if card_id == "B114":
+            options = [("拿小麥（預設）", False), ("拿蔬菜", True)]
+
+            def on_crop(index: int) -> None:
+                for player in self.game.players:
+                    if "B114" in player.occupations_played:
+                        player.prefer_vegetable = options[index][1]
+                if rest:
+                    self._ask_round_start_cards(rest)
+                else:
+                    self._finish_prepare()
+
+            self.push_screen(ChoiceScreen("無子女：拿小麥還是蔬菜？", options, self.look, on_crop))
+            return
+        question = OPTIONAL_PROMPTS.get(card_id, "發動這張卡的效果？")
+        options = [("做（預設）", False), ("跳過", True)]
+
+        def on_confirm(index: int) -> None:
+            if options[index][1]:
+                self.game.skip_cards.add(card_id)
+            if rest:
+                self._ask_round_start_cards(rest)
+            else:
+                self._finish_prepare()
+
+        self.push_screen(ChoiceScreen(question, options, self.look, on_confirm))
+
+    def _finish_prepare(self) -> None:
         self.game.prepare_round()
+        self.game.skip_cards.clear()
         card = self.game.board.revealed_round_cards[-1]
         name = self.look.space_caption(card)
         self.note(f"第 {self.game.round} 回合開始，翻開{name}。")
@@ -1467,6 +1523,131 @@ class OysterOmeletteApp(App):
     ) -> None:
         if not space_id:
             return
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is not None:
+            player = self.game.players[turn]
+            pending = self._optional_card_queue(player, space_id, picks)
+            if pending:
+                self._ask_card_skips(space_id, target, picks, cells, pending)
+                return
+        self._commit_place(space_id, target, picks, cells)
+
+    def _optional_card_queue(self, player, space_id: str, picks) -> list[str]:
+        from oyster_omelette.effects import optional_cards_on_space, played_card_ids
+
+        pending = optional_cards_on_space(player, space_id)
+        if space_id in {"fences", "renovation_and_fences"} and "A016" in played_card_ids(player):
+            pending.append("A016")
+        if space_id == "day_laborer" and "A114" in played_card_ids(player) and self.game.round >= 6:
+            pending.append("A114")
+        if space_id in {"resource_market_3p", "resource_market_4p"} and "B156" in played_card_ids(
+            player
+        ):
+            pending.append("B156")
+        if isinstance(picks, CardPicks) and picks.occupation == "B123":
+            pending.append("B123")
+        if space_id == "traveling_players":
+            from oyster_omelette.effects import played_card_ids as played_of
+
+            for other in self.game.players:
+                if other is not player and "A160" in played_of(other):
+                    pending.append("A160")
+                    break
+        return pending
+
+    def _ask_card_skips(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None,
+        cells: set[tuple[int, int]] | None,
+        pending: list[str],
+    ) -> None:
+        from oyster_omelette.effects import OPTIONAL_PROMPTS
+        from oyster_omelette.picks import FencePicks, merge_picks
+
+        card_id = pending[0]
+        rest = pending[1:]
+
+        if card_id == "A016":
+            options = [
+                ("木頭不夠才用黏土（預設）", None),
+                ("這次用黏土圍", True),
+                ("這次只用木頭", False),
+            ]
+            title = "夯土：圍籬要用黏土嗎？"
+
+            def on_clay(index: int) -> None:
+                choice = options[index][1]
+                extra = FencePicks(use_clay=choice)
+                if picks is None:
+                    merged = extra
+                elif isinstance(picks, FencePicks):
+                    merged = merge_picks(picks, extra)
+                else:
+                    merged = picks
+                if rest:
+                    self._ask_card_skips(space_id, target, merged, cells, rest)
+                else:
+                    self._commit_place(space_id, target, merged, cells)
+
+            self.push_screen(ChoiceScreen(title, options, self.look, on_clay))
+            return
+
+        if card_id == "A114":
+            options = [("拿小麥（預設）", False), ("拿蔬菜", True)]
+
+            def on_crop(index: int) -> None:
+                self.game.players[self.game.whose_turn() or 0].prefer_vegetable = options[index][1]
+                if rest:
+                    self._ask_card_skips(space_id, target, picks, cells, rest)
+                else:
+                    self._commit_place(space_id, target, picks, cells)
+
+            self.push_screen(
+                ChoiceScreen("季節工人：拿小麥還是蔬菜？", options, self.look, on_crop)
+            )
+            return
+
+        if card_id == "B156":
+            options = [("額外拿黏土（預設）", False), ("額外拿小麥", True)]
+
+            def on_extra(index: int) -> None:
+                turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+                if turn is not None:
+                    self.game.players[turn].prefer_vegetable = options[index][1]
+                if rest:
+                    self._ask_card_skips(space_id, target, picks, cells, rest)
+                else:
+                    self._commit_place(space_id, target, picks, cells)
+
+            self.push_screen(
+                ChoiceScreen("倉管：額外拿黏土還是小麥？", options, self.look, on_extra)
+            )
+            return
+
+        question = OPTIONAL_PROMPTS.get(card_id, "發動這張卡的效果？")
+        options = [("做（預設）", False), ("跳過", True)]
+
+        def on_confirm(index: int) -> None:
+            if options[index][1]:
+                self.game.skip_cards.add(card_id)
+            if rest:
+                self._ask_card_skips(space_id, target, picks, cells, rest)
+            else:
+                self._commit_place(space_id, target, picks, cells)
+
+        self.push_screen(ChoiceScreen(question, options, self.look, on_confirm))
+
+    def _commit_place(
+        self,
+        space_id: str | None,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None = None,
+        cells: set[tuple[int, int]] | None = None,
+    ) -> None:
+        if not space_id:
+            return
         if self.game.god_mode:
             turn = self.god_actor
         else:
@@ -1475,6 +1656,7 @@ class OysterOmeletteApp(App):
             self.note("沒有人可以放了，按 R 回家。")
             return
         result = self.game.place_worker(turn, space_id, target=target, cells=cells, picks=picks)
+        self.game.skip_cards.clear()
         if result.ok:
             extra = ""
             if target is not None:

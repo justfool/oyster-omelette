@@ -31,6 +31,7 @@ class FencePicks:
 
     continue_fence: bool | None = None
     fence_after_renovate: bool | None = None
+    use_clay: bool | None = None
 
 
 @dataclass

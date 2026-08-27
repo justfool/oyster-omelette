@@ -516,10 +516,22 @@ def A016_after_play(_game, player) -> None:
 
 
 def A016_fence_budget(player) -> int:
+    plan = getattr(getattr(player, "_game", None), "space_plan", None)
+    if getattr(plan, "use_clay", None) is False:
+        return 0
     return player.clay
 
 
 def A016_pay_fence(player, amount: int) -> bool:
+    plan = getattr(getattr(player, "_game", None), "space_plan", None)
+    use_clay = getattr(plan, "use_clay", None)
+    if use_clay is False:
+        return False
+    if use_clay is True:
+        if player.clay >= amount:
+            player.clay -= amount
+            return True
+        return False
     if player.wood >= amount:
         player.wood -= amount
         return True

@@ -377,10 +377,11 @@ def resolve_space(
     picks: PicksLike | None = None,
 ) -> None:
     plan = resolve_picks(player, space, game, target, cells, picks)
-    _apply_space(game, player, space, target, cells, plan)
-    # after_space 的卡效可能要讀這格的方案（例如 B091 的犁田格）。
+    # 圍籬付費、B091 犁田格都要在結算時讀到這份方案。
     if game is not None:
         game.space_plan = plan
+        player._game = game
+    _apply_space(game, player, space, target, cells, plan)
     after_space(game, player, space.id)
     if game is not None:
         game.space_plan = None
