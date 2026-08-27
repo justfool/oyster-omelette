@@ -4,7 +4,7 @@
 
 代號取自台灣小吃**蚵仔煎**的英文 *oyster omelette*，不是拼音。
 
-開發進度與規則完成度見 `TODO.txt`。牌庫細項見 `TODO-deck-*.txt`。
+開發進度與規則完成度見 `TODO.txt`。牌庫細項見 `TODO-deck-*.txt`。畫面該做／不該做見 `tui_design.md`。
 
 ## 怎麼跑
 

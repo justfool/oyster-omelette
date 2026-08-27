@@ -193,11 +193,14 @@ Gherkin 關鍵字留英文（`Feature` / `Given` / `When` / `Then`），句子�
 
 ## TUI 約定（已定案）
 
+細節與「該做／不該做」見 `tui_design.md`。`agricola_tui_spec.md` 已作廢。
+
 - **行動板在正中**，是可 focus 的格子（固定區 + 回合卡區），不是右側文字清單。
-- 農場平常是右側迷你圖；按 `M` 或需要選格的行動才展開 3×5 大圖。
-- 資源／行動格用接近的 emoji，保留 `--theme` / `OYSTER_THEME` / JSON 覆寫。沒指定就用 `themes/default.json`。
-- 方向鍵選格、Enter／空白放工人、`I`／`D` 說明。數字／字母當備援。
-- 上帝模式（`G`）才看得到未翻開回合卡名稱與其他隱藏資訊。
+- 農場平常是右側迷你圖；按 `M` 或需要選格的行動才展開 3×5 大圖。`J` 才是主要發展。
+- 資源／行動格用接近的 emoji，可用 `--theme` / `OYSTER_THEME` / JSON 指定。沒指定就用 `themes/default.json`。
+- 方向鍵選格、I 說明、Enter 放工人。數字／字母當備援。
+- 圖示主題用自己的欄位（例如 `look`），**不要佔用 Textual 的 `theme` 屬性**。
+- 上帝模式（`G`）才看得到未翻開回合卡名稱；換操作者用 `N`，不要用 Tab。
 
 ## 開工前
 

@@ -7,3 +7,4 @@
 - `2026-08-20-fixes-and-picks-design.md`：對 8/19 之後三個修改 commit（畜舍累乘、圍籬折扣、加格 ③／④ 互斥）與策略模式設計文件的 review。含 A1 圍籬 15 段上限實測 bug 與建議加入的 feature 紅線。
 - `2026-08-21-picks-tracer-review.md`：A1／A9 修正確認、`FeedPlan`／`Picks` 策略模式落地 review。真的要修剩兩條：S3（target-stop 政策層次）、S1（方案傳遞方式差異寫進 doc）。
 - `2026-08-24-weekend-multi-ai-review.md`：週末 Grok/deepseek/主對話 50 個 commit 的整體 review。Picks 擴充 4 連發做得好但 dataclass 到 13 欄位該拆；experiment 分支的 CardListModal 骨架值得挑回主線；database/ugg/ 336 張卡文資料已備、下一步接 CardWidget。
+- 畫面該做／不該做已收成 `tui_design.md`（2026-08-27）。`agricola_tui_spec.md` 標作廢。
