@@ -1,5 +1,7 @@
 """遊戲記錄：把玩家做過的事一行行記進 game.log。純資料，不碰畫面。"""
 
+from dataclasses import dataclass
+
 # 資源詞對齊 database/翻譯用語.md。
 RESOURCE_NAMES = {
     "wood": "木頭",
@@ -15,13 +17,19 @@ RESOURCE_NAMES = {
 }
 
 
+@dataclass(frozen=True)
+class LogEntry:
+    player_index: int  # -1 = 系統列；0..n-1 = 玩家
+    text: str
+
+
 def record_log(game, player_index: int, text: str) -> None:
-    """記一筆（player_index 是 0-based）。超出範圍或沒有局就略過，記錄不能害遊戲炸。"""
+    """記一筆（player_index 是 0-based；-1 是系統列）。超出範圍或沒有局就略過，記錄不能害遊戲炸。"""
     if game is None:
         return
-    if player_index < 0 or player_index >= len(game.players):
+    if player_index != -1 and not 0 <= player_index < len(game.players):
         return
-    game.log.append((player_index, text))
+    game.log.append(LogEntry(player_index, text))
 
 
 def player_index_of(game, player) -> int:

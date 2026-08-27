@@ -12,7 +12,7 @@ from oyster_omelette.farmyard import (
     starting_farmyard,
     take_one_person,
 )
-from oyster_omelette.game_log import RESOURCE_NAMES, describe_goods, record_log
+from oyster_omelette.game_log import RESOURCE_NAMES, LogEntry, describe_goods, record_log
 from oyster_omelette.majors import starting_supply
 from oyster_omelette.theme import SPACE_NAMES
 
@@ -86,7 +86,7 @@ class Game:
     breed_prefers: dict = field(default_factory=dict)
     space_plan: object | None = None
     skip_cards: set = field(default_factory=set)
-    log: list = field(default_factory=list)
+    log: list["LogEntry"] = field(default_factory=list)
     _turn_from: int = 0
 
     @classmethod
@@ -181,6 +181,7 @@ class Game:
                 player.food += 1
                 player.well_food_left -= 1
         self.round += 1
+        record_log(self, -1, f"—— 第 {self.round} 回合 ——")
         self._flip_next_round_card()
         self.board.replenish()
         self._reset_workers()
@@ -299,6 +300,11 @@ class Game:
             if blocked:
                 self.space_plan = None
                 return PlaceResult(ok=False, error=blocked)
+        else:
+            from oyster_omelette.picks import resolve_picks
+
+            player._game = self
+            self.space_plan = resolve_picks(player, space, self, target, cells, picks)
 
         if player.unplaced_workers > 0:
             take_one_person(player.farm)
@@ -334,6 +340,7 @@ class Game:
             return
         self.board.add_space(space_id)
         self.board.revealed_round_cards.append(space_id)
+        record_log(self, -1, f"翻開「{SPACE_NAMES.get(space_id, space_id)}」")
 
     def _reset_workers(self) -> None:
         self.board.clear_occupants()

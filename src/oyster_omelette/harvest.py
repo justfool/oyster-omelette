@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from oyster_omelette.game_log import RESOURCE_NAMES, record_log
+from oyster_omelette.game_log import RESOURCE_NAMES, describe_goods, record_log
 
 HARVEST_ROUNDS = (4, 7, 9, 11, 13, 14)
 ANIMAL_KINDS = ("sheep", "wild_boar", "cattle")
@@ -160,14 +160,31 @@ def harvest(
     plans = feed_plans or {}
     crafts = craft_plans or {}
     prefers = breed_prefers or {}
+    record_log(game, -1, "—— 收成 ——")
     for index, player in enumerate(game.players):
         player._game = game
         after_harvest_fields(game, player)
+        crops_before = {"grain": player.grain, "vegetable": player.vegetable}
         take_crops(player)
+        crops_gained = {
+            "grain": player.grain - crops_before["grain"],
+            "vegetable": player.vegetable - crops_before["vegetable"],
+        }
+        if any(gained > 0 for gained in crops_gained.values()):
+            record_log(game, index, f"收田：{describe_goods(crops_gained)}")
         convert_crafts(player, crafts.get(index))
         begging_before = player.begging
         animals_before = {kind: getattr(player, kind) for kind in ANIMAL_KINDS}
+        fed_before = {"food": player.food, **{kind: getattr(player, kind) for kind in ANIMAL_KINDS}}
         feed_player(player, plans.get(index))
+        used = {
+            "food": fed_before["food"] - player.food,
+            "grain": crops_before["grain"] + crops_gained["grain"] - player.grain,
+            "vegetable": crops_before["vegetable"] + crops_gained["vegetable"] - player.vegetable,
+            **{kind: fed_before[kind] - getattr(player, kind) for kind in ANIMAL_KINDS},
+        }
+        if any(amount > 0 for amount in used.values()):
+            record_log(game, index, f"餵食：{describe_goods(used)}")
         breed_player(player, prefers.get(index))
         bred = [
             f"{RESOURCE_NAMES[kind]}+1"

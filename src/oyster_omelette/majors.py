@@ -142,6 +142,13 @@ def take_major(player, supply: list[str], major_id: str, game=None) -> None:
     player.majors.append(major_id)
     if major_id.startswith("fireplace") or major_id.startswith("hearth"):
         player.has_fireplace = True
+    if game is not None:
+        from oyster_omelette.game_log import player_index_of, record_log
+        from oyster_omelette.theme import MAJOR_NAMES
+
+        record_log(
+            game, player_index_of(game, player), f"蓋了主要發展：{MAJOR_NAMES.get(major_id, major_id)}"
+        )
     from oyster_omelette.effects import after_improvement
 
     after_improvement(game, player)
@@ -167,10 +174,15 @@ def bake_best(player, grain: int | None = None) -> int:
         return 0
     food, used = max(options, key=lambda item: item[0])
     from oyster_omelette.effects import bonus_on_bake
+    from oyster_omelette.game_log import RESOURCE_NAMES, player_index_of, record_log
 
     food += bonus_on_bake(player, used)
     player.grain -= used
     player.food += food
+    if player._game is not None:
+        record_log(
+            player._game, player_index_of(player._game, player), f"烤麵包：{RESOURCE_NAMES['grain']}×{used}"
+        )
     return food
 
 

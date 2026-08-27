@@ -2,18 +2,18 @@
 
 from oyster_omelette.cards import card_name, play_minor, play_occupation
 from oyster_omelette.game import Game
-from oyster_omelette.game_log import record_log
+from oyster_omelette.game_log import LogEntry, record_log
 
 
 def _work_game(*round_cards: str) -> Game:
-    cards = list(round_cards) + ["forest"] * 12
+    cards = list(round_cards) + ["forest"] * 14
     game = Game.setup(2, round_cards=cards)
     game.prepare_round()
     return game
 
 
 def _texts(game: Game) -> list[str]:
-    return [text for _, text in game.log]
+    return [entry.text for entry in game.log]
 
 
 def test_place_worker_records_player_number_and_space_name():
@@ -91,6 +91,83 @@ def test_no_actions_means_empty_log():
 def test_record_log_with_bad_index_is_ignored_not_crash():
     game = Game.setup(2)
     record_log(game, 99, "不存在")
-    record_log(game, -1, "負的")
     record_log(None, 0, "沒有局")
     assert game.log == []
+
+
+def test_record_log_system_row_is_written():
+    game = Game.setup(2)
+    record_log(game, -1, "—— 第 1 回合 ——")
+    assert game.log == [LogEntry(-1, "—— 第 1 回合 ——")]
+
+
+def test_prepare_round_records_round_title_and_revealed_card():
+    game = Game.setup(2, round_cards=["fences", "forest", "forest", "forest", "forest"])
+    game.prepare_round()
+    texts = _texts(game)
+    assert "—— 第 1 回合 ——" in texts
+    assert any("翻開「建造柵欄」" == text for text in texts)
+    owners = [entry.player_index for entry in game.log if "第 1 回合" in entry.text or "翻開" in entry.text]
+    assert owners and all(owner == -1 for owner in owners)
+
+
+def test_harvest_records_title_and_begging():
+    game = Game.setup(1)  # 單人開局 0 食，收成一定吃不飽
+    game.round = 4
+    game.work_phase = False
+    game.harvested = False
+    game.harvest()
+    texts = _texts(game)
+    assert "—— 收成 ——" in texts
+    assert any("乞討" in text for text in texts)
+    title_owner = next(entry.player_index for entry in game.log if entry.text == "—— 收成 ——")
+    assert title_owner == -1
+
+
+def test_harvest_records_feeding_when_fed():
+    game = Game.setup(2)
+    game.round = 4
+    game.work_phase = False
+    game.harvested = False
+    game.players[0].food = 4  # 1 人 2 食：餵得飽也要有餵食行
+    game.harvest()
+    assert any("餵食" in text for text in _texts(game))
+
+
+def test_plow_records_plowed_field():
+    game = _work_game("farmland")
+    game.god_mode = True
+    result = game.place_worker(0, "farmland")
+    assert result.ok
+    assert any("犁了" in text for text in _texts(game))
+
+
+def test_take_major_records_build():
+    game = _work_game("major_or_minor")
+    game.god_mode = True
+    game.major_supply = ["fireplace_2"]
+    game.players[0].clay = 2
+    result = game.place_worker(0, "major_or_minor")
+    assert result.ok
+    assert any("蓋了主要發展" in text for text in _texts(game))
+
+
+def test_bake_records_bread():
+    game = _work_game("sow_and_or_bake")
+    game.god_mode = True
+    game.players[0].has_fireplace = True  # 有火爐才能烤
+    game.players[0].grain = 2
+    result = game.place_worker(0, "sow_and_or_bake")
+    assert result.ok
+    assert any("烤麵包" in text for text in _texts(game))
+
+
+def test_sow_records_seeds():
+    game = Game.setup(2, round_cards=["farmland", "sow_and_or_bake"] + ["forest"] * 12, god_mode=True)
+    game.prepare_round()
+    game.players[0].grain = 2
+    assert game.place_worker(0, "farmland").ok  # 先犁出田
+    game.return_home(force=True)
+    game.prepare_round()
+    assert game.place_worker(0, "sow_and_or_bake").ok  # 有空田、有小麥：播種
+    assert any("播種" in text for text in _texts(game))

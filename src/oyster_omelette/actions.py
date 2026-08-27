@@ -39,7 +39,7 @@ from oyster_omelette.farmyard import (
     renovate_house,
     sow_fields,
 )
-from oyster_omelette.game_log import player_index_of, record_log
+from oyster_omelette.game_log import describe_goods, player_index_of, record_log
 from oyster_omelette.majors import (
     bake_best,
     choose_major,
@@ -93,6 +93,18 @@ HOUSE_NAMES = {
 
 def _stable_count(farm) -> int:
     return sum(1 for row in farm.cells for cell in row if cell.stable)
+
+
+def _sow_and_log(game, player, plants: list[tuple[int, int, str]] | None) -> None:
+    """播種成功才記，只列實際播下去的作物。"""
+    before = {"grain": player.grain, "vegetable": player.vegetable}
+    sow_fields(player, plants)
+    planted = {
+        "grain": before["grain"] - player.grain,
+        "vegetable": before["vegetable"] - player.vegetable,
+    }
+    if any(amount > 0 for amount in planted.values()):
+        record_log(game, player_index_of(game, player), f"播種：{describe_goods(planted)}")
 
 
 def _grow_family(player) -> None:
@@ -484,14 +496,16 @@ def _apply_space(
 
     if space.id == "farmland":
         if target is not None:
-            place_field(player.farm, target[0], target[1])
+            plowed = place_field(player.farm, target[0], target[1])
         else:
-            plow_first_legal(player.farm)
+            plowed = plow_first_legal(player.farm)
+        if plowed:
+            record_log(game, player_index_of(game, player), "犁了 1 塊農田")
         return
 
     if space.id == "sow_and_or_bake":
         if plan.sow:
-            sow_fields(player, plan.sow_plants)
+            _sow_and_log(game, player, plan.sow_plants)
         if plan.bake:
             bake_best(player, plan.bake_grain)
         return
@@ -503,11 +517,13 @@ def _apply_space(
     if space.id == "plow_and_or_sow":
         if plan.plow:
             if target is not None:
-                place_field(player.farm, target[0], target[1])
+                plowed = place_field(player.farm, target[0], target[1])
             else:
-                plow_first_legal(player.farm)
+                plowed = plow_first_legal(player.farm)
+            if plowed:
+                record_log(game, player_index_of(game, player), "犁了 1 塊農田")
         if plan.sow:
-            sow_fields(player, plan.sow_plants)
+            _sow_and_log(game, player, plan.sow_plants)
         return
 
     if space.id == "fences":
