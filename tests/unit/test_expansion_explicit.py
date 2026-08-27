@@ -5,6 +5,7 @@ ExpandPicks.rooms／stables 是 None 時維持舊代打（房優先、剩材補�
 """
 
 from oyster_omelette.board import DEFAULT_ROUND_CARDS
+from oyster_omelette.farmyard import ROOM_KINDS, CellKind
 from oyster_omelette.game import Game
 from oyster_omelette.picks import ExpandPicks
 
@@ -50,6 +51,27 @@ def test_continue_rooms_builds_no_stray_stable():
     assert _stable_cells(game) == []
     assert player.farm.room_count() == 3
     assert player.wood == 2
+
+
+def test_marked_room_cells_are_built_exactly():
+    """房間照空白鍵標記的格子蓋，材料夠也不連蓋下一間。"""
+    game = _expand_game()
+    player = game.players[0]
+    player.wood = 15
+    player.reed = 6
+    result = game.place_worker(
+        0,
+        "farm_expansion",
+        cells={(0, 1), (2, 0)},
+        picks=ExpandPicks(rooms=True, stables=False, continue_expand=False),
+    )
+    assert result.ok
+    assert player.farm.cell(0, 1).kind in ROOM_KINDS
+    assert player.farm.cell(2, 0).kind in ROOM_KINDS
+    assert player.farm.cell(0, 2).kind == CellKind.EMPTY
+    assert player.farm.room_count() == 4
+    assert player.wood == 5
+    assert player.reed == 2
 
 
 def test_marked_stable_cells_are_built_exactly():

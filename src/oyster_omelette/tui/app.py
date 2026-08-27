@@ -966,6 +966,12 @@ class OysterOmeletteApp(App):
         if can_room:
             options.append(("只蓋 1 間房", ExpandPicks(rooms=True, stables=False)))
             options.append(
+                (
+                    "標記多間房（空白鍵）",
+                    ExpandPicks(rooms=True, stables=False, continue_expand=False),
+                )
+            )
+            options.append(
                 ("連蓋房到材料用完", ExpandPicks(rooms=True, stables=False, continue_expand=True))
             )
         if can_room and can_stable:
@@ -974,7 +980,11 @@ class OysterOmeletteApp(App):
             options.append(("馬廄（空白鍵多選格）", ExpandPicks(rooms=False, stables=True)))
 
         def on_confirm(index: int) -> None:
-            self._run_expand_plan(space_id, options[index][1])
+            label, plan = options[index]
+            if "標記多間房" in label:
+                self._ask_room_marks(space_id, plan)
+            else:
+                self._run_expand_plan(space_id, plan)
 
         def on_cancel() -> None:
             self._clear_pending()
@@ -1034,6 +1044,40 @@ class OysterOmeletteApp(App):
             self.note("方向鍵選房間格後 Enter，Esc 取消。")
         elif plan.stables:
             self._ask_stable_marks(space_id, plan, None)
+
+    def _ask_room_marks(self, space_id: str, plan: ExpandPicks) -> None:
+        """空白鍵標記要蓋的房間格；Enter 一次蓋完標記的。"""
+        player = self._expand_player()
+        if player is None:
+            self._clear_pending()
+            return
+        spots = self._stable_spots(player)
+
+        def on_confirm(cells: object) -> None:
+            if isinstance(cells, tuple):
+                cells = {cells}
+            assert isinstance(cells, set)
+            self._place_on(space_id, None, plan, cells=set(cells))
+
+        def on_cancel() -> None:
+            self._clear_pending()
+            self.note("取消擴建。")
+
+        if not spots:
+            self._place_on(space_id, None, plan)
+            return
+        self.push_screen(
+            FarmScreen(
+                player,
+                self.look,
+                legal=spots,
+                multi=True,
+                title="用空白鍵標記要蓋的房間",
+                on_confirm=on_confirm,
+                on_cancel=on_cancel,
+            )
+        )
+        self.note("方向鍵移動、空白鍵標記／取消、Enter 確認。")
 
     def _ask_stable_marks(
         self,

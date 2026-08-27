@@ -298,6 +298,25 @@ def place_worker_at(
 
 @when(
     parsers.parse(
+        "玩家 {number:d} 把工人放到 farm_expansion 蓋第 {r1:d} 列第 {c1:d} 格與第 {r2:d} 列第 {c2:d} 格"
+    )
+)
+def place_expansion_two_rooms(
+    game: Game, last_place: dict, number: int, r1: int, c1: int, r2: int, c2: int
+) -> None:
+    from oyster_omelette.picks import ExpandPicks
+
+    cells = {(r1 - 1, c1 - 1), (r2 - 1, c2 - 1)}
+    last_place["result"] = game.place_worker(
+        number - 1,
+        "farm_expansion",
+        cells=cells,
+        picks=ExpandPicks(rooms=True, stables=False, continue_expand=False),
+    )
+
+
+@when(
+    parsers.parse(
         "玩家 {number:d} 把工人放到 fences 圍第 {r1:d} 列第 {c1:d} 格與第 {r2:d} 列第 {c2:d} 格"
     )
 )

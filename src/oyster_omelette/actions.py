@@ -257,14 +257,37 @@ def target_error(
     return ""
 
 
+def _build_marked_rooms(player, marks: list[tuple[int, int]]) -> None:
+    """照標記順序蓋房；先蓋貼著既有房間的，新房會讓下一個標記變合法。"""
+    remaining = list(marks)
+    while remaining and _can_build_room(player):
+        placed = False
+        for index, (row, col) in enumerate(remaining):
+            if can_place_room(player.farm, row, col):
+                pay_for_room(player)
+                place_room(player.farm, row, col)
+                remaining.pop(index)
+                placed = True
+                break
+        if not placed:
+            break
+
+
 def _resolve_expand_explicit(player, plan, target, cells) -> None:
     """明示方案：rooms／stables 照選的做，缺材不會偷換成另一種。"""
+    room_marks = []
+    if plan.rooms and not plan.stables:
+        room_marks = sorted(set(cells or ()))
     if plan.rooms:
-        if target is not None and _can_build_room(player) and can_place_room(player.farm, *target):
+        if room_marks:
+            _build_marked_rooms(player, room_marks)
+        elif (
+            target is not None and _can_build_room(player) and can_place_room(player.farm, *target)
+        ):
             pay_for_room(player)
             place_room(player.farm, target[0], target[1])
         # 沒指定格＝連蓋到材料用完（跟其他沒指定目標的行動同慣例）。
-        if target is None or plan.continue_expand:
+        if not room_marks and (target is None or plan.continue_expand):
             while _can_build_room(player):
                 pay_for_room(player)
                 build_one_room(player.farm)

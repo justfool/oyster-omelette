@@ -55,3 +55,45 @@ def test_expansion_asks_what_to_build_then_keeps_building_rooms():
             assert stables == []
 
     asyncio.run(go())
+
+
+def test_expansion_can_mark_two_room_cells():
+    """選「標記多間房」：空白鍵兩格就只蓋那兩間，材料夠也不連蓋。"""
+    app = _expansion_app()
+    app.game.players[0].wood = 15
+    app.game.players[0].reed = 6
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("farm_expansion")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            labels = [label for label, _picks in app.screen._options]
+            mark_index = next(i for i, label in enumerate(labels) if "標記多間房" in label)
+            from oyster_omelette.farmyard import ROOM_KINDS, CellKind
+            from oyster_omelette.tui.shortcuts import option_number
+
+            await pilot.press(option_number(mark_index))
+            await pilot.pause()
+            assert isinstance(app.screen, FarmScreen)
+            assert app.screen.multi
+            await pilot.press("space")
+            await pilot.press("left")
+            await pilot.press("down")
+            await pilot.press("down")
+            await pilot.press("space")
+            await pilot.press("enter")
+            await pilot.pause()
+            player = app.game.players[0]
+            assert player.farm.room_count() == 4
+            assert player.farm.cell(0, 1).kind in ROOM_KINDS
+            assert player.farm.cell(2, 0).kind in ROOM_KINDS
+            assert player.farm.cell(0, 2).kind == CellKind.EMPTY
+            assert player.wood == 5
+            assert player.reed == 2
+
+    asyncio.run(go())
