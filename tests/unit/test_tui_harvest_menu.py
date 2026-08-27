@@ -50,6 +50,40 @@ def test_harvest_menu_feed_keep_grain_begs():
     asyncio.run(go())
 
 
+def test_harvest_menu_custom_grain_count():
+    """餵食選逐項指定：只用 2 顆小麥，其餘討飯。"""
+    app = _menu_app()
+    p1 = app.game.players[0]
+    p1.food = 0
+    p1.grain = 4
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            await _open_menu(app, pilot)
+            labels = [label for label, _picks in app.screen._options]
+            custom = next(i for i, label in enumerate(labels) if "逐項指定" in label)
+            from oyster_omelette.tui.shortcuts import option_number
+
+            await pilot.press(option_number(custom))
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            grain_labels = [label for label, _picks in app.screen._options]
+            two = next(
+                i for i, label in enumerate(grain_labels) if "2" in label and "小麥" in label
+            )
+            await pilot.press(option_number(two))
+            await pilot.pause()
+            # 沒蔬菜沒動物，輪到玩家 2；Esc 用預設。
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("escape")
+            await pilot.pause()
+            assert p1.grain == 2
+            assert p1.begging == 2
+            assert app.game.harvested
+
+    asyncio.run(go())
+
+
 def test_harvest_menu_skip_joinery():
     """有木工坊時會問要不要換；選不換就留木頭。"""
     app = _menu_app()

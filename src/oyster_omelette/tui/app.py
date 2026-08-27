@@ -208,6 +208,25 @@ def improvement_options(game, player, theme: Theme | None = None, space_id: str 
     return options
 
 
+CUSTOM_FEED = object()
+
+_FEED_COUNT_STEPS = (
+    ("grain", "小麥"),
+    ("vegetable", "蔬菜"),
+    ("sheep", "羊"),
+    ("wild_boar", "野豬"),
+    ("cattle", "牛"),
+)
+
+
+def feed_count_options(label: str, count: int) -> list[tuple[str, int]]:
+    """逐項指定要用掉幾份：0 到手上數量。"""
+    options = [(f"不用{label}", 0)]
+    for used in range(1, count + 1):
+        options.append((f"用 {used} {label}", used))
+    return options
+
+
 def bake_grain_options(count: int) -> list[tuple[str, FieldPicks]]:
     """烤幾顆小麥的選項：第一項維持預設烤光，再列只烤 k 顆與不烤。"""
     options = [(f"烤光 {count} 顆", FieldPicks(bake=True, bake_grain=None))]
@@ -692,11 +711,15 @@ class OysterOmeletteApp(App):
             ),
             ("留著小麥蔬菜，動物可煮", FeedPlan(grain=0, vegetable=0)),
             ("留著動物不煮", FeedPlan(sheep=0, wild_boar=0, cattle=0)),
+            ("逐項指定用掉的小麥／蔬菜／動物", CUSTOM_FEED),
         ]
         title = f"玩家{index + 1} 餵食"
 
         def on_confirm(i: int) -> None:
             plan = options[i][1]
+            if plan is CUSTOM_FEED:
+                self._ask_feed_counts({})
+                return
             if plan is not None:
                 self._menu_feed[index] = plan
             self._ask_craft_plan()
@@ -705,6 +728,44 @@ class OysterOmeletteApp(App):
             self._next_menu_player()
 
         self.push_screen(ChoiceScreen(title, options, self.look, on_confirm, on_cancel))
+
+    def _ask_feed_counts(self, values: dict[str, int], step: int = 0) -> None:
+        """逐項問要用掉幾顆小麥、蔬菜、幾隻動物。沒有的資源跳過。"""
+        from oyster_omelette.majors import can_cook
+
+        player = self.game.players[self._harvest_menu_player]
+        cook = can_cook(player)
+        while step < len(_FEED_COUNT_STEPS):
+            kind, label = _FEED_COUNT_STEPS[step]
+            have = getattr(player, kind)
+            if kind in {"sheep", "wild_boar", "cattle"} and not cook:
+                values[kind] = 0
+                step += 1
+                continue
+            if have <= 0:
+                values[kind] = 0
+                step += 1
+                continue
+            options = feed_count_options(label, have)
+            title = f"玩家{self._harvest_menu_player + 1} 餵食：用幾{label}？"
+
+            def on_confirm(i: int, step=step, kind=kind, options=options) -> None:
+                values[kind] = options[i][1]
+                self._ask_feed_counts(values, step + 1)
+
+            def on_cancel() -> None:
+                self._next_menu_player()
+
+            self.push_screen(ChoiceScreen(title, options, self.look, on_confirm, on_cancel))
+            return
+        self._menu_feed[self._harvest_menu_player] = FeedPlan(
+            grain=values.get("grain", 0),
+            vegetable=values.get("vegetable", 0),
+            sheep=values.get("sheep", 0),
+            wild_boar=values.get("wild_boar", 0),
+            cattle=values.get("cattle", 0),
+        )
+        self._ask_craft_plan()
 
     def _ask_craft_plan(self) -> None:
         player = self.game.players[self._harvest_menu_player]
