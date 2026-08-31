@@ -459,6 +459,7 @@ AFTER_PLAY = {
     "B163": fx.B163_after_play,
     "B164": fx.B164_after_play,
     "A002": fx.A002_after_play,
+    "A004": fx.A004_after_play,
     "A005": fx.A005_after_play,
     "A007": fx.A007_after_play,
     "A008": fx.A008_after_play,

@@ -14,6 +14,10 @@ CARD_TEXT: dict[str, CardText] = {
         zh='你立即犁1塊田。在你打出此卡後，將其傳給你左手邊的玩家，加入他的手牌中。',
         en='Immediately plow 1 field.',
     ),
+    "A004": CardText(
+        zh='你立即獲得與你房間數量相同的木頭，若你的房間數量多於你的家庭成員，則你額外獲得1根木頭。在你打出此卡後，將其傳給你左手邊的玩家，加入他的手牌中。',
+        en='You immediately get 1 wood for each room you have. If you have more rooms than people, you get 1 additional wood.',
+    ),
     "A005": CardText(
         zh='你的個人供應區每有2塊磚頭，立即獲得1塊磚頭。在你打出此卡後，將其傳給你左手邊的玩家，加入他的手牌中。',
         en='You immediately get 1 clay for every 2 clay you already have in your supply.',

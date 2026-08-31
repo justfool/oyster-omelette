@@ -24,6 +24,7 @@ class Card:
     vp: int = 0
     prereq: str = ""
     players: str = "1+"
+    alts: tuple[tuple[tuple[str, int], ...], ...] = ()
 
 
 def occupation(
@@ -54,6 +55,7 @@ def minor(
     cost: tuple[tuple[str, int], ...] = (),
     vp: int = 0,
     prereq: str = "",
+    alts: tuple[tuple[tuple[str, int], ...], ...] = (),
 ) -> Card:
     return Card(
         id=card_id,
@@ -66,6 +68,7 @@ def minor(
         vp=vp,
         prereq=prereq,
         players="1+",
+        alts=alts,
     )
 
 
@@ -182,15 +185,10 @@ def _meets_prereq(player, card: Card, game=None) -> bool:
     return True
 
 
-def _effective_minor_cost(player, card: Card) -> dict[str, int]:
-    from oyster_omelette.effects import (
-        minor_extra_cost,
-        stone_discount,
-        wood_discount_on_improvement,
-    )
+def _apply_cost_discounts(player, costs: dict[str, int]) -> dict[str, int]:
+    from oyster_omelette.effects import stone_discount, wood_discount_on_improvement
 
-    extra = minor_extra_cost(player, card)
-    costs = dict(extra) if extra is not None else dict(card.cost)
+    costs = dict(costs)
     if "wood" in costs:
         costs["wood"] = max(0, costs["wood"] - wood_discount_on_improvement(player))
     if "stone" in costs:
@@ -198,11 +196,39 @@ def _effective_minor_cost(player, card: Card) -> dict[str, int]:
     return costs
 
 
-def can_play_minor(player, card_id: str, game=None) -> bool:
+def _minor_cost_options(player, card: Card) -> list[dict[str, int]]:
+    from oyster_omelette.effects import minor_extra_cost
+
+    extra = minor_extra_cost(player, card)
+    if extra is not None:
+        raw = [extra]
+    else:
+        raw = [dict(card.cost)]
+        raw.extend(dict(alt) for alt in card.alts)
+    return [_apply_cost_discounts(player, costs) for costs in raw]
+
+
+def _can_pay_costs(player, costs: dict[str, int]) -> bool:
+    return all(getattr(player, resource) >= amount for resource, amount in costs.items())
+
+
+def _chosen_minor_cost(player, card: Card, pay: str | None = None) -> dict[str, int] | None:
+    """付得起的費用方案。pay 是要付的資源（替代費用）；None 用第一個付得起的。"""
+    affordable = [opt for opt in _minor_cost_options(player, card) if _can_pay_costs(player, opt)]
+    if not affordable:
+        return None
+    if pay is None:
+        return affordable[0]
+    for opt in affordable:
+        if pay in opt:
+            return opt
+    return None
+
+
+def can_play_minor(player, card_id: str, game=None, pay: str | None = None) -> bool:
     card = CARDS[card_id]
-    for resource, amount in _effective_minor_cost(player, card).items():
-        if getattr(player, resource) < amount:
-            return False
+    if _chosen_minor_cost(player, card, pay) is None:
+        return False
     return _meets_prereq(player, card, game)
 
 
@@ -227,11 +253,14 @@ def can_play_occupation(player, card_id: str, game=None, space_id: str = "lesson
     return _meets_prereq(player, card, game)
 
 
-def play_minor(player, card_id: str, game=None) -> None:
-    if not can_play_minor(player, card_id, game):
+def play_minor(player, card_id: str, game=None, pay: str | None = None) -> None:
+    if not can_play_minor(player, card_id, game, pay):
         return
     card = CARDS[card_id]
-    for resource, amount in _effective_minor_cost(player, card).items():
+    costs = _chosen_minor_cost(player, card, pay)
+    if costs is None:
+        return
+    for resource, amount in costs.items():
         setattr(player, resource, getattr(player, resource) - amount)
     player.minors_hand.remove(card_id)
     _grant_play_goods(player, card)

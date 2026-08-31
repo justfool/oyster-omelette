@@ -11,6 +11,7 @@ class CardPicks:
     minor: str | None = None
     major: str | None = None
     bake_grain: int | None = None
+    minor_pay: str | None = None
 
 
 @dataclass
@@ -187,7 +188,9 @@ def _card_picks_error(player, space, picks: CardPicks, game=None) -> str:
     if picks.minor:
         from oyster_omelette.cards import can_play_minor
 
-        if picks.minor not in player.minors_hand or not can_play_minor(player, picks.minor, game):
+        if picks.minor not in player.minors_hand or not can_play_minor(
+            player, picks.minor, game, picks.minor_pay
+        ):
             return "cannot_play_minor"
     if picks.major:
         supply = game.major_supply if game is not None else []

@@ -3,6 +3,13 @@
 from oyster_omelette.cards import minor, occupation
 
 ARTIFEX_CARDS = (
+    minor(
+        "A004",
+        "踢腳板",
+        traveling=True,
+        cost=(("food", 2),),
+        alts=((("grain", 1),),),
+    ),
     minor("A007", "園丁刀", traveling=True, cost=(("wood", 1),)),
     minor(
         "A008",

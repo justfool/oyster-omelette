@@ -20,7 +20,7 @@ Artifex 120（120）
     中文：裁紙刀
     費用：1 Wood    前提：—    分數：—    難度：5
     卡文：Select 3 occupations in your hand. Select one of them randomly, which you can play immediately without paying an occupation cost.
-[ ] A004
+[x] A004
     來源：Artifex    種類：次要    旅行卡：是    人數：—    分類：建材
     英文：Baseboards
     中文：踢腳板

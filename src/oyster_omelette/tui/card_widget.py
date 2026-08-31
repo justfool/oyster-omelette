@@ -106,7 +106,9 @@ def _play_bits(card: Card, theme: Theme) -> str:
 
 def _card_lines(card: Card, theme: Theme) -> list[str]:
     # 職業／次要不再單獨列一行類型；旅行卡在標籤列標「旅行」。
-    cost = _cost_bits(card.cost, theme) or "—"
+    options = [_cost_bits(card.cost, theme)]
+    options.extend(_cost_bits(alt, theme) for alt in card.alts)
+    cost = "／".join(bit for bit in options if bit) or "—"
     prereq = PREREQ_ZH.get(card.prereq, card.prereq) or "—"
     lines = [f"費用 {cost} / 需求 {prereq} / 打出 {_play_bits(card, theme)}"]
     tags = []

@@ -142,20 +142,20 @@ def _fence_block_reason(player) -> str:
     return ""
 
 
-def _play_chosen_minor(player, game, minor: str) -> None:
+def _play_chosen_minor(player, game, minor: str, pay: str | None = None) -> None:
     from oyster_omelette.cards import can_play_minor
 
     if not minor:
         return
-    if minor in player.minors_hand and can_play_minor(player, minor, game):
-        play_minor(player, minor, game)
+    if minor in player.minors_hand and can_play_minor(player, minor, game, pay):
+        play_minor(player, minor, game, pay)
 
 
 def _play_minor_plan(player, game, picks: CardPicks) -> None:
     from oyster_omelette.picks import first_playable_minor
 
     minor = first_playable_minor(player, game) if picks.minor is None else picks.minor
-    _play_chosen_minor(player, game, minor)
+    _play_chosen_minor(player, game, minor, picks.minor_pay)
 
 
 def _play_chosen_major_or_minor(game, player, picks: CardPicks) -> None:

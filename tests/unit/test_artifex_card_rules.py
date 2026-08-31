@@ -37,6 +37,72 @@ def _plant(player, row, col, crop):
     cell.crop_count = 1 if crop == "vegetable" else 2
 
 
+def test_a004_cannot_play_without_food_or_grain():
+    game, player = _ready(food=0, grain=0)
+    player.minors_hand = ["A004"]
+    assert not can_play_minor(player, "A004", game)
+
+
+def test_a004_pays_food_by_default_when_both_affordable():
+    game, player = _ready(food=2, grain=1)
+    _play_min(game, player, "A004")
+    assert player.food == 0
+    assert player.grain == 1
+    assert player.wood == 2
+    assert "A004" not in player.minors_played
+
+
+def test_a004_can_pay_grain_instead():
+    game, player = _ready(food=2, grain=1)
+    player.minors_hand.append("A004")
+    play_minor(player, "A004", game, pay="grain")
+    assert player.food == 2
+    assert player.grain == 0
+    assert player.wood == 2
+
+
+def test_a004_extra_wood_when_more_rooms_than_people():
+    from oyster_omelette.farmyard import first_legal_room, place_room
+
+    game, player = _ready(food=2)
+    place_room(player.farm, *first_legal_room(player.farm))
+    assert player.farm.room_count() == 3
+    assert player.family_size() == 2
+    _play_min(game, player, "A004")
+    assert player.wood == 4
+
+
+def test_a004_meeting_place_can_choose_grain():
+    from oyster_omelette.picks import CardPicks
+
+    game = Game.setup(1)
+    game.prepare_round()
+    player = game.players[0]
+    player.minors_hand = ["A004"]
+    player.food = 2
+    player.grain = 1
+    assert game.place_worker(
+        0, "meeting_place", picks=CardPicks(minor="A004", minor_pay="grain")
+    ).ok
+    assert player.food == 2
+    assert player.grain == 0
+    assert player.wood == 2
+
+
+def test_a004_rejects_grain_pay_when_no_grain():
+    from oyster_omelette.picks import CardPicks
+
+    game = Game.setup(1)
+    game.prepare_round()
+    player = game.players[0]
+    player.minors_hand = ["A004"]
+    player.food = 2
+    player.grain = 0
+    result = game.place_worker(0, "meeting_place", picks=CardPicks(minor="A004", minor_pay="grain"))
+    assert not result.ok
+    assert result.error == "cannot_play_minor"
+
+
 def test_a007_pays_wood_for_food_and_grain():
     game, player = _ready(wood=1, food=2)
     _plant(player, 0, 2, "grain")

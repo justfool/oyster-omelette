@@ -113,6 +113,12 @@ def A002_after_play(_game, player) -> None:
     plow_first_legal(player.farm)
 
 
+def A004_after_play(_game, player) -> None:
+    rooms = player.farm.room_count()
+    extra = 1 if rooms > player.family_size() else 0
+    grant(player, "wood", rooms + extra)
+
+
 def A005_after_play(_game, player) -> None:
     grant(player, "clay", player.clay // 2)
 

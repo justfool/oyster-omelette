@@ -17,13 +17,20 @@ from oyster_omelette.tui.card_select_view import (
 
 
 def _cost_bits(card, theme: Theme) -> str:
-    if not card.cost:
+    options = []
+    if card.cost:
+        options.append(
+            " ".join(
+                f"{theme.icon(resource) or resource}{amount}" for resource, amount in card.cost
+            )
+        )
+    for alt in card.alts:
+        options.append(
+            " ".join(f"{theme.icon(resource) or resource}{amount}" for resource, amount in alt)
+        )
+    if not options:
         return ""
-    bits = []
-    for resource, amount in card.cost:
-        icon = theme.icon(resource) or resource
-        bits.append(f"{icon}{amount}")
-    return "費 " + " ".join(bits)
+    return "費 " + "／".join(options)
 
 
 def card_line(card_id: str, theme: Theme) -> str:

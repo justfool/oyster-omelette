@@ -4,6 +4,11 @@ from oyster_omelette.theme import DEFAULT_THEME
 from oyster_omelette.tui.card_widget import CARD_HEIGHT, CARD_WIDTH, card_body, card_title
 
 
+def test_a004_cost_shows_food_or_grain():
+    body = card_body("A004", DEFAULT_THEME)
+    assert "／" in body.split("\n")[0]
+
+
 def test_occupation_card_title_shows_id_and_name():
     title = card_title("A116", DEFAULT_THEME)
     assert "A116" in title
