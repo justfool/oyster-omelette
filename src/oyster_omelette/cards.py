@@ -324,6 +324,82 @@ def _deal_unique(ids: list[str], player_count: int, rng) -> list[list[str]]:
     return hands
 
 
+def parse_hand_spec(text: str) -> list[list[str]]:
+    """'A004,A007;A008' → 玩家 1 兩張、玩家 2 一張。空段表示那位不改。"""
+    if not text.strip():
+        return []
+    return [
+        [card_id.strip() for card_id in part.split(",") if card_id.strip()]
+        for part in text.split(";")
+    ]
+
+
+HAND_SIZE = 7
+
+
+def unused_deal_ids(dealt: list[list[str]], kind: str, player_count: int, source: str) -> list[str]:
+    """發完後還沒發出去的同種類卡，給指定手牌補滿用。"""
+    used = {card_id for hand in dealt for card_id in hand}
+    if source == "base":
+        pool = _base_ids(kind, player_count)
+    elif kind == "occupation":
+        pool = list(OCCUPATION_IDS)
+    else:
+        pool = list(MINOR_IDS)
+    return [card_id for card_id in pool if card_id not in used]
+
+
+def overlay_hands(
+    dealt: list[list[str]],
+    specified: list[list[str]],
+    kind: str,
+    extra_ids: list[str] | None = None,
+) -> list[list[str]]:
+    """指定卡放手牌最前，其餘用已發／未發的牌補滿 7 張。空清單那位維持原發牌。"""
+    if len(specified) > len(dealt):
+        raise ValueError("指定的手牌玩家數超過本局人數")
+    kind_zh = "職業" if kind == "occupation" else "次要發展"
+    taken: set[str] = set()
+    specs: list[list[str]] = []
+    for hand in specified:
+        if len(hand) > HAND_SIZE:
+            raise ValueError("每人最多 7 張")
+        cleaned = []
+        for card_id in hand:
+            card = CARDS.get(card_id)
+            if card is None or card.kind != kind:
+                raise ValueError(f"{card_id} 不是{kind_zh}")
+            if card_id in taken:
+                raise ValueError(f"{card_id} 重複指定")
+            taken.add(card_id)
+            cleaned.append(card_id)
+        specs.append(cleaned)
+    while len(specs) < len(dealt):
+        specs.append([])
+
+    pool = [card_id for hand in dealt for card_id in hand if card_id not in taken]
+    seen = set(pool) | taken
+    for card_id in extra_ids or []:
+        if card_id not in seen:
+            pool.append(card_id)
+            seen.add(card_id)
+
+    result = []
+    for index, spec in enumerate(specs):
+        if spec:
+            hand = list(spec)
+        else:
+            hand = [card_id for card_id in dealt[index] if card_id not in taken]
+            for card_id in hand:
+                pool.remove(card_id)
+        while len(hand) < HAND_SIZE:
+            if not pool:
+                raise ValueError("可發的卡不夠每人 7 張")
+            hand.append(pool.pop(0))
+        result.append(hand)
+    return result
+
+
 def deal_occupations(player_count: int, source: str = "toy", rng=None) -> list[list[str]]:
     """每人 7 張。toy：循環玩具卡。base：基本盒洗牌、依人數過濾。"""
     if source == "base":

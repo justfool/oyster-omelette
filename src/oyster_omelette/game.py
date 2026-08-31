@@ -5,7 +5,7 @@ from typing import NamedTuple
 
 from oyster_omelette.actions import cannot_use, resolve_space, target_error
 from oyster_omelette.board import ActionSpace, Board, deal_round_cards, two_player_board
-from oyster_omelette.cards import deal_minors, deal_occupations
+from oyster_omelette.cards import deal_minors, deal_occupations, overlay_hands, unused_deal_ids
 from oyster_omelette.farmyard import (
     Farmyard,
     return_people_home,
@@ -97,6 +97,8 @@ class Game:
         solo: bool = False,
         god_mode: bool = False,
         deal: str = "toy",
+        occupations: list[list[str]] | None = None,
+        minors: list[list[str]] | None = None,
     ) -> "Game":
         if player_count < 1:
             raise ValueError("至少要有 1 位玩家")
@@ -138,9 +140,15 @@ class Game:
         )
         job_hands = deal_occupations(player_count, source=deal)
         minor_hands = deal_minors(player_count, source=deal)
-        for player, jobs, minors in zip(players, job_hands, minor_hands, strict=True):
+        if occupations is not None:
+            extra = unused_deal_ids(job_hands, "occupation", player_count, deal)
+            job_hands = overlay_hands(job_hands, occupations, "occupation", extra)
+        if minors is not None:
+            extra = unused_deal_ids(minor_hands, "minor", player_count, deal)
+            minor_hands = overlay_hands(minor_hands, minors, "minor", extra)
+        for player, jobs, minor_hand in zip(players, job_hands, minor_hands, strict=True):
             player.occupations_hand = jobs
-            player.minors_hand = minors
+            player.minors_hand = minor_hand
         game._turn_from = game.start_player_index()
         game.current_player_index = game.whose_turn()
         return game

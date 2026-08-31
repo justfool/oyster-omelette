@@ -336,9 +336,16 @@ class OysterOmeletteApp(App):
         Binding("f9", "toggle_debug", "除錯軌跡", show=False),
     ]
 
-    def __init__(self, theme: Theme | None = None, trace_path: str | None = None) -> None:
+    def __init__(
+        self,
+        theme: Theme | None = None,
+        trace_path: str | None = None,
+        *,
+        occupations: list[list[str]] | None = None,
+        minors: list[list[str]] | None = None,
+    ) -> None:
         super().__init__()
-        self.game = Game.setup(player_count=2, deal="base")
+        self.game = Game.setup(player_count=2, deal="base", occupations=occupations, minors=minors)
         self.look = theme or load_theme()
         self.pending_space: str | None = None
         self.pending_row: int | None = None
@@ -1684,5 +1691,26 @@ def main(argv: list[str] | None = None) -> None:
         metavar="FILE",
         help="把按鍵、動作與提示寫進這個檔案，方便除錯。",
     )
+    parser.add_argument(
+        "--occupations",
+        default=None,
+        metavar="CARDS",
+        help="指定職業手牌。玩家用分號隔開、卡號用逗號，例如 A117;A116,A090。空段表示那位維持洗牌。",
+    )
+    parser.add_argument(
+        "--minors",
+        default=None,
+        metavar="CARDS",
+        help="指定次要手牌，格式同 --occupations。例如 A004,A007;A008。",
+    )
     args = parser.parse_args(argv)
-    OysterOmeletteApp(theme=load_theme(args.theme), trace_path=args.trace).run()
+    from oyster_omelette.cards import parse_hand_spec
+
+    occupations = parse_hand_spec(args.occupations) if args.occupations else None
+    minors = parse_hand_spec(args.minors) if args.minors else None
+    OysterOmeletteApp(
+        theme=load_theme(args.theme),
+        trace_path=args.trace,
+        occupations=occupations,
+        minors=minors,
+    ).run()

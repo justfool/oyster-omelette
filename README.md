@@ -26,6 +26,14 @@ uv run oyster-omelette --theme default
 $env:OYSTER_THEME = "text"
 ```
 
+測某張卡可指定開局手牌（玩家用分號隔開、卡號用逗號；指定的放最前，不足補滿 7 張；沒寫到的玩家維持洗牌）：
+
+```powershell
+uv run oyster-omelette --minors A004,A007
+uv run oyster-omelette --occupations A117 --minors A004
+uv run oyster-omelette --minors A004;A008 --occupations A117;A116
+```
+
 自訂主題可傳一份 JSON（會疊在 `default` 或指定的 `base` 上）：
 
 ```json
