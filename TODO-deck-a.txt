@@ -32,13 +32,13 @@ Artifex 120（120）
     中文：倉房
     費用：—    前提：—    分數：—    難度：3
     卡文：If you have the Well, Joinery, Pottery, and/or Basketmaker's Workshop, you immediately get 1 stone, 1 wood, 1 clay, and/or 1 reed, respectively.
-[ ] A007
+[x] A007
     來源：Artifex    種類：次要    旅行卡：是    人數：—    分類：食物
     英文：Gardener's Knife
     中文：園丁刀
     費用：1 Wood    前提：—    分數：—    難度：2
     卡文：You immediately get 1 food for each grain field you have and 1 grain for each vegetable field you have.
-[ ] A008
+[x] A008
     來源：Artifex    種類：次要    旅行卡：是    人數：—    分類：作物
     英文：Food Basket
     中文：食物籃
@@ -188,7 +188,7 @@ Artifex 120（120）
     中文：切蔬菜器
     費用：1 Wood    前提：—    分數：—    難度：4
     卡文：Each time you upgrade a Fireplace to a Cooking Hearth, you immediately get 2 wood and 1 vegetable (not retroactively).
-[ ] A042
+[x] A042
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：貨物
     英文：Forest Lake Hut
     中文：林湖小屋
@@ -230,7 +230,7 @@ Artifex 120（120）
     中文：巢位
     費用：1 Food    前提：1 Occupation    分數：—    難度：4
     卡文：Each time 1 reed is placed on a non-empty "Reed Bank" accumulation space during the preparation phase, you get 1 food.
-[ ] A051
+[x] A051
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：食物
     英文：Drift-Net Boat
     中文：流網船
@@ -482,7 +482,7 @@ Artifex 120（120）
     中文：林務長
     費用：—    前提：—    分數：—    難度：4
     卡文：Each time you use a wood accumulation space, you also get a "Sow" action for exactly 1 field.
-[ ] A117
+[x] A117
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：建材
     英文：Wood Carrier
     中文：運木人

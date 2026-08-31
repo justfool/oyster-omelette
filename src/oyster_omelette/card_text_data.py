@@ -18,6 +18,14 @@ CARD_TEXT: dict[str, CardText] = {
         zh='你的個人供應區每有2塊磚頭，立即獲得1塊磚頭。在你打出此卡後，將其傳給你左手邊的玩家，加入他的手牌中。',
         en='You immediately get 1 clay for every 2 clay you already have in your supply.',
     ),
+    "A007": CardText(
+        zh='你的每個麥田讓你立即獲得1份食物，你的每個蔬菜田讓你立即獲得1份麥子。在你打出此卡後，將其傳給你左手邊的玩家，加入他的手牌中。',
+        en='You immediately get 1 food for each grain field you have and 1 grain for each vegetable field you have.',
+    ),
+    "A008": CardText(
+        zh='你立即獲得1份麥子和1份蔬菜。在打出此卡後，將其傳給你左手邊的玩家，加入他的手牌中。',
+        en='You immediately get 1 grain and 1 vegetable.',
+    ),
     "A009": CardText(
         zh='你立即獲得1頭牛（此卡效果等於你用1隻羊換取1頭牛）。在你打出此卡後，將其傳給你左手邊的玩家，加入他的手牌中。',
         en='You immediately get 1 cattle. (Effectively, you are exchanging 1 sheep for 1 cattle.)',
@@ -54,6 +62,10 @@ CARD_TEXT: dict[str, CardText] = {
         zh='遊戲結束計分時，若你住在木/磚/石屋，你獲得3/2/0分紅利分數。',
         en='During scoring, if you live in a wooden/clay/stone house by then, you get 3/2/0 bonus points.',
     ),
+    "A042": CardText(
+        zh='你每次使用「釣魚」/「3根木頭」累積行動格時，你獲得1根木頭/1份食物。',
+        en='Each time you use the "Fishing"/"Forest" accumulation space, you also get 1 wood/food.',
+    ),
     "A044": CardText(
         zh='在接下來的3個回合行動格上各放1份食物。你在這些回合開始時，領取該格上的食物。',
         en='Place 1 food on each of the next 3 round spaces. At the start of these rounds, you get the food.',
@@ -61,6 +73,10 @@ CARD_TEXT: dict[str, CardText] = {
     "A050": CardText(
         zh='每當有玩家（包含你）使用「牛市」累積行動格時，你獲得3份食物，每位其他玩家獲得1份食物。',
         en='Each time any player (including you) uses the "Cattle Market" accumulation space, you get 3 food, and each other player gets 1 food.',
+    ),
+    "A051": CardText(
+        zh='你每次使用「釣魚」累積行動格時，你獲得額外2份食物。',
+        en='Each time you use the "Fishing" accumulation space, you get an additional 2 food.',
     ),
     "A053": CardText(
         zh='在每回合的結束階段中，若你在同回合的行動階段獲得至少7份建築資源，你獲得2份食物。',
@@ -157,6 +173,10 @@ CARD_TEXT: dict[str, CardText] = {
     "A116": CardText(
         zh='你每次使用一個木頭累積行動格時，額外獲得1根木頭。',
         en='Each time you use a wood accumulation space, you get 1 additional wood.',
+    ),
+    "A117": CardText(
+        zh='當你打出此卡時，你立即得到與你面前的發展卡相同數量的木頭。',
+        en='When you play this card, you immediately get 1 wood fore each improvement in front of you.',
     ),
     "A119": CardText(
         zh='你每次使用「犁1塊農田」、「拿1份麥子」、「播種和/或烤麵包」或「犁1塊農田和/或播種」行動格，在該次行動結束時，你獲得1根木頭。',

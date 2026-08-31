@@ -70,10 +70,11 @@ def minor(
 
 
 # Card／occupation／minor 先定義完，牌庫才能引用。發牌仍用玩具卡。
+from oyster_omelette.decks.artifex import ARTIFEX_CARDS
 from oyster_omelette.decks.base import BASE_CARDS
 from oyster_omelette.decks.toy import TOY_CARDS
 
-_ALL_CARDS = TOY_CARDS + BASE_CARDS
+_ALL_CARDS = TOY_CARDS + BASE_CARDS + ARTIFEX_CARDS
 CARDS: dict[str, Card] = {card.id: card for card in _ALL_CARDS}
 
 OCCUPATION_IDS: tuple[str, ...] = tuple(card.id for card in TOY_CARDS if card.kind == "occupation")
@@ -145,6 +146,10 @@ def _meets_prereq(player, card: Card, game=None) -> bool:
         return occ >= 1
     if prereq == "2 Occupations":
         return occ >= 2
+    if prereq == "2 Occupations and 2 Improvements":
+        from oyster_omelette.card_effects import improvements_in_front
+
+        return occ >= 2 and improvements_in_front(player) >= 2
     if prereq == "3 Occupations":
         return occ >= 3
     if prereq == "Exactly 2 Occupations":

@@ -61,7 +61,7 @@ Artifex／Bubulcus 等基本盒接上後再做。7～8 等容量／佔格／工�
 ================================================================
 [x] 基本盒 A 48/48          TODO-deck-base.txt（96/96 已全接）  (2026-08-25)
 [x] 基本盒 B 48/48          TODO-deck-base.txt  (2026-08-25)
-[ ] Artifex（Deck A 擴充）0/120   TODO-deck-a.txt
+[~] Artifex（Deck A 擴充）5/120   TODO-deck-a.txt  (2026-08-31)
 [ ] Bubulcus（Deck B 擴充）0/120  TODO-deck-b.txt
 [ ] 5／6 人職業 A／B 0/24   還沒建檔
 [ ] Deck C／D               還沒建檔

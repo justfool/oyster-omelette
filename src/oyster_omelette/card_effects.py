@@ -1,4 +1,4 @@
-"""基本盒卡具名效果函式。對照表在 effects.py。"""
+"""已登錄卡的具名效果函式。對照表在 effects.py。"""
 
 from oyster_omelette.farmyard import (
     CellKind,
@@ -117,6 +117,16 @@ def A005_after_play(_game, player) -> None:
     grant(player, "clay", player.clay // 2)
 
 
+def A007_after_play(_game, player) -> None:
+    grant(player, "food", grain_fields(player))
+    grant(player, "grain", veg_fields(player))
+
+
+def A008_after_play(_game, player) -> None:
+    grant(player, "grain", 1)
+    grant(player, "vegetable", 1)
+
+
 def A009_after_play(_game, player) -> None:
     grant(player, "cattle", 1)
 
@@ -171,6 +181,10 @@ def A055_after_improvement(_game, player) -> None:
 
 def A112_after_play(_game, player) -> None:
     grant(player, "grain", 1)
+
+
+def A117_after_play(_game, player) -> None:
+    grant(player, "wood", improvements_in_front(player))
 
 
 def B002_after_play(_game, player) -> None:
@@ -228,6 +242,18 @@ def B123_after_play(_game, player) -> None:
 def A067_after_space(_game, player, space_id: str) -> None:
     if space_id == "grain_seeds":
         grant(player, "grain", 1)
+
+
+def A042_after_space(_game, player, space_id: str) -> None:
+    if space_id == "fishing":
+        grant(player, "wood", 1)
+    elif space_id == "forest":
+        grant(player, "food", 1)
+
+
+def A051_after_space(_game, player, space_id: str) -> None:
+    if space_id == "fishing":
+        grant(player, "food", 2)
 
 
 def A078_after_space(_game, player, space_id: str) -> None:

@@ -419,6 +419,8 @@ BONUS_ON_TAKE = {
     "A080": fx.A080_on_take,
 }
 AFTER_SPACE = {
+    "A042": fx.A042_after_space,
+    "A051": fx.A051_after_space,
     "A067": fx.A067_after_space,
     "A078": fx.A078_after_space,
     "A114": fx.A114_after_space,
@@ -458,11 +460,14 @@ AFTER_PLAY = {
     "B164": fx.B164_after_play,
     "A002": fx.A002_after_play,
     "A005": fx.A005_after_play,
+    "A007": fx.A007_after_play,
+    "A008": fx.A008_after_play,
     "A009": fx.A009_after_play,
     "A033": fx.A033_after_play,
     "A044": fx.A044_after_play,
     "A069": fx.A069_after_play,
     "A112": fx.A112_after_play,
+    "A117": fx.A117_after_play,
     "A125": fx.A125_after_play,
     "B002": fx.B002_after_play,
     "B008": fx.B008_after_play,
