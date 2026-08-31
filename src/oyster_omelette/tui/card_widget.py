@@ -41,6 +41,14 @@ PREREQ_ZH: dict[str, str] = {
     "At Least 4 Unused Farmyard Spaces": "至少 4 格空地",
     "3 Fields": "3 塊田",
     "2 Occupations and 2 Improvements": "2 張職業與 2 張發展",
+    "No Grain Field": "沒有小麥田",
+    "1 Animal": "1 隻動物",
+    "Still in Wooden House": "仍住木屋",
+    "Exactly 1 Pasture": "剛好 1 塊牧場",
+    "Play in Round 7 or Later": "第 7 回合起",
+    "Play in Round 5 or Before": "第 5 回合前（含）",
+    "1 Unplanted Field": "1 塊空田",
+    "Fireplace or Cooking Hearth": "火爐或灶",
 }
 
 

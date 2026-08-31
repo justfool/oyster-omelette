@@ -69,10 +69,25 @@ def owns(player, prefix: str) -> bool:
 
 
 def can_cook(player) -> bool:
-    return owns(player, "fireplace") or owns(player, "hearth") or player.has_fireplace
+    return (
+        owns(player, "fireplace")
+        or owns(player, "hearth")
+        or player.has_fireplace
+        or "A060" in player.minors_played
+    )
+
+
+ORIENTAL_COOK = {
+    "sheep": 3,
+    "wild_boar": 3,
+    "cattle": 5,
+    "vegetable": 4,
+}
 
 
 def cook_table(player) -> dict[str, int]:
+    if "A060" in player.minors_played:
+        return ORIENTAL_COOK
     if owns(player, "hearth"):
         return HEARTH_COOK
     return COOK_FOOD
@@ -136,6 +151,7 @@ def _return_fireplace(player, supply: list[str]) -> None:
 def take_major(player, supply: list[str], major_id: str, game=None) -> None:
     supply.remove(major_id)
     if major_id.startswith("hearth") and owns(player, "fireplace"):
+        player.flags.add("upgraded_hearth")
         _return_fireplace(player, supply)
     else:
         _pay(player, major_id)
@@ -147,7 +163,9 @@ def take_major(player, supply: list[str], major_id: str, game=None) -> None:
         from oyster_omelette.theme import MAJOR_NAMES
 
         record_log(
-            game, player_index_of(game, player), f"蓋了主要發展：{MAJOR_NAMES.get(major_id, major_id)}"
+            game,
+            player_index_of(game, player),
+            f"蓋了主要發展：{MAJOR_NAMES.get(major_id, major_id)}",
         )
     from oyster_omelette.effects import after_improvement
 
@@ -158,6 +176,9 @@ def bake_best(player, grain: int | None = None) -> int:
     """選一種烤法，回傳得到的食物。grain 為 None 時把能烤的小麥烤光。"""
     available = player.grain if grain is None else min(max(0, grain), player.grain)
     if available <= 0:
+        from oyster_omelette.effects import after_bake
+
+        after_bake(getattr(player, "_game", None), player)
         return 0
     options: list[tuple[int, int]] = []
     if "clay_oven" in player.majors:
@@ -168,20 +189,26 @@ def bake_best(player, grain: int | None = None) -> int:
         options.append((used * 4, used))
     if owns(player, "hearth"):
         options.append((available * 3, available))
-    if owns(player, "fireplace") or player.has_fireplace:
+    if owns(player, "fireplace") or player.has_fireplace or "A060" in player.minors_played:
         options.append((available * 2, available))
     if not options:
+        from oyster_omelette.effects import after_bake
+
+        after_bake(getattr(player, "_game", None), player)
         return 0
     food, used = max(options, key=lambda item: item[0])
-    from oyster_omelette.effects import bonus_on_bake
+    from oyster_omelette.effects import after_bake, bonus_on_bake
     from oyster_omelette.game_log import RESOURCE_NAMES, player_index_of, record_log
 
     food += bonus_on_bake(player, used)
     player.grain -= used
     player.food += food
+    after_bake(getattr(player, "_game", None), player)
     if player._game is not None:
         record_log(
-            player._game, player_index_of(player._game, player), f"烤麵包：{RESOURCE_NAMES['grain']}×{used}"
+            player._game,
+            player_index_of(player._game, player),
+            f"烤麵包：{RESOURCE_NAMES['grain']}×{used}",
         )
     return food
 

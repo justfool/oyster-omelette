@@ -14,6 +14,7 @@ from oyster_omelette.effects import (
     after_rooms_built,
     after_sow,
     after_space,
+    after_stables,
     before_sow,
     before_space,
     bonus_on_take,
@@ -189,12 +190,15 @@ def _do_fence(
 ) -> None:
     free = fence_discount(player)
     fenced = 0
+    player.last_fence_cost = 0
+    player.a068_done = False
     if cells:
         cost = shape_cost(player.farm, cells)
         if cost is None:
             return
         pay = max(0, cost - free)
         pay_fence_cost(player, pay)
+        player.last_fence_cost += cost or 0
         enclose_shape(player.farm, cells)
         after_fence(game, player, cells)
         fenced = len(cells)
@@ -204,6 +208,7 @@ def _do_fence(
             cost = enclose_pasture_at(player.farm, target[0], target[1])
             pay = max(0, cost - free)
             pay_fence_cost(player, pay)
+            player.last_fence_cost += cost or 0
             free = max(0, free - cost)
             after_fence(game, player, {target})
             fenced += 1
@@ -217,6 +222,7 @@ def _do_fence(
             if fence_currency(player) < pay:
                 break
             pay_fence_cost(player, pay)
+            player.last_fence_cost += cost or 0
             free = max(0, free - cost)
             enclose_one_pasture(player.farm)
             fenced += 1
@@ -479,6 +485,7 @@ def _apply_space(
         index = player_index_of(game, player)
         rooms = player.farm.room_count() - rooms_before
         stables = _stable_count(player.farm) - stables_before
+        after_stables(game, player, stables)
         if rooms:
             record_log(game, index, f"蓋了 {rooms} 間房")
         if stables:

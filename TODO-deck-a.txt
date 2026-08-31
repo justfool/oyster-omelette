@@ -8,7 +8,7 @@
 Artifex 120（120）
 ================================================================
 
-[ ] A001
+[x] A001
     來源：Artifex    種類：次要    旅行卡：是    人數：—    分類：農場規劃
     英文：Shelter
     中文：棚
@@ -86,7 +86,7 @@ Artifex 120（120）
     中文：輪犁
     費用：2 Wood    前提：2 Occupations    分數：—    難度：6
     卡文：Once this game, when you use the "Farmland" or Cultivation" action space with the first person you place in a round, you can plow 2 additional fields.
-[ ] A020
+[x] A020
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：農場規劃
     英文：Double-Turn Plow
     中文：雙迴犁
@@ -134,7 +134,7 @@ Artifex 120（120）
     中文：酒凳
     費用：1 Wood    前提：2 Occupations    分數：—    難度：6
     卡文：In the returning home phase of each round, you can pay exactly 1 grain from your supply to get 1 bonus point. If you do, each other player gets 1 food.
-[ ] A030
+[x] A030
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：分數
     英文：Baking Sheet
     中文：烤盤
@@ -164,7 +164,7 @@ Artifex 120（120）
     中文：立面雕刻
     費用：2 Clay,1 Reed    前提：Wood in Your Supply >= Current Round    分數：—    難度：5
     卡文：When you play this card, you can exchange any number of food for 1 bonus point each, up to the number of completed harvests.
-[ ] A037
+[x] A037
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：分數
     英文：Bucksaw
     中文：框鋸
@@ -182,7 +182,7 @@ Artifex 120（120）
     中文：陶場
     費用：1 Wood,1 Reed    前提：At Most 7 Unused Farmyard Spaces    分數：—    難度：6
     卡文：Immediately place 1 clay on each unused space in your farmyard. Each time you turn a space into a used space, you get the clay and you can immediately exchange it for 2 food.
-[ ] A041
+[x] A041
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：貨物
     英文：Vegetable Slicer
     中文：切蔬菜器
@@ -194,25 +194,25 @@ Artifex 120（120）
     中文：林湖小屋
     費用：2 Clay    前提：—    分數：1    難度：2
     卡文：Each time you use the "Fishing"/"Forest" accumulation space, you also get 1 wood/food.
-[ ] A043
+[x] A043
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：食物
     英文：Farmyard Manure
     中文：農場肥
     費用：—    前提：1 Animal    分數：—    難度：4
     卡文：Each time you build 1 or more stables in one turn, you place 1 food on each of the next 3 round spaces. At the start of these rounds, you get the food.
-[ ] A045
+[x] A045
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：食物
     英文：Fire Protection Pond
     中文：防火池
     費用：1 Food    前提：Still in Wooden House    分數：—    難度：4
     卡文：Once you no longer live in a wooden house, place 1 food on each of the next 6 round spaces. At the start of these rounds, you get the food.
-[ ] A046
+[x] A046
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：食物
     英文：Claw Knife
     中文：爪刀
     費用：1 Wood    前提：Exactly 1 Pasture    分數：—    難度：4
     卡文：Each time you use the "Sheep Market" accumulation space, place 1 food on each of the next 2 round spaces. At the start of these rounds, you get the food.
-[ ] A047
+[x] A047
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：食物
     英文：Trellises
     中文：棚架
@@ -224,7 +224,7 @@ Artifex 120（120）
     中文：刨木凳
     費用：1 Wood    前提：—    分數：—    難度：5
     卡文：Each time after you obtain at least 1 wood, if you then have 5 or more wood in your supply, you can exchange 1 wood for 3 food. With 7 or more wood, you must do so.
-[ ] A049
+[x] A049
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：食物
     英文：Nest Site
     中文：巢位
@@ -236,7 +236,7 @@ Artifex 120（120）
     中文：流網船
     費用：1 Wood,1 Reed    前提：—    分數：1    難度：2
     卡文：Each time you use the "Fishing" accumulation space, you get an additional 2 food.
-[ ] A052
+[x] A052
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：食物
     英文：Throwing Axe
     中文：飛斧
@@ -266,7 +266,7 @@ Artifex 120（120）
     中文：培土器
     費用：1 Wood    前提：—    分數：—    難度：5
     卡文：Each time after you harvest 1+ vegetables, if you then have 3+ vegetables in your supply, you can turn exactly 1 vegetable into 6 food. With 4+ vegetables, you must do so.
-[ ] A060
+[x] A060
     來源：Artifex    種類：次要／主要    旅行卡：否    人數：—    分類：食物
     英文：Oriental Fireplace
     中文：東方壁爐
@@ -302,7 +302,7 @@ Artifex 120（120）
     中文：飼盤
     費用：1 Wood    前提：—    分數：—    難度：3
     卡文：Each time you use an animal accumulation space while already having an animal of that type, you get 1 grain.
-[ ] A068
+[x] A068
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：作物
     英文：Asparagus Gift
     中文：蘆筍禮
@@ -326,13 +326,13 @@ Artifex 120（120）
     中文：農肥
     費用：—    前提：1 Pasture    分數：—    難度：5
     卡文：Each time after you turn at least 2 unused spaces into used spaces in one action, you get an additional "Sow" action.
-[ ] A074
+[x] A074
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：建材
     英文：Stable Tree
     中文：畜舍樹
     費用：1 Wood    前提：—    分數：—    難度：4
     卡文：Each time you build 1 or more stables on your turn, place 1 wood on each of the next 3 round spaces. At the start of these rounds, you get the wood.
-[ ] A076
+[x] A076
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：建材
     英文：Cob
     中文：黏土磚
@@ -374,13 +374,13 @@ Artifex 120（120）
     中文：守家人
     費用：—    前提：—    分數：—    難度：7
     卡文：Exactly one clay or stone room in your house can hold an additional person if the room is adjacent to both a field and a pasture.
-[ ] A089
+[x] A089
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：農場規劃
     英文：Stable Planner
     中文：畜舍規劃
     費用：—    前提：—    分數：—    難度：4
     卡文：Add 3, 6, and 9 to the current round. You can place 1 stable on each corresponding round space. A the start of these rounds (not earlier), you can build the stable at no cost.
-[ ] A091
+[x] A091
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：農場規劃
     英文：Shifting Cultivator
     中文：游耕人
@@ -440,7 +440,7 @@ Artifex 120（120）
     中文：港貨商
     費用：—    前提：—    分數：—    難度：3
     卡文：Each time you take 1/2/3+ food from a food accumulation space, you also get 1 vegetable/grain/reed.
-[ ] A104
+[x] A104
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：貨物
     英文：Wood Harvester
     中文：收木人
@@ -458,7 +458,7 @@ Artifex 120（120）
     中文：漿肥人
     費用：—    前提：—    分數：—    難度：3
     卡文：In the field phase of each harvest, each time you take the last grain/vegetable from a field, you also get 2 food/1 food.
-[ ] A107
+[x] A107
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：食物
     英文：Catcher
     中文：捕捉人
@@ -476,7 +476,7 @@ Artifex 120（120）
     中文：異端教師
     費用：—    前提：—    分數：—    難度：6
     卡文：Each time you use a "Lessons" action space, you get 1 vegetable in each of your fields with at least 3 grain and no vegetable. Place the vegetable below the grain.
-[ ] A115
+[x] A115
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：作物
     英文：Chief Forester
     中文：林務長
@@ -488,7 +488,7 @@ Artifex 120（120）
     中文：運木人
     費用：—    前提：—    分數：—    難度：2
     卡文：When you play this card, you immediately get 1 wood fore each improvement in front of you.
-[ ] A118
+[x] A118
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：建材
     英文：Treegardener
     中文：樹園丁
@@ -512,7 +512,7 @@ Artifex 120（120）
     中文：打石人
     費用：—    前提：—    分數：—    難度：3
     卡文：Each time before you use an action space card on round spaces 5 to 7, you get 1 stone.
-[ ] A126
+[x] A126
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：建材
     英文：Master Workman
     中文：匠頭
@@ -578,7 +578,7 @@ Artifex 120（120）
     中文：河岸牧人
     費用：—    前提：—    分數：—    難度：5
     卡文：Each time you use the "Sheep Market" or "Reed Bank" accumulation space, you can also take 1 good from the respective other accumulation space, if possible.
-[ ] A139
+[x] A139
     來源：Artifex    種類：職業    旅行卡：否    人數：3+    分類：食物
     英文：Hollow Warden
     中文：凹地看守
@@ -590,7 +590,7 @@ Artifex 120（120）
     中文：持鏟人
     費用：—    前提：—    分數：—    難度：5
     卡文：Each time you use the "Clay Pit" or "Hollow" accumulation space, you also get a number of food equal to the amount of clay on the respective other accumulation space.
-[ ] A141
+[x] A141
     來源：Artifex    種類：職業    旅行卡：否    人數：3+    分類：作物
     英文：Turnip Farmer
     中文：蕪菁農
@@ -614,7 +614,7 @@ Artifex 120（120）
     中文：繩匠
     費用：—    前提：—    分數：—    難度：3
     卡文：At the end of each harvest, you get 1 reed from the general supply.
-[ ] A146
+[x] A146
     來源：Artifex    種類：職業    旅行卡：否    人數：3+    分類：建材
     英文：Storehouse Steward
     中文：倉房管家
@@ -698,7 +698,7 @@ Artifex 120（120）
     中文：林計人
     費用：—    前提：—    分數：—    難度：7
     卡文：Each time both the "Forest" and "Clay Pit" accumulation spaces are occupied, you can use the gap between them as an action space to get 2 clay and 3 wood.
-[ ] A163
+[x] A163
     來源：Artifex    種類：職業    旅行卡：否    人數：4+    分類：建材
     英文：Building Expert
     中文：建築專家
@@ -722,7 +722,7 @@ Artifex 120（120）
     中文：繁殖買手
     費用：—    前提：—    分數：—    難度：5
     卡文：Each time you build at least 1 wood/clay/stone room and at least 1 stable on the same turn, you also get 1 sheep/wild boar/cattle.
-[ ] A168
+[x] A168
     來源：Artifex    種類：職業    旅行卡：否    人數：4+    分類：動物
     英文：Animal Teacher
     中文：馴獸教師

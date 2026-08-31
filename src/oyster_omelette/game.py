@@ -57,6 +57,7 @@ class Player:
     goods_piles: dict = field(default_factory=dict)
     card_fields: list = field(default_factory=list)
     tokens: dict = field(default_factory=dict)
+    placed_this_round: int = 0
     _game: object | None = None
 
     def family_size(self) -> int:
@@ -185,12 +186,15 @@ class Game:
     def prepare_round(self) -> None:
         for player in self.players:
             player.newborns_this_round = 0
+            player.placed_this_round = 0
             if player.well_food_left > 0:
                 player.food += 1
                 player.well_food_left -= 1
         self.round += 1
         record_log(self, -1, f"—— 第 {self.round} 回合 ——")
         self._flip_next_round_card()
+        reed = self.space("reed_bank")
+        self.reed_was_stocked = bool(reed is not None and reed.accumulated > 0)
         self.board.replenish()
         self._reset_workers()
         self.work_phase = True
@@ -318,6 +322,7 @@ class Game:
         if player.unplaced_workers > 0:
             take_one_person(player.farm)
             player.unplaced_workers -= 1
+            player.placed_this_round += 1
         if sharing:
             space.shared_occupant = player_index
         else:

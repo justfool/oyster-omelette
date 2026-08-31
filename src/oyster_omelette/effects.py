@@ -170,6 +170,20 @@ def after_plow(game, player) -> None:
             AFTER_PLOW[card_id](game, player)
 
 
+def after_bake(game, player) -> None:
+    for card_id in played_card_ids(player):
+        if card_id in AFTER_BAKE:
+            AFTER_BAKE[card_id](game, player)
+
+
+def after_stables(game, player, count: int) -> None:
+    if count <= 0:
+        return
+    for card_id in played_card_ids(player):
+        if card_id in AFTER_STABLES:
+            AFTER_STABLES[card_id](game, player, count)
+
+
 def after_animals(player) -> None:
     for card_id in played_card_ids(player):
         if card_id in AFTER_ANIMALS:
@@ -471,11 +485,21 @@ BONUS_ON_TAKE = {
 }
 BEFORE_SPACE = {
     "A124": fx.A124_before_space,
+    "A126": fx.A126_before_space,
 }
 AFTER_SPACE = {
     "A042": fx.A042_after_space,
+    "A046": fx.A046_after_space,
     "A051": fx.A051_after_space,
+    "A052": fx.A052_after_space,
     "A066": fx.A066_after_space,
+    "A091": fx.A091_after_space,
+    "A107": fx.A107_after_space,
+    "A115": fx.A115_after_space,
+    "A139": fx.A139_after_space,
+    "A146": fx.A146_after_space,
+    "A163": fx.A163_after_space,
+    "A168": fx.A168_after_space,
     "A103": fx.A103_after_space,
     "A109": fx.A109_after_space,
     "A121": fx.A121_after_space,
@@ -517,8 +541,14 @@ AFTER_PLAY = {
     "B136": fx.B136_after_play,
     "B163": fx.B163_after_play,
     "B164": fx.B164_after_play,
+    "A001": fx.A001_after_play,
     "A002": fx.A002_after_play,
     "A004": fx.A004_after_play,
+    "A020": fx.A020_after_play,
+    "A047": fx.A047_after_play,
+    "A060": fx.A060_after_play,
+    "A089": fx.A089_after_play,
+    "A139": fx.A139_after_play,
     "A005": fx.A005_after_play,
     "A006": fx.A006_after_play,
     "A007": fx.A007_after_play,
@@ -555,9 +585,12 @@ BEFORE_OCCUPATION = {
     "B109": fx.B109_before_occupation,
 }
 AFTER_IMPROVEMENT = {
+    "A041": fx.A041_after_improvement,
     "A055": fx.A055_after_improvement,
 }
 AFTER_ROUND_START = {
+    "A049": fx.A049_after_round_start,
+    "A076": fx.A076_after_round_start,
     "B057": fx.B057_after_round_start,
     "B114": fx.B114_after_round_start,
     "B118": fx.B118_after_round_start,
@@ -568,7 +601,9 @@ AFTER_ROUND_START = {
 }
 AFTER_HARVEST = {
     "A064": fx.A064_after_harvest,
+    "A104": fx.A104_after_harvest,
     "A106": fx.A106_after_harvest,
+    "A118": fx.A118_after_harvest,
     "A112": fx.A112_after_harvest,
     "B039": fx.B039_after_harvest,
     "B050": fx.B050_after_harvest,
@@ -590,13 +625,23 @@ AFTER_ANIMALS = {
     "A153": fx.A153_after_animals,
 }
 BEFORE_RETURN_HOME = {
+    "A141": fx.A141_before_return_home,
     "A157": fx.A157_before_return_home,
+}
+AFTER_BAKE = {
+    "A030": fx.A030_after_bake,
+}
+AFTER_STABLES = {
+    "A043": fx.A043_after_stables,
+    "A074": fx.A074_after_stables,
 }
 AFTER_ROOMS = {
     "A110": fx.A110_after_rooms,
     "A111": fx.A111_after_rooms,
 }
 AFTER_RENOVATE = {
+    "A037": fx.A037_after_renovate,
+    "A045": fx.A045_after_renovate,
     "A110": fx.A110_after_renovate,
     "A120": fx.A120_after_renovate,
     "B016": fx.B016_after_renovate,
@@ -633,6 +678,7 @@ PAY_FENCE = {
     "A016": fx.A016_pay_fence,
 }
 MINOR_COST = {
+    "A020": fx.A020_cost,
     "B036": fx.B036_cost,
 }
 AFTER_RETURN_HOME = {
@@ -640,6 +686,7 @@ AFTER_RETURN_HOME = {
     "A053": fx.A053_after_return_home,
 }
 AFTER_FENCE = {
+    "A068": fx.A068_after_fence,
     "A083": fx.A083_after_fence,
 }
 SHARE_SPACE = {

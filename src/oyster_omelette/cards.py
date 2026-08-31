@@ -183,6 +183,32 @@ def _meets_prereq(player, card: Card, game=None) -> bool:
         return unused_spaces(player) >= 4
     if prereq == "3 Fields":
         return player.farm.field_count() >= 3
+    if prereq == "No Grain Field":
+        from oyster_omelette.card_effects import grain_fields
+
+        return grain_fields(player) == 0
+    if prereq == "1 Animal":
+        from oyster_omelette.animals import animal_total
+
+        return animal_total(player) >= 1
+    if prereq == "Still in Wooden House":
+        return player.farm.house_material() == CellKind.WOOD_ROOM
+    if prereq == "Exactly 1 Pasture":
+        from oyster_omelette.pastures import pasture_count
+
+        return pasture_count(player.farm) == 1
+    if prereq == "Play in Round 7 or Later":
+        return game is not None and game.round >= 7
+    if prereq == "Play in Round 5 or Before":
+        return game is not None and game.round <= 5
+    if prereq == "1 Unplanted Field":
+        from oyster_omelette.farmyard import empty_fields
+
+        return bool(empty_fields(player.farm))
+    if prereq == "Fireplace or Cooking Hearth":
+        from oyster_omelette.majors import owns
+
+        return owns(player, "fireplace") or owns(player, "hearth") or player.has_fireplace
     if prereq == "Person on Fishing":
         if game is None:
             return False

@@ -10,6 +10,24 @@ from oyster_omelette.majors import bake_best
 from oyster_omelette.pastures import enclose_one_pasture, pasture_cells
 
 BUILDING_RESOURCES = frozenset({"wood", "clay", "reed", "stone"})
+BUILDING_ACCUM = frozenset(
+    {
+        "forest",
+        "clay_pit",
+        "reed_bank",
+        "western_quarry",
+        "eastern_quarry",
+        "grove_3p",
+        "grove_4p",
+        "copse_4p",
+        "hollow_3p",
+        "hollow_4p",
+    }
+)
+
+
+def _skipped(game, card_id: str) -> bool:
+    return game is not None and card_id in getattr(game, "skip_cards", set())
 
 
 def note_gained_building(player, resource: str, amount: int) -> None:
@@ -62,6 +80,11 @@ def schedule_next(game, player, count: int, resource: str, amount: int) -> None:
 def collect_round_goods(player, round_no: int) -> None:
     for resource, amount in player.round_goods.pop(round_no, {}).items():
         if resource == "stable":
+            for _ in range(amount):
+                spot = first_legal_stable(player.farm)
+                if spot is None:
+                    break
+                player.farm.cell(spot[0], spot[1]).stable = True
             continue
         if resource == "field":
             for _ in range(amount):
@@ -121,7 +144,142 @@ def _has(player, card_id: str) -> bool:
 # --- after_play ---
 
 
+def A001_after_play(_game, player) -> None:
+    from oyster_omelette.pastures import find_pastures
+
+    count = sum(1 for row in player.farm.cells for cell in row if cell.stable)
+    if count >= 4:
+        return
+    for group in find_pastures(player.farm):
+        if len(group) != 1:
+            continue
+        row, col = next(iter(group))
+        cell = player.farm.cell(row, col)
+        if not cell.stable:
+            cell.stable = True
+            return
+
+
 def A002_after_play(_game, player) -> None:
+    _note_plow(player, plow_first_legal(player.farm))
+
+
+def A020_after_play(_game, player) -> None:
+    _note_plow(player, plow_first_legal(player.farm))
+    _note_plow(player, plow_first_legal(player.farm))
+
+
+def A020_cost(player, _card) -> dict[str, int]:
+    game = getattr(player, "_game", None)
+    if game is not None and game.round >= 4:
+        return {"grain": 1, "food": 1}
+    return {"grain": 1}
+
+
+def A030_after_bake(game, player) -> None:
+    if _skipped(game, "A030") or player.grain < 1:
+        return
+    player.grain -= 1
+    grant(player, "food", 2)
+    player.bonus_points += 1
+
+
+def A037_after_renovate(game, player, _before) -> None:
+    if _skipped(game, "A037") or player.wood < 1:
+        return
+    player.wood -= 1
+    player.bonus_points += 1
+    grant(player, "grain", 1)
+
+
+def A041_after_improvement(_game, player) -> None:
+    if "upgraded_hearth" not in player.flags:
+        return
+    player.flags.discard("upgraded_hearth")
+    grant(player, "wood", 2)
+    grant(player, "vegetable", 1)
+
+
+def A043_after_stables(game, player, count: int) -> None:
+    if count >= 1:
+        schedule_next(game, player, 3, "food", 1)
+
+
+def A045_after_renovate(game, player, before) -> None:
+    if before == CellKind.WOOD_ROOM and "A045_fired" not in player.flags:
+        player.flags.add("A045_fired")
+        schedule_next(game, player, 6, "food", 1)
+
+
+def A046_after_space(game, player, space_id: str) -> None:
+    if space_id == "sheep":
+        schedule_next(game, player, 2, "food", 1)
+
+
+def A047_after_play(game, player) -> None:
+    n = player.farm.fences.used()
+    schedule_next(game, player, n, "food", 1)
+
+
+def A049_after_round_start(game, player) -> None:
+    if game is not None and getattr(game, "reed_was_stocked", False):
+        grant(player, "food", 1)
+
+
+def A052_after_space(game, player, space_id: str) -> None:
+    if space_id not in WOOD_SPACES or game is None:
+        return
+    pigs = game.space("wild_boar")
+    if pigs is not None and pigs.accumulated >= 1:
+        grant(player, "food", 2)
+
+
+def A060_after_play(game, player) -> None:
+    supply = game.major_supply if game is not None else []
+    from oyster_omelette.majors import _return_fireplace, owns
+
+    if owns(player, "fireplace"):
+        _return_fireplace(player, supply)
+        return
+    for card in list(player.majors):
+        if card.startswith("hearth"):
+            player.majors.remove(card)
+            supply.append(card)
+            return
+
+
+def A068_after_fence(game, player, _cells) -> None:
+    if game is None or getattr(player, "a068_done", False):
+        return
+    if getattr(player, "last_fence_cost", 0) >= game.round:
+        grant(player, "vegetable", 1)
+        player.a068_done = True
+
+
+def A074_after_stables(game, player, count: int) -> None:
+    if count >= 1:
+        schedule_next(game, player, 3, "wood", 1)
+
+
+def A076_after_round_start(game, player) -> None:
+    if _skipped(game, "A076") or player.clay < 1 or player.grain < 1:
+        return
+    player.grain -= 1
+    grant(player, "clay", 2)
+    grant(player, "food", 1)
+
+
+def A089_after_play(game, player) -> None:
+    if game is None:
+        return
+    for offset in (3, 6, 9):
+        schedule(player, game.round + offset, "stable", 1)
+
+
+def A091_after_space(game, player, space_id: str) -> None:
+    if space_id not in WOOD_SPACES or _skipped(game, "A091") or player.food < 3:
+        return
+    player.food -= 3
     _note_plow(player, plow_first_legal(player.farm))
 
 
@@ -380,6 +538,116 @@ def A064_after_harvest(_game, player) -> None:
             if cell.kind == CellKind.FIELD and cell.crop == "grain" and cell.crop_count > 0:
                 n += 1
     grant(player, "food", n)
+
+
+def A104_after_harvest(game, player) -> None:
+    if game is None:
+        return
+    for space_id in WOOD_SPACES:
+        space = game.space(space_id)
+        if space is None:
+            continue
+        if space.accumulated == 2:
+            grant(player, "wood", 1)
+        elif space.accumulated >= 3:
+            grant(player, "food", 1)
+
+
+def A107_after_space(_game, player, space_id: str) -> None:
+    if space_id not in BUILDING_ACCUM:
+        return
+    n = getattr(player, "placed_this_round", 0)
+    amount = getattr(player, "take_amount", 0)
+    if (n, amount) in {(1, 5), (2, 4), (3, 3)}:
+        grant(player, "food", 1)
+
+
+def A115_after_space(game, player, space_id: str) -> None:
+    if space_id not in WOOD_SPACES:
+        return
+    from oyster_omelette.farmyard import apply_sow, default_sow_plan
+
+    plants = default_sow_plan(player)[:1]
+    if plants:
+        apply_sow(player, plants)
+
+
+def A118_after_harvest(game, player) -> None:
+    grant(player, "wood", 1)
+    if _skipped(game, "A118"):
+        return
+    bought = 0
+    while bought < 2 and player.food >= 1:
+        player.food -= 1
+        grant(player, "wood", 1)
+        bought += 1
+
+
+def A126_before_space(game, player, space_id: str) -> None:
+    if game is None:
+        return
+    goods = ("wood", "clay", "reed", "stone")
+    revealed = game.board.revealed_round_cards[:4]
+    if space_id in revealed:
+        grant(player, goods[revealed.index(space_id)], 1)
+
+
+def A139_after_play(game, player) -> None:
+    if game is None:
+        return
+    from oyster_omelette.majors import can_take_major, take_major
+
+    for major_id in ("fireplace_2", "fireplace_3"):
+        if can_take_major(player, game.major_supply, major_id):
+            take_major(player, game.major_supply, major_id, game)
+            return
+
+
+def A139_after_space(_game, player, space_id: str) -> None:
+    if space_id in {"hollow_3p", "hollow_4p"}:
+        grant(player, "food", 1)
+
+
+def A141_before_return_home(game, player) -> None:
+    if game is None:
+        return
+    labor = game.space("day_laborer")
+    grain = game.space("grain_seeds")
+    if (
+        labor is not None
+        and grain is not None
+        and labor.occupant is not None
+        and grain.occupant is not None
+    ):
+        grant(player, "vegetable", 1)
+
+
+def A146_after_space(_game, player, space_id: str) -> None:
+    if space_id not in {"fishing", "traveling_players"}:
+        return
+    amount = getattr(player, "take_amount", 0)
+    extra = {2: "stone", 3: "reed", 4: "clay", 5: "wood"}.get(amount)
+    if extra:
+        grant(player, extra, 1)
+
+
+def A163_after_space(_game, player, space_id: str) -> None:
+    if space_id not in {"resource_market_3p", "resource_market_4p"}:
+        return
+    n = getattr(player, "placed_this_round", 0)
+    extra = {1: "wood", 2: "clay", 3: "reed", 4: "stone", 5: "stone"}.get(n)
+    if extra:
+        grant(player, extra, 1)
+
+
+def A168_after_space(game, player, space_id: str) -> None:
+    if space_id not in {"lessons", "lessons_3p", "lessons_4p"}:
+        return
+    if _skipped(game, "A168"):
+        return
+    from oyster_omelette.animals import house_animals
+
+    house_animals(player, "sheep", 1)
 
 
 def A106_after_harvest(_game, player) -> None:
