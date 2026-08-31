@@ -22,6 +22,10 @@ CARD_TEXT: dict[str, CardText] = {
         zh='你的個人供應區每有2塊磚頭，立即獲得1塊磚頭。在你打出此卡後，將其傳給你左手邊的玩家，加入他的手牌中。',
         en='You immediately get 1 clay for every 2 clay you already have in your supply.',
     ),
+    "A006": CardText(
+        zh='若你有井/木工坊/陶藝工坊/蘆葦工坊，你立即獲得1顆石頭/1根木頭/1塊磚頭/1綑蘆葦。在你打出此卡後，將其傳給你左手邊的玩家，加入他的手牌中。',
+        en="If you have the Well, Joinery, Pottery, and/or Basketmaker's Workshop, you immediately get 1 stone, 1 wood, 1 clay, and/or 1 reed, respectively.",
+    ),
     "A007": CardText(
         zh='你的每個麥田讓你立即獲得1份食物，你的每個蔬菜田讓你立即獲得1份麥子。在你打出此卡後，將其傳給你左手邊的玩家，加入他的手牌中。',
         en='You immediately get 1 food for each grain field you have and 1 grain for each vegetable field you have.',
@@ -53,6 +57,10 @@ CARD_TEXT: dict[str, CardText] = {
     "A026": CardText(
         zh='你可使用任何一個「增加家庭成員」行動格，即使該行動格上已有其他玩家的家庭成員。',
         en='You can use any "Wish for Children" action space even if it is occupied by one other player\'s person.',
+    ),
+    "A031": CardText(
+        zh='遊戲結束計分時，你每有1張主要發展卡獲得1分，你得分上限為你的農莊中的空地數量。',
+        en='During scoring, you get 1 bonus point for each major improvement you have, up to the number of your unused farmyard spaces.',
     ),
     "A032": CardText(
         zh='遊戲結束計分時，若你的圈地至少包含6/7/8/10個區域，你獲得1/2/3/4分紅利分數。',
@@ -94,9 +102,25 @@ CARD_TEXT: dict[str, CardText] = {
         zh='你每次使用木頭累積行動格後，可立即用2根木頭換取3份食物，將這2根木頭放在該累積行動格上。',
         en='Immediately after each time you use a wood accumulation space, you can exchange 2 wood for 3 food. If you do, place those 2 wood on the accumulation space.',
     ),
+    "A057": CardText(
+        zh='當你打出此卡，若你有至少1/3/4隻羊，你立即得到2/3/4份食物。若你有至少1/2/3隻牛，你立即得到2/3/4份食物。',
+        en='When you play this card, if you have at least 1/3/4 sheep, you immediately get 2/3/4 food. The same applies if you have at least 1/2/3 cattle.',
+    ),
     "A063": CardText(
         zh='在緊接著收成回合之後的回合（第5、8、10、12、14回合）中，每當你執行1次「烤麵包」行動，你額外獲得3份食物。',
         en='Each time you take a "Bake Bread" action in a round immediately following a harvest, you get 3 additional food.',
+    ),
+    "A064": CardText(
+        zh='在每個收成階段的收割階段，你每收割1塊麥田，你就獲得1份食物。',
+        en='In the field phase of each harvest, you get 1 food for each grain field that you harvest.',
+    ),
+    "A065": CardText(
+        zh='每當你執行無附加條件的「播種」行動前，你獲得1份麥子。',
+        en='Each time before you take an unconditional "Sow" action, you get 1 grain.',
+    ),
+    "A066": CardText(
+        zh='你每次使用動物累積行動格時，若你已經飼養該種動物，則你獲得1份麥子。',
+        en='Each time you use an animal accumulation space while already having an animal of that type, you get 1 grain.',
     ),
     "A067": CardText(
         zh='你每次使用「小麥種子」行動格時，額外獲得1份小麥。',
@@ -117,6 +141,10 @@ CARD_TEXT: dict[str, CardText] = {
     "A078": CardText(
         zh='你每次使用「釣魚」累積行動格時，額外獲得1份食物與1綑蘆葦。',
         en='Each time you use the "Fishing" accumulation space, you get an additional 1 food and 1 reed.',
+    ),
+    "A079": CardText(
+        zh='每當你執行無附加條件的「播種」行動在至少1塊田上種植蔬菜時，你獲得1塊磚頭和1顆石頭。',
+        en='Each time you take an unconditional "Sow" action planting vegetables in at least 1 field, you get 1 clay and 1 stone.',
     ),
     "A080": CardText(
         zh='你每次使用一個石頭累積行動格時，額外獲得1塊石頭。',
@@ -150,13 +178,37 @@ CARD_TEXT: dict[str, CardText] = {
         zh='遊戲結束計分時，你的每棟圈地外馬廄讓你獲得1分紅利分數。',
         en='During scoring, you get 1 bonus point for each unfenced stable in your farmyard.',
     ),
+    "A099": CardText(
+        zh='遊戲結束計分時，你的每個包含至少3塊農地的圈地讓你獲得2分。',
+        en='During scoring, you get 2 bonus points of reach pasture you have covering at least 3 farmyard spaces.',
+    ),
+    "A101": CardText(
+        zh='遊戲結束計分時，你擁有的每個有「鍋子」符號的發展卡讓你額外獲得1分。',
+        en='During scoring, you get 1 bonus point for each cooking improvement you have.',
+    ),
     "A102": CardText(
         zh='如圖所示，將貨物由下至上依序疊在此卡上(蔬菜、磚頭、蘆葦、蔬菜、石頭、蘆葦、麥子、木頭)，你可在任何時候支付1份食物換取此貨物堆頂的1份貨物。',
         en='Pile the following goods on this card (wood, grain, reed, stone, vegetable, clay, reed, vegetable). At any time, you can buy the top good for 1 food.',
     ),
+    "A103": CardText(
+        zh='每當你從食物累積行動格上取得1/2/3+份食物時，你獲得1份蔬菜/1份麥子/1綑蘆葦。',
+        en='Each time you take 1/2/3+ food from a food accumulation space, you also get 1 vegetable/grain/reed.',
+    ),
+    "A105": CardText(
+        zh='每當你獲得1塊新農田板塊，你獲得1塊磚頭和1份食物。',
+        en='For each new field tile you get, you also get 1 clay and 1 food.',
+    ),
+    "A106": CardText(
+        zh='在每個收成階段的收割階段，每當你從田上收成最後1份麥子/蔬菜時，你可以獲得2/1份食物。',
+        en='In the field phase of each harvest, each time you take the last grain/vegetable from a field, you also get 2 food/1 food.',
+    ),
     "A108": CardText(
         zh='你每次使用木頭累積行動格後，可以立即用1根木頭換取2份食物，將用來轉換的木頭放在該累積行動格上。',
         en='Immediately after each time you use a wood accumulation space, you can exchange 1 wood for 2 food. If you do, place the wood on the accumulation space.',
+    ),
+    "A109": CardText(
+        zh='每當你執行「打1張主要或次要發展卡」行動打出1張你手上的發展卡時，你額外獲得3份食物。',
+        en='Each time you take a "Major or Minor Improvement" action to play an improvement from your hand, you also get 3 food.',
     ),
     "A110": CardText(
         zh='你每次擴建至少1個磚造房間或將磚屋翻修成石屋時，獲得3份食物。',
@@ -190,9 +242,21 @@ CARD_TEXT: dict[str, CardText] = {
         zh='一旦你的木屋翻修成其他等級，在接下來的5個回合行動格中各放2塊磚頭。你在這些回合開始時，領取該格上的磚頭。',
         en='Once you no longer live in a wooden house, place 2 clay on each of the next 5 round spaces. At the start of these rounds, you get the clay.',
     ),
+    "A121": CardText(
+        zh='當你打出此卡以及使用「打出1張職業卡」行動格及使用「1塊磚頭」累積行動格後，你獲得1塊磚頭。',
+        en='When you play this card and each time after you use a "Lessons" action space or the "Clay Pit" accumulation space, you get 1 clay.',
+    ),
+    "A122": CardText(
+        zh='每當你使用「播種和/或烤麵包」行動格時，你可以獲得2塊磚頭和1根木頭。',
+        en='Each time you use the "Grain Utilization" action space, you also get 2 clay and 1 wood.',
+    ),
     "A123": CardText(
         zh='你每次擴建或翻修房舍時，可以支付1根木頭來替代剛好2塊磚頭或2塊石頭的費用，但每個房間/行動僅限一次。',
         en='Each time you build a room/renovate, but only once per room/action, you can replace exactly 2 clay or 2 stone with 1 wood.',
+    ),
+    "A124": CardText(
+        zh='你每次使用第5到第7回合的行動格之前，你獲得1塊石頭。',
+        en='Each time before you use an action space card on round spaces 5 to 7, you get 1 stone.',
     ),
     "A125": CardText(
         zh='打出此卡時，若你住在磚屋中，且剛好只有兩個房間，你立即獲得3塊磚頭、2綑蘆葦與2塊石頭。',
@@ -202,6 +266,10 @@ CARD_TEXT: dict[str, CardText] = {
         zh='遊戲結束計分時，若你面前有至少5/6/7/8/9/10張發展卡，則獲得2/3/4/5/7/9分紅利分數。\n(沼澤農夫中不含泥沼主發)',
         en='During the scoring, you get 2/3/4/5/7/9 bonus points for having at least 5/6/7/8/9/10 improvements in front of you.',
     ),
+    "A134": CardText(
+        zh='當你打出此卡時，你立即獲得1根木頭和1塊磚頭。遊戲結束計分時，你的每個恰好達到容量上限的圈地獲得1分。',
+        en='When you play this card, you immediately get 1 wood and 1 clay. During scoring, you get 1 bonus point for each pasture you have holding the maximum number of animals.',
+    ),
     "A138": CardText(
         zh='你每次使用「釣魚」累積行動格時，可以支付1根木頭來獲得1綑蘆葦和等同家庭成員數的食物。',
         en='Each time you use the "Fishing" accumulation space you can also pay 1 wood to get 1 food for each person you have, and 1 reed',
@@ -210,13 +278,25 @@ CARD_TEXT: dict[str, CardText] = {
         zh='你執行發展卡、擴建房舍和翻修房舍行動時，皆可少支付1塊石頭。',
         en='Every improvement, room, and renovation costs you 1 stone less.',
     ),
+    "A145": CardText(
+        zh='在每個收成階段結束後，你從公共供應區獲得1綑蘆葦。',
+        en='At the end of each harvest, you get 1 reed from the general supply.',
+    ),
     "A147": CardText(
         zh='你每次使用「羊市」、「豬市」或「牛市」累積行動格時，可以支付1份食物來額外換取1隻同種類的動物。',
         en='Each time you use the "Sheep Market", "Pig Market", "or "Cattle Market" accumulation space, you can buy 1 additional animal of the respective type for 1 food.',
     ),
+    "A153": CardText(
+        zh='在你打出此卡後，你第1次擁有5頭野豬時你立即獲得3分。',
+        en='The first time after you play this card that you have 5 wild boars on your farm, you immediately get 3 bonus points.',
+    ),
     "A155": CardText(
         zh='你每次使用「賣藝」累積行動格時，額外獲得1根木頭和1份小麥。',
         en='Each time you use the "traveling Players" accumulation space, you get an additional 1 wood and 1 grain.',
+    ),
+    "A157": CardText(
+        zh='每回合返家階段開始時，若至少有1個「打1張職業卡」行動格未被佔用，你獲得1份食物。',
+        en='At the start of each returning home phase, if at least one "Lessons" action space is unoccupied, you get 1 food.',
     ),
     "A160": CardText(
         zh='每次其他玩家使用「賣藝」累積行動格時，你獲得1份食物和1根木頭，之後你可立即支付2份食物來換取剛好1份蔬菜。',

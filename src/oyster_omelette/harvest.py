@@ -193,6 +193,10 @@ def harvest(
         ]
         if bred:
             record_log(game, index, f"繁殖：{'、'.join(bred)}")
+        from oyster_omelette.effects import after_animals, after_harvest_end
+
+        after_animals(player)
+        after_harvest_end(game, player)
         short = player.begging - begging_before
         if short:
             record_log(game, index, f"餵不起，乞討 {short}")

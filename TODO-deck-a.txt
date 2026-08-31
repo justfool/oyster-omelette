@@ -26,7 +26,7 @@ Artifex 120（120）
     中文：踢腳板
     費用：2 Food/1 Grain    前提：—    分數：—    難度：2
     卡文：You immediately get 1 wood for each room you have. If you have more rooms than people, you get 1 additional wood.
-[ ] A006
+[x] A006
     來源：Artifex    種類：次要    旅行卡：是    人數：—    分類：建材
     英文：Storage Barn
     中文：倉房
@@ -140,7 +140,7 @@ Artifex 120（120）
     中文：烤盤
     費用：—    前提：No Grain Field    分數：—    難度：4
     卡文：Each time you take a "Bake Bread" action, you can use this card to exchange exactly 1 grain for 2 food and 1 bonus point.
-[ ] A031
+[x] A031
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：分數
     英文：Debt Security
     中文：債據
@@ -248,7 +248,7 @@ Artifex 120（120）
     中文：賒帳
     費用：—    前提：At Most 3 Occupations    分數：—    難度：5
     卡文：When you play this card, you immediately get 5 food. At the end of each round that does not end with a harvest, you must pay 1 food, or else take a begging marker.
-[ ] A057
+[x] A057
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：食物
     英文：Milking Parlor
     中文：擠乳間
@@ -284,19 +284,19 @@ Artifex 120（120）
     中文：啤酒桶
     費用：1 Wood    前提：2 Grain in Your Supply    分數：—    難度：5
     卡文：In the feeding phase of each harvest, you can use this card to exchange 1/2/3 grain for 0/1/2 bonus points and exactly 3 food.
-[ ] A064
+[x] A064
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：食物
     英文：Barley Mill
     中文：大麥磨
     費用：1 Wood,4 Clay/2 Stone    前提：—    分數：1    難度：3
     卡文：In the field phase of each harvest, you get 1 food for each grain field that you harvest.
-[ ] A065
+[x] A065
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：作物
     英文：Seed Pellets
     中文：種丸
     費用：—    前提：3 Fields    分數：—    難度：3
     卡文：Each time before you take an unconditional "Sow" action, you get 1 grain.
-[ ] A066
+[x] A066
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：作物
     英文：Feeding Dish
     中文：飼盤
@@ -344,7 +344,7 @@ Artifex 120（120）
     中文：灰斗
     費用：1 Wood    前提：—    分數：—    難度：5
     卡文：When you play this card, you immediately get 1 clay. Each time any player (including you) uses the "Pig Market" accumulation space, you immediately get 2 clay.
-[ ] A079
+[x] A079
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：建材
     英文：Garden Hoe
     中文：園鋤
@@ -416,7 +416,7 @@ Artifex 120（120）
     中文：新生
     費用：—    前提：—    分數：—    難度：5
     卡文：Each time you get a "Bake Bread" action, instead of taking the action, you can play an occupation without paying an occupation cost.
-[ ] A099
+[x] A099
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：分數
     英文：Fellow Grazer
     中文：共牧人
@@ -428,13 +428,13 @@ Artifex 120（120）
     中文：館長
     費用：—    前提：—    分數：—    難度：5
     卡文：In the returning home phase of each round, if you return at least 3 people from accumulation spaces, you can buy 1 bonus point for 1 food.
-[ ] A101
+[x] A101
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：分數
     英文：Cookery Outfitter
     中文：廚具商
     費用：—    前提：—    分數：—    難度：3
     卡文：During scoring, you get 1 bonus point for each cooking improvement you have.
-[ ] A103
+[x] A103
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：貨物
     英文：Portmonger
     中文：港貨商
@@ -446,13 +446,13 @@ Artifex 120（120）
     中文：收木人
     費用：—    前提：—    分數：—    難度：4
     卡文：In the field phase of each harvest, you get 1 wood/1 food for each wood accumulation space with exactly 2 wood/at least 3 wood.
-[ ] A105
+[x] A105
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：貨物
     英文：Barrow Pusher
     中文：推車人
     費用：—    前提：—    分數：—    難度：3
     卡文：For each new field tile you get, you also get 1 clay and 1 food.
-[ ] A106
+[x] A106
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：食物
     英文：Slurry Spreader
     中文：漿肥人
@@ -464,7 +464,7 @@ Artifex 120（120）
     中文：捕捉人
     費用：—    前提：—    分數：—    難度：4
     卡文：Each time you place your 1st/2nd/3rd person in a round on a building resource accumulation space with exactly 5/4/3 building resources, you get 1 food.
-[ ] A109
+[x] A109
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：食物
     英文：Small Trader
     中文：小販
@@ -494,19 +494,19 @@ Artifex 120（120）
     中文：樹園丁
     費用：—    前提：—    分數：—    難度：4
     卡文：In the field phase of each harvest, you get 1 wood and you can buy up to 2 additional wood for 1 food each.
-[ ] A121
+[x] A121
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：建材
     英文：Clay Puncher
     中文：搗黏人
     費用：—    前提：—    分數：—    難度：3
     卡文：When you play this card and each time after you use a "Lessons" action space or the "Clay Pit" accumulation space, you get 1 clay.
-[ ] A122
+[x] A122
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：建材
     英文：Pan Baker
     中文：鍋麵包師
     費用：—    前提：—    分數：—    難度：3
     卡文：Each time you use the "Grain Utilization" action space, you also get 2 clay and 1 wood.
-[ ] A124
+[x] A124
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：建材
     英文：Knapper
     中文：打石人
@@ -554,7 +554,7 @@ Artifex 120（120）
     中文：酒館主
     費用：—    前提：—    分數：—    難度：6
     卡文：Each time before another player takes an unconditional "Sow" action, you can give them 1 grain from your supply to get 1 bonus point.
-[ ] A134
+[x] A134
     來源：Artifex    種類：職業    旅行卡：否    人數：3+    分類：分數
     英文：Full Farmer
     中文：全農
@@ -608,7 +608,7 @@ Artifex 120（120）
     中文：扣押人
     費用：—    前提：—    分數：—    難度：6
     卡文：Place 3 reed and 4 clay on this card. The next player to have 3 pastures/5 field tiles get the 3 reed/4 clay (not retroactively).
-[ ] A145
+[x] A145
     來源：Artifex    種類：職業    旅行卡：否    人數：3+    分類：建材
     英文：Ropemaker
     中文：繩匠
@@ -650,7 +650,7 @@ Artifex 120（120）
     中文：夜校生
     費用：—    前提：—    分數：—    難度：5
     卡文：Each returning home phase in which no player returns a person from a "Lessons" action space, you can play an occupation for an occupation cost of 1 food.
-[ ] A153
+[x] A153
     來源：Artifex    種類：職業    旅行卡：否    人數：4+    分類：分數
     英文：Pig Owner
     中文：豬主
@@ -668,7 +668,7 @@ Artifex 120（120）
     中文：買手
     費用：—    前提：—    分數：—    難度：6
     卡文：Each time another player uses a reed, stone, sheep, or wild boar accumulation space, you can pay them 1 food to get 1 good of the respective type from the general supply.
-[ ] A157
+[x] A157
     來源：Artifex    種類：職業    旅行卡：否    人數：4+    分類：食物
     英文：Bohemian
     中文：波希人

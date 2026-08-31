@@ -212,10 +212,11 @@ class Game:
             for player in self.players:
                 if player.unplaced_workers > 0:
                     return PlaceResult(ok=False, error="workers_unplaced")
+        from oyster_omelette.effects import after_return_home, before_return_home
+
+        before_return_home(self)
         self._reset_workers()
         self.work_phase = False
-        from oyster_omelette.effects import after_return_home
-
         after_return_home(self)
         return PlaceResult(ok=True, error="")
 

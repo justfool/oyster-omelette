@@ -177,6 +177,12 @@ def _meets_prereq(player, card: Card, game=None) -> bool:
         return grain_fields(player) >= 2
     if prereq == "5 Clay in Supply":
         return player.clay >= 5
+    if prereq == "At Least 4 Unused Farmyard Spaces":
+        from oyster_omelette.scoring import unused_spaces
+
+        return unused_spaces(player) >= 4
+    if prereq == "3 Fields":
+        return player.farm.field_count() >= 3
     if prereq == "Person on Fishing":
         if game is None:
             return False
@@ -263,6 +269,7 @@ def play_minor(player, card_id: str, game=None, pay: str | None = None) -> None:
     for resource, amount in costs.items():
         setattr(player, resource, getattr(player, resource) - amount)
     player.minors_hand.remove(card_id)
+    player.just_played_minor = True
     _grant_play_goods(player, card)
     record_log(game, player_index_of(game, player), f"打出次要發展：{card_id} {card.name_zh}")
     after_play(game, player, card_id)

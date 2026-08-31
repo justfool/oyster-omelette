@@ -203,6 +203,9 @@ def house_animals(
     setattr(player, kind, getattr(player, kind) + kept)
     if extra <= 0:
         sync_animals(player, prefer_kind=kind, prefer_cell=place)
+        from oyster_omelette.effects import after_animals
+
+        after_animals(player)
         return kept, 0, 0
     if cook is None:
         cooked = extra if can_cook(player) else 0
@@ -212,6 +215,9 @@ def house_animals(
     if cooked:
         player.food += cooked * cook_table(player)[kind]
     sync_animals(player, prefer_kind=kind, prefer_cell=place)
+    from oyster_omelette.effects import after_animals
+
+    after_animals(player)
     return kept, cooked, fled
 
 

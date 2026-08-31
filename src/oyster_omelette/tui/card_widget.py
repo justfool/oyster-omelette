@@ -38,6 +38,9 @@ PREREQ_ZH: dict[str, str] = {
     "2 Grain Fields": "2 塊小麥農田",
     "5 Clay in Supply": "供應剩 5 磚頭",
     "Person on Fishing": "釣魚有人",
+    "At Least 4 Unused Farmyard Spaces": "至少 4 格空地",
+    "3 Fields": "3 塊田",
+    "2 Occupations and 2 Improvements": "2 張職業與 2 張發展",
 }
 
 

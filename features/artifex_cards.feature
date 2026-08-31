@@ -71,6 +71,25 @@ Feature: Artifex 難度 2 的卡
     Then 玩家 1 應有 0 小麥
     And 玩家 1 應有 2 木
 
+  Scenario: 倉房有井與木工坊立刻拿石頭與木頭
+    Given 1 位玩家的農家樂修訂版
+    When 完成開局設置
+    And 玩家 1 已有主要改良 well
+    And 玩家 1 已有主要改良 joinery
+    And 玩家 1 的次要手牌改為 A006
+    And 玩家 1 打出次要 A006
+    Then 玩家 1 應有 1 石頭
+    And 玩家 1 應有 1 木
+
+  Scenario: 搗黏人使用黏土坑多拿 1 黏土
+    Given 1 位玩家的農家樂修訂版
+    When 完成開局設置
+    And 玩家 1 已打出職業 A121
+    And 準備下一回合
+    And 玩家 1 放置工人到 clay_pit
+    Then 上次放置應成功
+    And 玩家 1 應有 2 黏土
+
   Scenario: 踢腳板沒食沒麥不能打
     Given 1 位玩家的農家樂修訂版
     When 完成開局設置

@@ -21,10 +21,22 @@ def note_gained_building(player, resource: str, amount: int) -> None:
     player.gained_building = getattr(player, "gained_building", 0) + amount
 
 
+def _note_plow(player, ok: bool) -> bool:
+    if ok:
+        from oyster_omelette.effects import after_plow
+
+        after_plow(getattr(player, "_game", None), player)
+    return ok
+
+
 def grant(player, resource: str, amount: int) -> None:
     if amount:
         setattr(player, resource, getattr(player, resource) + amount)
         note_gained_building(player, resource, amount)
+        if resource == "wild_boar":
+            from oyster_omelette.effects import after_animals
+
+            after_animals(player)
 
 
 def remaining_rounds(game) -> int:
@@ -53,7 +65,7 @@ def collect_round_goods(player, round_no: int) -> None:
             continue
         if resource == "field":
             for _ in range(amount):
-                plow_first_legal(player.farm)
+                _note_plow(player, plow_first_legal(player.farm))
             continue
         grant(player, resource, amount)
 
@@ -110,7 +122,7 @@ def _has(player, card_id: str) -> bool:
 
 
 def A002_after_play(_game, player) -> None:
-    plow_first_legal(player.farm)
+    _note_plow(player, plow_first_legal(player.farm))
 
 
 def A004_after_play(_game, player) -> None:
@@ -126,6 +138,17 @@ def A005_after_play(_game, player) -> None:
 def A007_after_play(_game, player) -> None:
     grant(player, "food", grain_fields(player))
     grant(player, "grain", veg_fields(player))
+
+
+def A006_after_play(_game, player) -> None:
+    if "well" in player.majors:
+        grant(player, "stone", 1)
+    if "joinery" in player.majors:
+        grant(player, "wood", 1)
+    if "pottery" in player.majors:
+        grant(player, "clay", 1)
+    if "basketmaker" in player.majors:
+        grant(player, "reed", 1)
 
 
 def A008_after_play(_game, player) -> None:
@@ -189,8 +212,32 @@ def A112_after_play(_game, player) -> None:
     grant(player, "grain", 1)
 
 
+def A057_after_play(_game, player) -> None:
+    if player.sheep >= 4:
+        grant(player, "food", 4)
+    elif player.sheep >= 3:
+        grant(player, "food", 3)
+    elif player.sheep >= 1:
+        grant(player, "food", 2)
+    if player.cattle >= 3:
+        grant(player, "food", 4)
+    elif player.cattle >= 2:
+        grant(player, "food", 3)
+    elif player.cattle >= 1:
+        grant(player, "food", 2)
+
+
 def A117_after_play(_game, player) -> None:
     grant(player, "wood", improvements_in_front(player))
+
+
+def A121_after_play(_game, player) -> None:
+    grant(player, "clay", 1)
+
+
+def A134_after_play(_game, player) -> None:
+    grant(player, "wood", 1)
+    grant(player, "clay", 1)
 
 
 def B002_after_play(_game, player) -> None:
@@ -262,6 +309,155 @@ def A051_after_space(_game, player, space_id: str) -> None:
         grant(player, "food", 2)
 
 
+def A066_after_space(_game, player, space_id: str) -> None:
+    if space_id not in {"sheep", "wild_boar", "cattle"}:
+        return
+    if getattr(player, "take_had", 0) >= 1:
+        grant(player, "grain", 1)
+
+
+def A103_after_space(_game, player, space_id: str) -> None:
+    if space_id not in {"fishing", "traveling_players"}:
+        return
+    amount = getattr(player, "take_amount", 0)
+    if amount >= 3:
+        grant(player, "reed", 1)
+    elif amount == 2:
+        grant(player, "grain", 1)
+    elif amount == 1:
+        grant(player, "vegetable", 1)
+
+
+def A109_after_space(game, player, space_id: str) -> None:
+    if space_id != "major_or_minor":
+        return
+    if getattr(player, "just_played_minor", False):
+        grant(player, "food", 3)
+        player.just_played_minor = False
+
+
+def A121_after_space(_game, player, space_id: str) -> None:
+    if space_id in {"lessons", "lessons_3p", "lessons_4p", "clay_pit"}:
+        grant(player, "clay", 1)
+
+
+def A122_after_space(_game, player, space_id: str) -> None:
+    if space_id == "sow_and_or_bake":
+        grant(player, "clay", 2)
+        grant(player, "wood", 1)
+
+
+def A065_before_sow(_game, player, space_id: str) -> None:
+    if space_id in {"sow_and_or_bake", "plow_and_or_sow"}:
+        grant(player, "grain", 1)
+
+
+def A079_after_sow(_game, player, planted: dict[str, int]) -> None:
+    if planted.get("vegetable", 0) > 0:
+        grant(player, "clay", 1)
+        grant(player, "stone", 1)
+
+
+def A105_after_plow(_game, player) -> None:
+    grant(player, "clay", 1)
+    grant(player, "food", 1)
+
+
+def A124_before_space(game, player, space_id: str) -> None:
+    if game is None:
+        return
+    round_spaces = game.board.revealed_round_cards[4:7]
+    if space_id in round_spaces:
+        grant(player, "stone", 1)
+
+
+def A064_after_harvest(_game, player) -> None:
+    from oyster_omelette.farmyard import CellKind
+
+    n = 0
+    for row in player.farm.cells:
+        for cell in row:
+            if cell.kind == CellKind.FIELD and cell.crop == "grain" and cell.crop_count > 0:
+                n += 1
+    grant(player, "food", n)
+
+
+def A106_after_harvest(_game, player) -> None:
+    food = 0
+    for row in player.farm.cells:
+        for cell in row:
+            if cell.crop_count != 1:
+                continue
+            if cell.crop == "grain":
+                food += 2
+            elif cell.crop == "vegetable":
+                food += 1
+    grant(player, "food", food)
+
+
+def A145_after_harvest_end(_game, player) -> None:
+    grant(player, "reed", 1)
+
+
+def A157_before_return_home(game, player) -> None:
+    if game is None:
+        return
+    lesson_ids = ("lessons", "lessons_3p", "lessons_4p")
+    found = False
+    empty = False
+    for space_id in lesson_ids:
+        space = game.space(space_id)
+        if space is None:
+            continue
+        found = True
+        if space.occupant is None:
+            empty = True
+            break
+    if found and empty:
+        grant(player, "food", 1)
+
+
+def A031_on_score(player) -> int:
+    from oyster_omelette.scoring import unused_spaces
+
+    return min(len(player.majors), unused_spaces(player))
+
+
+def A099_on_score(player) -> int:
+    from oyster_omelette.pastures import find_pastures
+
+    return 2 * sum(1 for group in find_pastures(player.farm) if len(group) >= 3)
+
+
+COOKING_MAJORS = frozenset(
+    {"fireplace_2", "fireplace_3", "hearth_4", "hearth_5", "clay_oven", "stone_oven"}
+)
+
+
+def A101_on_score(player) -> int:
+    return sum(1 for major_id in player.majors if major_id in COOKING_MAJORS)
+
+
+def A134_on_score(player) -> int:
+    from oyster_omelette.animals import _pasture_units
+
+    total = 0
+    for group, cap in _pasture_units(player):
+        held = sum(player.farm.cell(row, col).animal_count for row, col in group)
+        if cap > 0 and held >= cap:
+            total += 1
+    return total
+
+
+def A153_after_animals(player) -> None:
+    if player.wild_boar < 5:
+        return
+    if "A153_pigs" in player.flags:
+        return
+    player.flags.add("A153_pigs")
+    player.bonus_points += 3
+
+
 def A078_after_space(_game, player, space_id: str) -> None:
     if space_id == "fishing":
         grant(player, "food", 1)
@@ -331,9 +527,9 @@ def B091_after_space(game, player, space_id: str) -> None:
     plan = getattr(game, "space_plan", None)
     cell = plan.plow_cell if isinstance(plan, FieldPicks) else None
     if cell is not None:
-        place_field(player.farm, cell[0], cell[1])
+        _note_plow(player, place_field(player.farm, cell[0], cell[1]))
         return
-    plow_first_legal(player.farm)
+    _note_plow(player, plow_first_legal(player.farm))
 
 
 def B108_after_space(_game, player, space_id: str) -> None:
@@ -616,7 +812,7 @@ def A090_after_round_start(_game, player) -> None:
     if player.farm.house_material() != CellKind.STONE_ROOM or player.food < 1:
         return
     player.food -= 1
-    plow_first_legal(player.farm)
+    _note_plow(player, plow_first_legal(player.farm))
 
 
 def A092_after_space(_game, player, space_id: str) -> None:
@@ -781,7 +977,7 @@ def B019_after_space(_game, player, space_id: str) -> None:
     left = player.tokens.get("B019", 0)
     if left <= 0:
         return
-    if plow_first_legal(player.farm):
+    if _note_plow(player, plow_first_legal(player.farm)):
         player.tokens["B019"] = left - 1
 
 

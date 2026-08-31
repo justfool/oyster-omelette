@@ -60,6 +60,12 @@ def optional_cards_on_space(player, space_id: str) -> list[str]:
     return [card_id for card_id in OPTIONAL_SPACE_CARDS.get(space_id, ()) if card_id in owned]
 
 
+def before_space(game, player, space_id: str) -> None:
+    for card_id in played_card_ids(player):
+        if card_id in BEFORE_SPACE:
+            BEFORE_SPACE[card_id](game, player, space_id)
+
+
 def after_space(game, player, space_id: str) -> None:
     for card_id in played_card_ids(player):
         if skipped(game, card_id):
@@ -130,6 +136,51 @@ def after_harvest_fields(game, player) -> None:
     for card_id in played_card_ids(player):
         if card_id in AFTER_HARVEST:
             AFTER_HARVEST[card_id](game, player)
+
+
+def after_harvest_end(game, player) -> None:
+    for card_id in played_card_ids(player):
+        if card_id in AFTER_HARVEST_END:
+            AFTER_HARVEST_END[card_id](game, player)
+
+
+def extra_sow_grain(player) -> int:
+    extra = 0
+    for card_id in played_card_ids(player):
+        if card_id in BEFORE_SOW:
+            extra += 1
+    return extra
+
+
+def before_sow(game, player, space_id: str) -> None:
+    for card_id in played_card_ids(player):
+        if card_id in BEFORE_SOW:
+            BEFORE_SOW[card_id](game, player, space_id)
+
+
+def after_sow(game, player, planted: dict[str, int]) -> None:
+    for card_id in played_card_ids(player):
+        if card_id in AFTER_SOW:
+            AFTER_SOW[card_id](game, player, planted)
+
+
+def after_plow(game, player) -> None:
+    for card_id in played_card_ids(player):
+        if card_id in AFTER_PLOW:
+            AFTER_PLOW[card_id](game, player)
+
+
+def after_animals(player) -> None:
+    for card_id in played_card_ids(player):
+        if card_id in AFTER_ANIMALS:
+            AFTER_ANIMALS[card_id](player)
+
+
+def before_return_home(game) -> None:
+    for player in game.players:
+        for card_id in played_card_ids(player):
+            if card_id in BEFORE_RETURN_HOME:
+                BEFORE_RETURN_HOME[card_id](game, player)
 
 
 def after_rooms_built(game, player, count: int) -> None:
@@ -418,9 +469,17 @@ BONUS_ON_TAKE = {
     "A116": A116_on_take,
     "A080": fx.A080_on_take,
 }
+BEFORE_SPACE = {
+    "A124": fx.A124_before_space,
+}
 AFTER_SPACE = {
     "A042": fx.A042_after_space,
     "A051": fx.A051_after_space,
+    "A066": fx.A066_after_space,
+    "A103": fx.A103_after_space,
+    "A109": fx.A109_after_space,
+    "A121": fx.A121_after_space,
+    "A122": fx.A122_after_space,
     "A067": fx.A067_after_space,
     "A078": fx.A078_after_space,
     "A114": fx.A114_after_space,
@@ -461,15 +520,19 @@ AFTER_PLAY = {
     "A002": fx.A002_after_play,
     "A004": fx.A004_after_play,
     "A005": fx.A005_after_play,
+    "A006": fx.A006_after_play,
     "A007": fx.A007_after_play,
     "A008": fx.A008_after_play,
+    "A057": fx.A057_after_play,
     "A009": fx.A009_after_play,
     "A033": fx.A033_after_play,
     "A044": fx.A044_after_play,
     "A069": fx.A069_after_play,
     "A112": fx.A112_after_play,
     "A117": fx.A117_after_play,
+    "A121": fx.A121_after_play,
     "A125": fx.A125_after_play,
+    "A134": fx.A134_after_play,
     "B002": fx.B002_after_play,
     "B008": fx.B008_after_play,
     "B016": fx.B016_after_play,
@@ -504,10 +567,30 @@ AFTER_ROUND_START = {
     "B163": fx.B163_after_round_start,
 }
 AFTER_HARVEST = {
+    "A064": fx.A064_after_harvest,
+    "A106": fx.A106_after_harvest,
     "A112": fx.A112_after_harvest,
     "B039": fx.B039_after_harvest,
     "B050": fx.B050_after_harvest,
     "B061": fx.B061_after_harvest,
+}
+AFTER_HARVEST_END = {
+    "A145": fx.A145_after_harvest_end,
+}
+BEFORE_SOW = {
+    "A065": fx.A065_before_sow,
+}
+AFTER_SOW = {
+    "A079": fx.A079_after_sow,
+}
+AFTER_PLOW = {
+    "A105": fx.A105_after_plow,
+}
+AFTER_ANIMALS = {
+    "A153": fx.A153_after_animals,
+}
+BEFORE_RETURN_HOME = {
+    "A157": fx.A157_before_return_home,
 }
 AFTER_ROOMS = {
     "A110": fx.A110_after_rooms,
@@ -524,9 +607,13 @@ BONUS_ON_BAKE = {
     "A063": fx.A063_on_bake,
 }
 BONUS_ON_SCORE = {
+    "A031": fx.A031_on_score,
     "A038": fx.A038_on_score,
     "A098": fx.A098_on_score,
+    "A099": fx.A099_on_score,
+    "A101": fx.A101_on_score,
     "A133": fx.A133_on_score,
+    "A134": fx.A134_on_score,
     "B033": fx.B033_on_score,
     "B039": fx.B039_on_score,
     "B099": fx.B099_on_score,

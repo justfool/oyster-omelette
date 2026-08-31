@@ -9,9 +9,13 @@ from oyster_omelette.cards import (
 )
 from oyster_omelette.effects import (
     after_fence,
+    after_plow,
     after_renovate,
     after_rooms_built,
+    after_sow,
     after_space,
+    before_sow,
+    before_space,
     bonus_on_take,
     can_afford_renovate,
     can_afford_room,
@@ -74,7 +78,9 @@ def _can_build_room(player) -> bool:
 
 
 def _can_sow(player) -> bool:
-    if player.grain <= 0 and player.vegetable <= 0:
+    from oyster_omelette.effects import extra_sow_grain
+
+    if player.grain + extra_sow_grain(player) <= 0 and player.vegetable <= 0:
         return False
     if empty_fields(player.farm):
         return True
@@ -95,14 +101,16 @@ def _stable_count(farm) -> int:
     return sum(1 for row in farm.cells for cell in row if cell.stable)
 
 
-def _sow_and_log(game, player, plants: list[tuple[int, int, str]] | None) -> None:
+def _sow_and_log(game, player, plants: list[tuple[int, int, str]] | None, space_id: str) -> None:
     """播種成功才記，只列實際播下去的作物。"""
+    before_sow(game, player, space_id)
     before = {"grain": player.grain, "vegetable": player.vegetable}
     sow_fields(player, plants)
     planted = {
         "grain": before["grain"] - player.grain,
         "vegetable": before["vegetable"] - player.vegetable,
     }
+    after_sow(game, player, planted)
     if any(amount > 0 for amount in planted.values()):
         record_log(game, player_index_of(game, player), f"播種：{describe_goods(planted)}")
 
@@ -393,6 +401,8 @@ def resolve_space(
     if game is not None:
         game.space_plan = plan
         player._game = game
+    player.just_played_minor = False
+    before_space(game, player, space.id)
     _apply_space(game, player, space, target, cells, plan)
     after_space(game, player, space.id)
     if game is not None:
@@ -409,6 +419,8 @@ def _apply_space(
 ) -> None:
     plan = picks
     if space.resource is not None:
+        player.take_amount = space.accumulated
+        player.take_had = getattr(player, space.resource, 0)
         if space.resource in {"sheep", "wild_boar", "cattle"}:
             house_animals(
                 player,
@@ -500,12 +512,13 @@ def _apply_space(
         else:
             plowed = plow_first_legal(player.farm)
         if plowed:
+            after_plow(game, player)
             record_log(game, player_index_of(game, player), "犁了 1 塊農田")
         return
 
     if space.id == "sow_and_or_bake":
         if plan.sow:
-            _sow_and_log(game, player, plan.sow_plants)
+            _sow_and_log(game, player, plan.sow_plants, space.id)
         if plan.bake:
             bake_best(player, plan.bake_grain)
         return
@@ -521,9 +534,10 @@ def _apply_space(
             else:
                 plowed = plow_first_legal(player.farm)
             if plowed:
+                after_plow(game, player)
                 record_log(game, player_index_of(game, player), "犁了 1 塊農田")
         if plan.sow:
-            _sow_and_log(game, player, plan.sow_plants)
+            _sow_and_log(game, player, plan.sow_plants, space.id)
         return
 
     if space.id == "fences":
