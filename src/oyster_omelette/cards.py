@@ -400,6 +400,31 @@ def overlay_hands(
     return result
 
 
+_PAY_ZH = {
+    "food": "食",
+    "grain": "小麥",
+    "wood": "木",
+    "clay": "黏",
+    "reed": "蘆",
+    "stone": "石",
+}
+
+
+def minor_pay_choices(player, card_id: str) -> list[tuple[str, str]]:
+    """付得起的替代費用。(標籤, pay 資源)。不到兩種就不必問。"""
+    card = CARDS[card_id]
+    affordable = [opt for opt in _minor_cost_options(player, card) if _can_pay_costs(player, opt)]
+    if len(affordable) < 2:
+        return []
+    choices = []
+    for opt in affordable:
+        bits = "、".join(
+            f"{amount} {_PAY_ZH.get(resource, resource)}" for resource, amount in opt.items()
+        )
+        choices.append((f"付 {bits}", next(iter(opt))))
+    return choices
+
+
 def deal_occupations(player_count: int, source: str = "toy", rng=None) -> list[list[str]]:
     """每人 7 張。toy：循環玩具卡。base：基本盒洗牌、依人數過濾。"""
     if source == "base":

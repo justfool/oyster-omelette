@@ -37,6 +37,17 @@ def _plant(player, row, col, crop):
     cell.crop_count = 1 if crop == "vegetable" else 2
 
 
+def test_a004_pay_choices_only_when_both_affordable():
+    from oyster_omelette.cards import minor_pay_choices
+
+    game, player = _ready(food=2, grain=1)
+    labels = [label for label, _pay in minor_pay_choices(player, "A004")]
+    assert any("食" in label for label in labels)
+    assert any("小麥" in label for label in labels)
+    player.grain = 0
+    assert minor_pay_choices(player, "A004") == []
+
+
 def test_a004_cannot_play_without_food_or_grain():
     game, player = _ready(food=0, grain=0)
     player.minors_hand = ["A004"]

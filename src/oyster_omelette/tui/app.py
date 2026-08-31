@@ -1516,10 +1516,39 @@ class OysterOmeletteApp(App):
             if card_id in {"clay_oven", "stone_oven"} and player.grain > 0:
                 self._ask_oven_bake(space_id, target, picks)
                 return
+            if card_id and card_id not in ALL_MAJORS:
+                from oyster_omelette.cards import minor_pay_choices
+
+                choices = minor_pay_choices(player, card_id)
+                if choices:
+                    self._ask_minor_pay(space_id, target, picks, choices)
+                    return
             self._place_on(space_id, target, picks)
 
         self.app.push_screen(CardSelectionModal(title, items, self.look, on_confirm))
         self.note(f"{title}。灰階表示費用或前提不足。")
+
+    def _ask_minor_pay(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: CardPicks,
+        choices: list[tuple[str, str]],
+    ) -> None:
+        """次要有兩種付得起的費用時，問要付哪一種。"""
+        options = [
+            (
+                label,
+                CardPicks(major=picks.major or "", minor=picks.minor, minor_pay=pay),
+            )
+            for label, pay in choices
+        ]
+        title = f"{card_zh(picks.minor, self.look)}：付哪一種費用？"
+
+        def on_confirm(index: int, space_id=space_id, target=target, options=options) -> None:
+            self._place_on(space_id, target, options[index][1])
+
+        self.push_screen(ChoiceScreen(title, options, self.look, on_confirm))
 
     def _place_on(
         self,
