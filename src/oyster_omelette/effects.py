@@ -144,6 +144,59 @@ def after_harvest_end(game, player) -> None:
             AFTER_HARVEST_END[card_id](game, player)
 
 
+def after_harvest_crops(game, player) -> None:
+    for card_id in played_card_ids(player):
+        if skipped(game, card_id):
+            continue
+        if card_id in AFTER_HARVEST_CROPS:
+            AFTER_HARVEST_CROPS[card_id](game, player)
+
+
+def after_harvest_feed_option(game, player) -> None:
+    for card_id in played_card_ids(player):
+        if skipped(game, card_id):
+            continue
+        if card_id in AFTER_HARVEST_FEED:
+            AFTER_HARVEST_FEED[card_id](game, player)
+
+
+def before_harvest(game) -> None:
+    for player in game.players:
+        for card_id in played_card_ids(player):
+            if skipped(game, card_id):
+                continue
+            if card_id in BEFORE_HARVEST:
+                BEFORE_HARVEST[card_id](game, player)
+
+
+def after_gain(player, resource: str, amount: int) -> None:
+    if amount <= 0:
+        return
+    game = getattr(player, "_game", None)
+    for card_id in played_card_ids(player):
+        if card_id in AFTER_GAIN:
+            AFTER_GAIN[card_id](game, player, resource, amount)
+
+
+def after_used_cells(game, player, count: int) -> None:
+    if count < 2:
+        return
+    for card_id in played_card_ids(player):
+        if skipped(game, card_id):
+            continue
+        if card_id in AFTER_USED_CELLS:
+            AFTER_USED_CELLS[card_id](game, player, count)
+
+
+def replace_bake_action(game, player) -> bool:
+    for card_id in played_card_ids(player):
+        if skipped(game, card_id):
+            continue
+        if card_id in REPLACE_BAKE and REPLACE_BAKE[card_id](game, player):
+            return True
+    return False
+
+
 def extra_sow_grain(player) -> int:
     extra = 0
     for card_id in played_card_ids(player):
@@ -357,6 +410,7 @@ def room_cost(player) -> tuple[str, int, int]:
         amount, reed = 3, 2
     if resource == "stone":
         amount = max(0, amount - stone_discount(player, "room"))
+    reed = max(0, reed - getattr(player, "reed_discount", 0))
     return resource, amount, reed
 
 
@@ -500,6 +554,16 @@ AFTER_SPACE = {
     "A146": fx.A146_after_space,
     "A163": fx.A163_after_space,
     "A168": fx.A168_after_space,
+    "A015": fx.A015_after_space,
+    "A017": fx.A017_after_space,
+    "A072": fx.A072_after_space,
+    "A095": fx.A095_after_space,
+    "A137": fx.A137_after_space,
+    "A140": fx.A140_after_space,
+    "A149": fx.A149_after_space,
+    "A161": fx.A161_after_space,
+    "A164": fx.A164_after_space,
+    "A167": fx.A167_after_space,
     "A103": fx.A103_after_space,
     "A109": fx.A109_after_space,
     "A121": fx.A121_after_space,
@@ -530,6 +594,9 @@ AFTER_SPACE = {
 }
 AFTER_ANY_SPACE = {
     "A050": fx.A050_after_any,
+    "A077": fx.A077_after_any,
+    "A142": fx.A142_after_any,
+    "A158": fx.A158_after_any,
     "A160": fx.A160_after_any,
 }
 AFTER_PLAY = {
@@ -541,6 +608,13 @@ AFTER_PLAY = {
     "B136": fx.B136_after_play,
     "B163": fx.B163_after_play,
     "B164": fx.B164_after_play,
+    "A003": fx.A003_after_play,
+    "A013": fx.A013_after_play,
+    "A027": fx.A027_after_play,
+    "A036": fx.A036_after_play,
+    "A054": fx.A054_after_play,
+    "A077": fx.A077_after_play,
+    "A096": fx.A096_after_play,
     "A001": fx.A001_after_play,
     "A002": fx.A002_after_play,
     "A004": fx.A004_after_play,
@@ -587,8 +661,10 @@ BEFORE_OCCUPATION = {
 AFTER_IMPROVEMENT = {
     "A041": fx.A041_after_improvement,
     "A055": fx.A055_after_improvement,
+    "A131": fx.A131_after_improvement,
 }
 AFTER_ROUND_START = {
+    "A096": fx.A096_after_round_start,
     "A049": fx.A049_after_round_start,
     "A076": fx.A076_after_round_start,
     "B057": fx.B057_after_round_start,
@@ -627,6 +703,8 @@ AFTER_ANIMALS = {
 BEFORE_RETURN_HOME = {
     "A141": fx.A141_before_return_home,
     "A157": fx.A157_before_return_home,
+    "A100": fx.A100_before_return_home,
+    "A152": fx.A152_before_return_home,
 }
 AFTER_BAKE = {
     "A030": fx.A030_after_bake,
@@ -638,6 +716,8 @@ AFTER_STABLES = {
 AFTER_ROOMS = {
     "A110": fx.A110_after_rooms,
     "A111": fx.A111_after_rooms,
+    "A014": fx.A014_after_rooms,
+    "A093": fx.A093_after_rooms,
 }
 AFTER_RENOVATE = {
     "A037": fx.A037_after_renovate,
@@ -684,10 +764,13 @@ MINOR_COST = {
 AFTER_RETURN_HOME = {
     "A165": fx.A165_after_return_home,
     "A053": fx.A053_after_return_home,
+    "A054": fx.A054_after_return_home,
+    "A070": fx.A070_after_return_home,
 }
 AFTER_FENCE = {
     "A068": fx.A068_after_fence,
     "A083": fx.A083_after_fence,
+    "A034": fx.A034_after_fence,
 }
 SHARE_SPACE = {
     "A026": fx.A026_share,
@@ -706,4 +789,23 @@ SHARED_SCORE = {
 }
 AFTER_ANY_ROOMS = {
     "B163": fx.B163_after_any_rooms,
+}
+AFTER_HARVEST_CROPS = {
+    "A059": fx.A059_after_harvest_crops,
+    "A061": fx.A061_after_harvest_crops,
+}
+AFTER_HARVEST_FEED = {
+    "A062": fx.A062_after_harvest_feed,
+}
+BEFORE_HARVEST = {
+    "A166": fx.A166_before_harvest,
+}
+AFTER_GAIN = {
+    "A048": fx.A048_after_gain,
+}
+AFTER_USED_CELLS = {
+    "A073": fx.A073_after_used,
+}
+REPLACE_BAKE = {
+    "A097": fx.A097_replace_bake,
 }

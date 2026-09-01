@@ -58,6 +58,7 @@ class Player:
     card_fields: list = field(default_factory=list)
     tokens: dict = field(default_factory=dict)
     placed_this_round: int = 0
+    accum_types_this_phase: set = field(default_factory=set)
     _game: object | None = None
 
     def family_size(self) -> int:
@@ -187,12 +188,18 @@ class Game:
         for player in self.players:
             player.newborns_this_round = 0
             player.placed_this_round = 0
+            player.accum_types_this_phase.clear()
             if player.well_food_left > 0:
                 player.food += 1
                 player.well_food_left -= 1
         self.round += 1
         record_log(self, -1, f"—— 第 {self.round} 回合 ——")
+        before_revealed = list(self.board.revealed_round_cards)
         self._flip_next_round_card()
+        newly = [sid for sid in self.board.revealed_round_cards if sid not in before_revealed]
+        self.stone_space_appeared = any(
+            sid in {"western_quarry", "eastern_quarry"} for sid in newly
+        )
         reed = self.space("reed_bank")
         self.reed_was_stocked = bool(reed is not None and reed.accumulated > 0)
         self.board.replenish()

@@ -49,6 +49,13 @@ PREREQ_ZH: dict[str, str] = {
     "Play in Round 5 or Before": "第 5 回合前（含）",
     "1 Unplanted Field": "1 塊空田",
     "Fireplace or Cooking Hearth": "火爐或灶",
+    "Both Fireplace and Cooking Hearth": "火爐與灶都有",
+    "In Wooden House with Exactly 2 Rooms": "木屋剛好 2 間房",
+    "Wood in Your Supply >= Current Round": "木頭不少於目前回合",
+    "Baking Improvement": "有烤麵包發展",
+    "2 Grain in Your Supply": "供應剩 2 小麥",
+    "No Field Tiles": "沒有農田",
+    "1 Pasture": "1 塊牧場",
 }
 
 

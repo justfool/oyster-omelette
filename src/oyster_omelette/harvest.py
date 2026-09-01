@@ -25,6 +25,7 @@ def is_harvest_round(round_number: int) -> bool:
 
 
 def take_crops(player) -> None:
+    veg_before = player.vegetable
     for row in player.farm.cells:
         for cell in row:
             if cell.crop_count <= 0 or cell.crop is None:
@@ -47,6 +48,7 @@ def take_crops(player) -> None:
         field["crop_count"] -= 1
         if field["crop_count"] == 0:
             field["crop"] = None
+    player.harvested_veg = player.vegetable - veg_before
 
 
 def food_need(player) -> int:
@@ -154,13 +156,19 @@ def harvest(
     craft_plans: dict | None = None,
     breed_prefers: dict | None = None,
 ) -> None:
-    from oyster_omelette.effects import after_harvest_fields
+    from oyster_omelette.effects import (
+        after_harvest_crops,
+        after_harvest_feed_option,
+        after_harvest_fields,
+        before_harvest,
+    )
     from oyster_omelette.majors import convert_crafts
 
     plans = feed_plans or {}
     crafts = craft_plans or {}
     prefers = breed_prefers or {}
     record_log(game, -1, "—— 收成 ——")
+    before_harvest(game)
     for index, player in enumerate(game.players):
         player._game = game
         after_harvest_fields(game, player)
@@ -172,7 +180,9 @@ def harvest(
         }
         if any(gained > 0 for gained in crops_gained.values()):
             record_log(game, index, f"收田：{describe_goods(crops_gained)}")
+        after_harvest_crops(game, player)
         convert_crafts(player, crafts.get(index))
+        after_harvest_feed_option(game, player)
         begging_before = player.begging
         animals_before = {kind: getattr(player, kind) for kind in ANIMAL_KINDS}
         fed_before = {"food": player.food, **{kind: getattr(player, kind) for kind in ANIMAL_KINDS}}

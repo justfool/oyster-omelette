@@ -169,11 +169,17 @@ def take_major(player, supply: list[str], major_id: str, game=None) -> None:
         )
     from oyster_omelette.effects import after_improvement
 
+    player.just_major = major_id
     after_improvement(game, player)
+    player.just_major = ""
 
 
 def bake_best(player, grain: int | None = None) -> int:
     """選一種烤法，回傳得到的食物。grain 為 None 時把能烤的小麥烤光。"""
+    from oyster_omelette.effects import replace_bake_action
+
+    if replace_bake_action(getattr(player, "_game", None), player):
+        return 0
     available = player.grain if grain is None else min(max(0, grain), player.grain)
     if available <= 0:
         from oyster_omelette.effects import after_bake

@@ -72,6 +72,9 @@ def add_resource(player, resource: str, amount: int) -> None:
     """只加資源、記本回合建材。bonus_on_take 只在累積格拿走時另呼，資源市場不加林務員那類加成。"""
     setattr(player, resource, getattr(player, resource) + amount)
     note_gained_building(player, resource, amount)
+    from oyster_omelette.effects import after_gain
+
+    after_gain(player, resource, amount)
 
 
 def _can_build_room(player) -> bool:
@@ -408,8 +411,18 @@ def resolve_space(
         game.space_plan = plan
         player._game = game
     player.just_played_minor = False
+    player.built_rooms_this_action = 0
+    player.built_stables_this_action = 0
     before_space(game, player, space.id)
+    from oyster_omelette.scoring import unused_spaces
+
+    unused_before = unused_spaces(player)
     _apply_space(game, player, space, target, cells, plan)
+    used = unused_before - unused_spaces(player)
+    if used >= 2:
+        from oyster_omelette.effects import after_used_cells
+
+        after_used_cells(game, player, used)
     after_space(game, player, space.id)
     if game is not None:
         game.space_plan = None
@@ -485,6 +498,8 @@ def _apply_space(
         index = player_index_of(game, player)
         rooms = player.farm.room_count() - rooms_before
         stables = _stable_count(player.farm) - stables_before
+        player.built_rooms_this_action = rooms
+        player.built_stables_this_action = stables
         after_stables(game, player, stables)
         if rooms:
             record_log(game, index, f"蓋了 {rooms} 間房")

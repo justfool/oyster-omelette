@@ -17,9 +17,10 @@ class FenceMap:
     vertical: list[list[bool]] = field(
         default_factory=lambda: [[False] * (COLS + 1) for _ in range(ROWS)]
     )
+    spent: int = 0
 
     def used(self) -> int:
-        total = 0
+        total = self.spent
         for row in self.horizontal:
             total += sum(1 for flag in row if flag)
         for row in self.vertical:

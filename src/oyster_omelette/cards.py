@@ -209,6 +209,32 @@ def _meets_prereq(player, card: Card, game=None) -> bool:
         from oyster_omelette.majors import owns
 
         return owns(player, "fireplace") or owns(player, "hearth") or player.has_fireplace
+    if prereq == "Both Fireplace and Cooking Hearth":
+        from oyster_omelette.majors import owns
+
+        return owns(player, "fireplace") and owns(player, "hearth")
+    if prereq == "In Wooden House with Exactly 2 Rooms":
+        return player.farm.house_material() == CellKind.WOOD_ROOM and player.farm.room_count() == 2
+    if prereq == "Wood in Your Supply >= Current Round":
+        return game is not None and player.wood >= game.round
+    if prereq == "Baking Improvement":
+        from oyster_omelette.majors import owns
+
+        return (
+            owns(player, "fireplace")
+            or owns(player, "hearth")
+            or player.has_fireplace
+            or any(card.endswith("oven") for card in player.majors)
+            or "A060" in player.minors_played
+        )
+    if prereq == "2 Grain in Your Supply":
+        return player.grain >= 2
+    if prereq == "No Field Tiles":
+        return player.farm.field_count() == 0
+    if prereq == "1 Pasture":
+        from oyster_omelette.pastures import pasture_count
+
+        return pasture_count(player.farm) >= 1
     if prereq == "Person on Fishing":
         if game is None:
             return False

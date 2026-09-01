@@ -205,6 +205,7 @@ def house_animals(
         sync_animals(player, prefer_kind=kind, prefer_cell=place)
         from oyster_omelette.effects import after_animals
 
+        player.last_housed_all = True
         after_animals(player)
         return kept, 0, 0
     if cook is None:
@@ -217,6 +218,7 @@ def house_animals(
     sync_animals(player, prefer_kind=kind, prefer_cell=place)
     from oyster_omelette.effects import after_animals
 
+    player.last_housed_all = cooked == 0 and fled == 0
     after_animals(player)
     return kept, cooked, fled
 

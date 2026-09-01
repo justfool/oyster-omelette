@@ -1,5 +1,7 @@
 """已登錄卡的具名效果函式。對照表在 effects.py。"""
 
+import random
+
 from oyster_omelette.farmyard import (
     CellKind,
     first_legal_stable,
@@ -51,6 +53,9 @@ def grant(player, resource: str, amount: int) -> None:
     if amount:
         setattr(player, resource, getattr(player, resource) + amount)
         note_gained_building(player, resource, amount)
+        from oyster_omelette.effects import after_gain
+
+        after_gain(player, resource, amount)
         if resource == "wild_boar":
             from oyster_omelette.effects import after_animals
 
@@ -1397,3 +1402,475 @@ def B164_after_play(game, player) -> None:
         return
     for offset in (2, 5, 8, 10):
         schedule(player, game.round + offset, "sheep", 1)
+
+
+# --- Artifex 難度 5 ---
+
+ACCUM_KIND = {
+    "forest": "wood",
+    "grove_3p": "wood",
+    "grove_4p": "wood",
+    "copse_4p": "wood",
+    "clay_pit": "clay",
+    "hollow_3p": "clay",
+    "hollow_4p": "clay",
+    "reed_bank": "reed",
+    "western_quarry": "stone",
+    "eastern_quarry": "stone",
+    "fishing": "food",
+    "traveling_players": "food",
+    "sheep": "sheep",
+    "wild_boar": "wild_boar",
+    "cattle": "cattle",
+}
+
+
+def _play_free_occupation(game, player) -> bool:
+    from oyster_omelette.cards import play_occupation
+
+    if not player.occupations_hand:
+        return False
+    play_occupation(player, player.occupations_hand[0], game)
+    return True
+
+
+def _play_free_minor(game, player) -> None:
+    from oyster_omelette.cards import play_minor
+    from oyster_omelette.picks import first_playable_minor
+
+    minor = first_playable_minor(player, game)
+    if minor:
+        play_minor(player, minor, game)
+
+
+def A003_after_play(game, player) -> None:
+    pool = list(player.occupations_hand[:3])
+    if not pool:
+        return
+    from oyster_omelette.cards import play_occupation
+
+    play_occupation(player, random.choice(pool), game)
+
+
+def A013_after_play(game, player) -> None:
+    from oyster_omelette.effects import after_renovate
+    from oyster_omelette.farmyard import renovate_house
+
+    grant(player, "clay", 3)
+    before = player.farm.house_material()
+    if before == CellKind.STONE_ROOM:
+        return
+    renovate_house(player.farm)
+    after_renovate(game, player, before)
+
+
+def A014_after_rooms(_game, player, count: int) -> None:
+    if count < 2:
+        return
+    grant(player, "reed", 2)
+    material = player.farm.house_material()
+    if material == CellKind.STONE_ROOM:
+        grant(player, "stone", 4)
+    elif material == CellKind.CLAY_ROOM:
+        grant(player, "clay", 3)
+    else:
+        grant(player, "wood", 2)
+
+
+def A015_after_space(game, player, space_id: str) -> None:
+    if space_id not in WOOD_SPACES or player.wood < 7:
+        return
+    spot = first_legal_stable(player.farm)
+    if spot is None:
+        return
+    player.wood -= 1
+    player.farm.cell(spot[0], spot[1]).stable = True
+    from oyster_omelette.effects import after_stables
+
+    after_stables(game, player, 1)
+
+
+def A017_after_space(_game, player, space_id: str) -> None:
+    if space_id not in ANIMAL_MARKETS:
+        return
+    if "A017_done" in player.flags:
+        return
+    if getattr(player, "take_amount", 0) < 1:
+        return
+    if not getattr(player, "last_housed_all", False):
+        return
+    player.flags.add("A017_done")
+    _note_plow(player, plow_first_legal(player.farm))
+
+
+def A027_after_play(game, player) -> None:
+    grant(player, "wood", 2)
+    if game is None or player.clay < 1 or player.stone < 1:
+        return
+    for oven in ("clay_oven", "stone_oven"):
+        if oven not in game.major_supply:
+            continue
+        player.clay -= 1
+        player.stone -= 1
+        game.major_supply.remove(oven)
+        player.majors.append(oven)
+        from oyster_omelette.effects import after_improvement
+
+        player.just_major = oven
+        after_improvement(game, player)
+        player.just_major = ""
+        return
+
+
+def A034_after_fence(game, player, _cells) -> None:
+    from oyster_omelette.pastures import MAX_FENCES
+
+    if player.wood < 1 or player.farm.fences.used() >= MAX_FENCES:
+        return
+    if _skipped(game, "A034"):
+        return
+    player.wood -= 1
+    player.farm.fences.spent += 1
+    grant(player, "food", 2)
+    player.bonus_points += 1
+
+
+def A036_after_play(game, player) -> None:
+    from oyster_omelette.harvest import HARVEST_ROUNDS
+
+    done = 0
+    if game is not None:
+        done = sum(1 for round_no in HARVEST_ROUNDS if round_no <= game.last_harvest_round)
+    pay = min(done, player.food)
+    if pay <= 0:
+        return
+    player.food -= pay
+    player.bonus_points += pay
+
+
+def A048_after_gain(game, player, resource: str, _amount: int) -> None:
+    if resource != "wood":
+        return
+    if player.wood >= 7:
+        player.wood -= 1
+        grant(player, "food", 3)
+    elif player.wood >= 5 and not _skipped(game, "A048"):
+        player.wood -= 1
+        grant(player, "food", 3)
+
+
+def A054_after_play(_game, player) -> None:
+    grant(player, "food", 5)
+
+
+def A054_after_return_home(game, player) -> None:
+    from oyster_omelette.harvest import is_harvest_round
+
+    if game is None or is_harvest_round(game.round):
+        return
+    if player.food >= 1:
+        player.food -= 1
+    else:
+        player.begging += 1
+
+
+def A059_after_harvest_crops(game, player) -> None:
+    if getattr(player, "harvested_veg", 0) < 1:
+        return
+    if player.vegetable >= 4:
+        player.vegetable -= 1
+        grant(player, "food", 6)
+    elif player.vegetable >= 3 and not _skipped(game, "A059"):
+        player.vegetable -= 1
+        grant(player, "food", 6)
+
+
+def A061_after_harvest_crops(_game, player) -> None:
+    from oyster_omelette.majors import owns
+
+    if player.grain < 1:
+        return
+    food = 0
+    if "clay_oven" in player.majors:
+        food = 5
+    elif "stone_oven" in player.majors:
+        food = 4
+    elif owns(player, "hearth"):
+        food = 3
+    elif owns(player, "fireplace") or player.has_fireplace or "A060" in player.minors_played:
+        food = 2
+    if food <= 0:
+        return
+    player.grain -= 1
+    grant(player, "food", food)
+
+
+def A062_after_harvest_feed(_game, player) -> None:
+    used = min(3, player.grain)
+    if used < 1:
+        return
+    player.grain -= used
+    grant(player, "food", 3)
+    player.bonus_points += used - 1
+
+
+def A070_after_return_home(game, player) -> None:
+    from oyster_omelette.harvest import is_harvest_round
+
+    if game is None or is_harvest_round(game.round):
+        return
+    for row in player.farm.cells:
+        for cell in row:
+            if cell.crop != "vegetable" or cell.crop_count <= 0:
+                continue
+            cell.crop_count -= 1
+            if cell.crop_count == 0:
+                cell.crop = None
+            grant(player, "vegetable", 1)
+            return
+
+
+def A072_after_space(_game, player, space_id: str) -> None:
+    if space_id not in {"western_quarry", "eastern_quarry"}:
+        return
+    for row in player.farm.cells:
+        for cell in row:
+            if cell.kind == CellKind.FIELD and cell.crop and cell.crop_count > 0:
+                cell.crop_count += 1
+
+
+def A073_after_used(game, player, _count: int) -> None:
+    from oyster_omelette.effects import after_sow, before_sow
+    from oyster_omelette.farmyard import sow_fields
+
+    before_sow(game, player, "")
+    before = {"grain": player.grain, "vegetable": player.vegetable}
+    sow_fields(player, None)
+    planted = {
+        "grain": before["grain"] - player.grain,
+        "vegetable": before["vegetable"] - player.vegetable,
+    }
+    after_sow(game, player, planted)
+
+
+def A077_after_play(_game, player) -> None:
+    grant(player, "clay", 1)
+
+
+def A077_after_any(_game, holder, _actor, space_id: str) -> None:
+    if space_id == "wild_boar":
+        grant(holder, "clay", 2)
+
+
+def A093_after_rooms(_game, player, _count: int) -> None:
+    from oyster_omelette.effects import family_room_capacity
+
+    if player.wood < 1 or player.grain < 1:
+        return
+    if player.family_size() >= 5:
+        return
+    if family_room_capacity(player) <= player.family_size():
+        return
+    player.wood -= 1
+    player.grain -= 1
+    player.family_members += 1
+    player.newborns_this_round += 1
+
+
+def A095_after_space(game, player, space_id: str) -> None:
+    if space_id != "fishing" or getattr(player, "take_amount", 99) > 2:
+        return
+    from oyster_omelette.cards import play_minor
+    from oyster_omelette.majors import choose_major, take_major
+    from oyster_omelette.picks import first_playable_minor
+
+    supply = game.major_supply if game is not None else []
+    major = choose_major(player, supply)
+    if major:
+        take_major(player, supply, major, game)
+        return
+    minor = first_playable_minor(player, game)
+    if minor:
+        play_minor(player, minor, game)
+
+
+def A096_wood_and_minor(game, player) -> None:
+    grant(player, "wood", 1)
+    _play_free_minor(game, player)
+
+
+def A096_after_play(game, player) -> None:
+    A096_wood_and_minor(game, player)
+
+
+def A096_after_round_start(game, player) -> None:
+    if game is not None and getattr(game, "stone_space_appeared", False):
+        A096_wood_and_minor(game, player)
+
+
+def A097_replace_bake(game, player) -> bool:
+    return _play_free_occupation(game, player)
+
+
+def _accum_people_returning(game, player) -> int:
+    index = game.players.index(player)
+    total = 0
+    for space in game.board.spaces.values():
+        if space.resource is None:
+            continue
+        if space.occupant == index:
+            total += 1
+        if getattr(space, "shared_occupant", None) == index:
+            total += 1
+    return total
+
+
+def A100_before_return_home(game, player) -> None:
+    if game is None or player.food < 1:
+        return
+    if _accum_people_returning(game, player) < 3:
+        return
+    player.food -= 1
+    player.bonus_points += 1
+
+
+def A131_after_improvement(game, player) -> None:
+    if getattr(player, "just_major", "") not in {"joinery", "pottery", "basketmaker"}:
+        return
+    for _ in range(2):
+        if not _play_free_occupation(game, player):
+            return
+
+
+def A137_after_space(game, player, space_id: str) -> None:
+    if game is None:
+        return
+    other_id = {"sheep": "reed_bank", "reed_bank": "sheep"}.get(space_id)
+    if other_id is None:
+        return
+    other = game.space(other_id)
+    if other is None or other.accumulated < 1:
+        return
+    other.accumulated -= 1
+    resource = "reed" if other_id == "reed_bank" else "sheep"
+    grant(player, resource, 1)
+
+
+def A140_after_space(game, player, space_id: str) -> None:
+    if game is None:
+        return
+    others = {
+        "clay_pit": ("hollow_3p", "hollow_4p"),
+        "hollow_3p": ("clay_pit",),
+        "hollow_4p": ("clay_pit",),
+    }.get(space_id)
+    if others is None:
+        return
+    clay = 0
+    for sid in others:
+        space = game.space(sid)
+        if space is not None:
+            clay += space.accumulated
+    grant(player, "food", clay)
+
+
+def A142_after_any(_game, holder, actor, space_id: str) -> None:
+    if space_id != "reed_bank":
+        return
+    if getattr(actor, "take_amount", 0) < 2:
+        return
+    grant(holder, "grain", 1)
+
+
+def A149_after_space(game, player, space_id: str) -> None:
+    if space_id != "traveling_players":
+        return
+    from oyster_omelette.effects import after_rooms_built, can_afford_room, pay_for_room
+    from oyster_omelette.farmyard import build_one_room, first_legal_room
+
+    player.reed_discount = 1
+    rooms = 0
+    try:
+        while can_afford_room(player) and first_legal_room(player.farm) is not None:
+            pay_for_room(player)
+            build_one_room(player.farm)
+            rooms += 1
+    finally:
+        player.reed_discount = 0
+    if rooms:
+        after_rooms_built(game, player, rooms)
+
+
+def _lessons_used(game) -> bool:
+    for sid in ("lessons", "lessons_3p", "lessons_4p"):
+        space = game.space(sid)
+        if space is not None and space.occupant is not None:
+            return True
+    return False
+
+
+def A152_before_return_home(game, player) -> None:
+    if game is None or _lessons_used(game):
+        return
+    if player.food < 1 or not player.occupations_hand:
+        return
+    player.food -= 1
+    _play_free_occupation(game, player)
+
+
+def A158_after_any(_game, holder, actor, space_id: str) -> None:
+    if space_id != "traveling_players" or holder is actor:
+        return
+    if holder.grain >= 1:
+        holder.grain -= 1
+        grant(holder, "food", 4)
+    elif holder.sheep >= 1:
+        holder.sheep -= 1
+        grant(holder, "food", 5)
+    elif holder.vegetable >= 1:
+        holder.vegetable -= 1
+        grant(holder, "food", 7)
+
+
+def A161_after_space(_game, player, space_id: str) -> None:
+    kind = ACCUM_KIND.get(space_id)
+    if not kind:
+        return
+    seen = player.accum_types_this_phase
+    if kind in seen:
+        grant(player, "vegetable", 1)
+    seen.add(kind)
+
+
+def A164_after_space(game, player, space_id: str) -> None:
+    if space_id not in WOOD_SPACES or player.wood < 1 or game is None:
+        return
+    player.wood -= 1
+    grant(player, "sheep", 1)
+    space = game.space(space_id)
+    if space is not None:
+        space.accumulated += 1
+
+
+def A166_before_harvest(_game, player) -> None:
+    from oyster_omelette.pastures import pasture_count
+
+    cost = max(0, 4 - pasture_count(player.farm))
+    if player.food < cost:
+        return
+    player.food -= cost
+    grant(player, "cattle", 1)
+
+
+def A167_after_space(_game, player, _space_id: str) -> None:
+    if getattr(player, "built_rooms_this_action", 0) < 1:
+        return
+    if getattr(player, "built_stables_this_action", 0) < 1:
+        return
+    material = player.farm.house_material()
+    if material == CellKind.STONE_ROOM:
+        grant(player, "cattle", 1)
+    elif material == CellKind.CLAY_ROOM:
+        grant(player, "wild_boar", 1)
+    else:
+        grant(player, "sheep", 1)
