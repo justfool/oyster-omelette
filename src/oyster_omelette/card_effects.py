@@ -2382,3 +2382,36 @@ def A162_after_any(game, holder, _actor, _space_id: str) -> None:
 def A162_use(_game, player) -> None:
     grant(player, "clay", 2)
     grant(player, "wood", 3)
+
+
+def A129_after_space(game, player, space_id: str) -> None:
+    other_id = {"farm_expansion": "grain_seeds", "grain_seeds": "farm_expansion"}.get(space_id)
+    if other_id is None or game is None or "A129_combo" in player.flags:
+        return
+    other = game.space(other_id)
+    if other is None:
+        return
+    from oyster_omelette.actions import cannot_use, resolve_space
+
+    if cannot_use(player, other, game):
+        return
+    player.flags.add("A129_combo")
+    try:
+        resolve_space(game, player, other)
+    finally:
+        player.flags.discard("A129_combo")
+
+
+def A130_reenter(player, space) -> bool:
+    if "A130_used" in player.flags:
+        return False
+    if getattr(player, "placed_this_round", 0) < 2:
+        return False
+    return space.id == getattr(player, "second_space_this_round", "")
+
+
+def A130_after_space(_game, player, space_id: str) -> None:
+    if space_id != getattr(player, "second_space_this_round", ""):
+        return
+    if getattr(player, "placed_this_round", 0) >= 3:
+        player.flags.add("A130_used")

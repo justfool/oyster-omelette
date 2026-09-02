@@ -414,6 +414,8 @@ def resolve_space(
     player.just_played_minor = False
     player.built_rooms_this_action = 0
     player.built_stables_this_action = 0
+    if getattr(player, "placed_this_round", 0) == 2:
+        player.second_space_this_round = space.id
     if game is not None:
         game.acting_space_id = space.id
         if space.resource is None and not getattr(game, "first_non_accum", ""):

@@ -530,13 +530,13 @@ Artifex 120（120）
     中文：岸邊匠
     費用：—    前提：—    分數：—    難度：6
     卡文：Each time another player uses the "Reed Bank" accumulation space, you can build a room: if you build a clay/stone room, you get a discount of 1 clay/2 stone.
-[ ] A129
+[x] A129
     來源：Artifex    種類：職業    旅行卡：否    人數：3+    分類：行動加強
     英文：Swagman
     中文：遊包客
     費用：—    前提：—    分數：—    難度：8
     卡文：Immediately after each time you use the "Farm Expansion" or "Grain Seeds" action space, you can use the respective other space with the same person (even if it is occupied).
-[ ] A130
+[x] A130
     來源：Artifex    種類：職業    旅行卡：否    人數：3+    分類：行動加強
     英文：Mummy's Boy
     中文：媽寶

@@ -188,6 +188,8 @@ class Game:
         for player in self.players:
             player.newborns_this_round = 0
             player.placed_this_round = 0
+            player.second_space_this_round = ""
+            player.flags.discard("A130_used")
             player.accum_types_this_phase.clear()
             if player.well_food_left > 0:
                 player.food += 1

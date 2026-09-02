@@ -642,6 +642,8 @@ AFTER_SPACE = {
     "A082": fx.A082_after_space,
     "A113": fx.A113_after_space,
     "A094": fx.A094_after_space,
+    "A129": fx.A129_after_space,
+    "A130": fx.A130_after_space,
     "A103": fx.A103_after_space,
     "A109": fx.A109_after_space,
     "A121": fx.A121_after_space,
@@ -882,6 +884,7 @@ SHARE_SPACE = {
 REENTER_SPACE = {
     "A025": fx.A025_reenter,
     "A094": fx.A094_share,
+    "A130": fx.A130_reenter,
 }
 KEEP_TURN = {
     "B024": fx.B024_keep_turn,

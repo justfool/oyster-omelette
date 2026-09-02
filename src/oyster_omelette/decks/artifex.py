@@ -140,6 +140,8 @@ ARTIFEX_CARDS = (
     occupation("A126", "匠頭"),
     occupation("A127", "寄宿客", players="3+"),
     occupation("A128", "岸邊匠", players="3+"),
+    occupation("A129", "遊包客", players="3+"),
+    occupation("A130", "媽寶", players="3+"),
     occupation("A131", "工藝教師", players="3+"),
     occupation("A132", "酒館主", players="3+"),
     occupation("A134", "全農", players="3+"),
