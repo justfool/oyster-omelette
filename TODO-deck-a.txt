@@ -44,13 +44,13 @@ Artifex 120（120）
     中文：食物籃
     費用：1 Reed    前提：2 Occupations and 2 Improvements    分數：—    難度：2
     卡文：You immediately get 1 grain and 1 vegetable.
-[ ] A010
+[x] A010
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：農場規劃
     英文：Wooden Shed
     中文：木棚
     費用：2 Wood,1 Reed    前提：Still in Wooden House    分數：—    難度：7
     卡文：This card can only be played via a "Major Improvement" action. It provides room for one person. You may no longer renovate.
-[ ] A011
+[x] A011
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：農場規劃
     英文：Mud Patch
     中文：泥地
@@ -98,7 +98,7 @@ Artifex 120（120）
     中文：親友居
     費用：—    前提：1 Occupation    分數：—    難度：6
     卡文：Each time you take a "Build Rooms" action while having more rooms than people already, you also get a "Family Growth" action and 1 food.
-[ ] A022
+[x] A022
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：行動加強
     英文：Telegram
     中文：電報
@@ -110,7 +110,7 @@ Artifex 120（120）
     中文：石材行
     費用：2 Clay,1 Reed    前提：—    分數：1    難度：6
     卡文：Immediately after each time you use a "Quarry" accumulation space, you get a "Major or Minor Improvement" action during which you must spend at least 1 stone.
-[ ] A025
+[x] A025
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：行動加強
     英文：Bassinet
     中文：搖籃
@@ -122,7 +122,7 @@ Artifex 120（120）
     中文：設爐地
     費用：—    前提：Both Fireplace and Cooking Hearth    分數：—    難度：5
     卡文：When you play this card, you get 2 wood and you can immediately build the "Clay Oven" or "Stone Oven" major improvement. Either way, it only costs you 1 clay and 1 stone.
-[ ] A028
+[x] A028
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：行動加強
     英文：Forest School
     中文：林間學堂
@@ -362,13 +362,13 @@ Artifex 120（120）
     中文：工作證
     費用：—    前提：3 Occupations    分數：—    難度：6
     卡文：Each time after you use an action space, you can take 1 building resource from a building resource accumulation space with at least 4 building resources on it.
-[ ] A084
+[x] A084
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：動物
     英文：Silage
     中文：青貯
     費用：—    前提：2 Fields    分數：—    難度：7
     卡文：In each returning home phase after which there is no harvest, you can pay exactly 1 grain—even from a field-to breed exactly one type of animal.
-[ ] A085
+[x] A085
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：農場規劃
     英文：Homekeeper
     中文：守家人
@@ -392,7 +392,7 @@ Artifex 120（120）
     中文：製床人
     費用：—    前提：—    分數：—    難度：5
     卡文：Each time you add rooms to your house, you can also pay 1 wood and 1 grain to immediately get a "Family Growth with Room Only" action.
-[ ] A094
+[x] A094
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：行動加強
     英文：Lazy Sowman
     中文：懶播人
@@ -518,7 +518,7 @@ Artifex 120（120）
     中文：匠頭
     費用：—    前提：—    分數：—    難度：4
     卡文：Each time before you use an action space card on round spaces 1/2/3/4, you get 1 wood/clay/reed/stone.
-[ ] A127
+[x] A127
     來源：Artifex    種類：職業    旅行卡：否    人數：3+    分類：農場規劃
     英文：Lodger
     中文：寄宿客
@@ -620,7 +620,7 @@ Artifex 120（120）
     中文：倉房管家
     費用：—    前提：—    分數：—    難度：4
     卡文：Each time you take exactly 2/3/4/5 food from a food accumulation space, you also get 1 stone/reed/clay/wood. (If you take 6 or more food, you do not get a bonus good).
-[ ] A148
+[x] A148
     來源：Artifex    種類：職業    旅行卡：否    人數：4+    分類：農場規劃
     英文：Woolgrower
     中文：養毛人
@@ -692,7 +692,7 @@ Artifex 120（120）
     中文：畦看守
     費用：—    前提：—    分數：—    難度：5
     卡文：Each time you use an accumulation space while already having used another accumulation space for the same type of good that work phase, you also get 1 vegetable.
-[ ] A162
+[x] A162
     來源：Artifex    種類：職業    旅行卡：否    人數：4+    分類：建材
     英文：Forest Tallyman
     中文：林計人

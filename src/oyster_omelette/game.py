@@ -206,6 +206,7 @@ class Game:
         self._reset_workers()
         self.work_phase = True
         self.harvested = False
+        self.first_non_accum = ""
         from oyster_omelette.effects import after_round_start
 
         for player in self.players:

@@ -100,6 +100,10 @@ def _assign_counts(counts: dict[str, int], player) -> dict[str, int]:
             for kind in ANIMAL_KINDS:
                 leftover_slots[kind] += unused
             break
+    from oyster_omelette.effects import extra_kind_capacity
+
+    for kind in ANIMAL_KINDS:
+        leftover_slots[kind] += take(kind, extra_kind_capacity(player, kind))
     return leftover_slots
 
 

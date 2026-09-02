@@ -294,8 +294,12 @@ def _chosen_minor_cost(player, card: Card, pay: str | None = None) -> dict[str, 
 
 
 def can_play_minor(player, card_id: str, game=None, pay: str | None = None) -> bool:
+    from oyster_omelette.effects import minor_space_allowed
+
     card = CARDS[card_id]
     if _chosen_minor_cost(player, card, pay) is None:
+        return False
+    if not minor_space_allowed(card_id, game):
         return False
     return _meets_prereq(player, card, game)
 
@@ -316,7 +320,9 @@ def can_play_occupation(player, card_id: str, game=None, space_id: str = "lesson
     card = CARDS.get(card_id)
     if card is None:
         return False
-    if player.food < lessons_food_cost(player, space_id):
+    from oyster_omelette.effects import can_afford_occupation
+
+    if not can_afford_occupation(player, space_id):
         return False
     return _meets_prereq(player, card, game)
 

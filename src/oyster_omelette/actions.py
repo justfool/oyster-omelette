@@ -371,10 +371,11 @@ def cannot_use(player, space, game=None) -> str:
     if space.id == "fences":
         return _fence_block_reason(player) or ""
     if space.id in {"lessons", "lessons_3p", "lessons_4p"}:
+        from oyster_omelette.effects import can_afford_occupation
+
         if not player.occupations_hand:
             return "cannot_play_occupation"
-        cost = _lessons_food_cost(player, space.id)
-        if player.food < cost:
+        if not can_afford_occupation(player, space.id):
             return "cannot_play_occupation"
     if space.id in {"sow_and_or_bake", "plow_and_or_sow"}:
         can_sow = _can_sow(player)
@@ -415,6 +416,8 @@ def resolve_space(
     player.built_stables_this_action = 0
     if game is not None:
         game.acting_space_id = space.id
+        if space.resource is None and not getattr(game, "first_non_accum", ""):
+            game.first_non_accum = space.id
     before_space(game, player, space.id)
     from oyster_omelette.scoring import unused_cells, unused_spaces
 
@@ -576,7 +579,9 @@ def _apply_space(
         return
 
     if space.id in {"lessons", "lessons_3p", "lessons_4p"}:
-        player.food -= _lessons_food_cost(player, space.id)
+        from oyster_omelette.effects import pay_occupation_cost
+
+        pay_occupation_cost(player, space.id)
         play_occupation(player, plan.occupation or player.occupations_hand[0], game)
         return
 

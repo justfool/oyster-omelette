@@ -329,6 +329,43 @@ def extra_house_capacity(player) -> int:
     return extra
 
 
+def extra_kind_capacity(player, kind: str) -> int:
+    extra = 0
+    for card_id in played_card_ids(player):
+        if card_id in EXTRA_KIND:
+            extra += EXTRA_KIND[card_id](player, kind)
+    return extra
+
+
+def minor_space_allowed(card_id: str, game) -> bool:
+    if card_id not in MINOR_ONLY_SPACE:
+        return True
+    space = getattr(game, "acting_space_id", "") if game is not None else ""
+    return space in MINOR_ONLY_SPACE[card_id]
+
+
+def can_afford_occupation(player, space_id: str) -> bool:
+    from oyster_omelette.cards import lessons_food_cost
+
+    cost = lessons_food_cost(player, space_id)
+    if player.food >= cost:
+        return True
+    for card_id in played_card_ids(player):
+        if card_id in PAY_OCCUPATION and PAY_OCCUPATION[card_id](player, cost, pay=False):
+            return True
+    return False
+
+
+def pay_occupation_cost(player, space_id: str) -> None:
+    from oyster_omelette.cards import lessons_food_cost
+
+    cost = lessons_food_cost(player, space_id)
+    for card_id in played_card_ids(player):
+        if card_id in PAY_OCCUPATION and PAY_OCCUPATION[card_id](player, cost, pay=True):
+            return
+    player.food -= cost
+
+
 def extra_family_rooms(player) -> int:
     extra = 0
     for card_id in played_card_ids(player):
@@ -354,7 +391,12 @@ def after_fence(game, player, cells) -> None:
 def can_share_space(player, space, player_index: int) -> bool:
     if space.shared_occupant is not None:
         return False
-    if space.occupant is None or space.occupant == player_index:
+    if space.occupant is None:
+        return False
+    if space.occupant == player_index:
+        for card_id in played_card_ids(player):
+            if card_id in REENTER_SPACE and REENTER_SPACE[card_id](player, space):
+                return True
         return False
     for card_id in played_card_ids(player):
         if card_id in SHARE_SPACE and SHARE_SPACE[card_id](player, space):
@@ -599,6 +641,7 @@ AFTER_SPACE = {
     "A081": fx.A081_after_space,
     "A082": fx.A082_after_space,
     "A113": fx.A113_after_space,
+    "A094": fx.A094_after_space,
     "A103": fx.A103_after_space,
     "A109": fx.A109_after_space,
     "A121": fx.A121_after_space,
@@ -638,6 +681,7 @@ AFTER_ANY_SPACE = {
     "A158": fx.A158_after_any,
     "A159": fx.A159_after_any,
     "A160": fx.A160_after_any,
+    "A162": fx.A162_after_any,
 }
 AFTER_PLAY = {
     "A019": fx.A019_after_play,
@@ -660,6 +704,9 @@ AFTER_PLAY = {
     "A135": fx.A135_after_play,
     "A136": fx.A136_after_play,
     "A144": fx.A144_after_play,
+    "A010": fx.A010_after_play,
+    "A011": fx.A011_after_play,
+    "A022": fx.A022_after_play,
     "A001": fx.A001_after_play,
     "A002": fx.A002_after_play,
     "A004": fx.A004_after_play,
@@ -754,6 +801,7 @@ BEFORE_RETURN_HOME = {
     "A152": fx.A152_before_return_home,
     "A035": fx.A035_before_return_home,
     "A151": fx.A151_before_return_home,
+    "A127": fx.A127_before_return_home,
 }
 AFTER_BAKE = {
     "A030": fx.A030_after_bake,
@@ -818,6 +866,7 @@ AFTER_RETURN_HOME = {
     "A070": fx.A070_after_return_home,
     "A029": fx.A029_after_return_home,
     "A058": fx.A058_after_return_home,
+    "A084": fx.A084_after_return_home,
 }
 AFTER_FENCE = {
     "A068": fx.A068_after_fence,
@@ -827,15 +876,35 @@ AFTER_FENCE = {
 }
 SHARE_SPACE = {
     "A026": fx.A026_share,
+    "A028": fx.A028_share,
+    "A094": fx.A094_share,
+}
+REENTER_SPACE = {
+    "A025": fx.A025_reenter,
+    "A094": fx.A094_share,
 }
 KEEP_TURN = {
     "B024": fx.B024_keep_turn,
+    "A094": fx.A094_keep_turn,
 }
 EXTRA_HOUSE = {
     "A086": fx.A086_house,
 }
 EXTRA_FAMILY = {
     "B010": fx.B010_family,
+    "A010": fx.A010_family,
+    "A085": fx.A085_family,
+    "A127": fx.A127_family,
+}
+EXTRA_KIND = {
+    "A011": fx.A011_kind,
+    "A148": fx.A148_kind,
+}
+MINOR_ONLY_SPACE = {
+    "A010": {"major_or_minor", "renovation"},
+}
+PAY_OCCUPATION = {
+    "A028": fx.A028_pay,
 }
 SHARED_SCORE = {
     "B136": fx.B136_shared_score,
@@ -869,6 +938,7 @@ AFTER_CELLS_USED = {
 }
 CARD_SPACE = {
     "A039": fx.A039_use,
+    "A162": fx.A162_use,
 }
 BEFORE_OTHER_SOW = {
     "A132": fx.A132_before_other_sow,
