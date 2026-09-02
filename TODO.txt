@@ -169,7 +169,7 @@
 [x] 基本盒 96 張（A 48 + B 48）全部登錄 → TODO-deck-base.txt  (2026-08-25)
 [x] Artifex 120/120；發牌仍 toy／base；A004 TUI 可選付食或小麥  (2026-09-03)
 [x] 開局可指定職業／次要手牌：指定的放最前，不足補滿 7 張。Game.setup(occupations=／minors=) 與 CLI --occupations／--minors  (2026-08-31)
-[x] 卡牌說明：card_text_data.py 由 database/gen_card_text.py 產生，基本盒 96 張職業／次要中英說明齊（中文 UGG、英文 CSV 修訂版）；master-detail 右側可捲動、L 切中/EN、預設中文。  (2026-08-25)
+[x] 卡牌說明：card_text_data.py 由 database/gen_card_text.py 產生；已登錄 A／B 卡中英說明齊（中文 UGG、英文 CSV 修訂版，含 Artifex 120）；master-detail 右側可捲動、L 切中/EN、預設中文。  (2026-09-03)
 
 -- 計分 --
 [x] 田、牧場、小麥、蔬菜、羊、豬、牛分數表

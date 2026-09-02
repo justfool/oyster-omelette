@@ -52,3 +52,10 @@ def test_detail_text_for_card_without_translation_has_no_section():
 def test_detail_text_for_major_keeps_existing_effect():
     body = card_detail_text("fireplace_2", DEFAULT_THEME)
     assert "烤麵包" in body
+
+
+def test_artifex_late_cards_have_chinese_text():
+    assert card_text("A003", "zh")
+    assert card_text("A129", "zh")
+    assert "說明（中文）" in card_detail_text("A003", DEFAULT_THEME)
+    assert "說明（中文）" in card_detail_text("A162", DEFAULT_THEME)
