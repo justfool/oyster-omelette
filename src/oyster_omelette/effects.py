@@ -36,28 +36,170 @@ OPTIONAL_PROMPTS = {
     "A090": "付 1 食耕 1 田？",
     "B089": "花 1 木蓋 1 間畜舍？",
     "B123": "付食換石頭？",
+    "A003": "隨機免費打一張職業？",
+    "A013": "免費翻修房屋？",
+    "A015": "付 1 木蓋 1 間畜舍？",
+    "A017": "犁 1 塊田？",
+    "A018": "再犁 2 塊田？",
+    "A023": "立刻蓋須付石頭的發展？",
+    "A027": "付 1 磚 1 石蓋烤爐？",
+    "A029": "付 1 小麥換 1 獎勵分（其他人各得 1 食）？",
+    "A034": "付 1 木與 1 圍籬換 2 食與 1 分？",
+    "A036": "用食物換獎勵分？",
+    "A040": "拿到的黏土立刻換成 2 食？",
+    "A048": "把 1 木換成 3 食？",
+    "A058": "從田裡拿 1 蔬菜換成 3 食與 1 分？",
+    "A059": "把 1 蔬菜變成 6 食？",
+    "A061": "收田後烤剛好 1 小麥？",
+    "A062": "餵食時用小麥換 3 食與獎勵分？",
+    "A070": "從田裡移 1 蔬菜到供應？",
+    "A082": "從堆了至少 4 的建材格拿 1 個？",
+    "A084": "付 1 小麥繁殖一種動物？",
+    "A093": "付 1 木 1 小麥生育？",
+    "A094": "拒絕播種後再放一個工人？",
+    "A095": "接著蓋主要或次要發展？",
+    "A097": "改打一張免費職業、不烤麵包？",
+    "A100": "付 1 食買 1 獎勵分？",
+    "A128": "用折扣蓋 1 間房？",
+    "A129": "同一人連用另一格（擴建／小麥種子）？",
+    "A132": "給對方 1 小麥換 1 獎勵分？",
+    "A137": "從另一格拿 1 個貨物？",
+    "A142": "拿 1 小麥（蘆葦灘拿走至少 2）？",
+    "A149": "賣藝後接著蓋房（少付 1 蘆）？",
+    "A150": "別人賣藝時你蓋房／畜舍／圍籬？",
+    "A151": "使用那張空著的回合卡？",
+    "A152": "付 1 食打一張職業？",
+    "A154": "給對方 1 小麥換 1 獎勵分？",
+    "A156": "付對方 1 食，從供應拿同種貨物？",
+    "A158": "把小麥／羊／蔬菜換成食物？",
+    "A159": "給對方 1 木換食物？",
+    "A164": "把 1 木換成 1 羊、木放回格上？",
+    "A166": "收成前買 1 牛？",
 }
 
-_WOOD_OPTIONAL = ("A056", "A108")
+_WOOD_OPTIONAL = ("A056", "A108", "A015", "A048", "A164")
 OPTIONAL_SPACE_CARDS = {
     "forest": _WOOD_OPTIONAL,
     "grove_3p": _WOOD_OPTIONAL,
     "grove_4p": _WOOD_OPTIONAL,
     "copse_4p": _WOOD_OPTIONAL,
-    "fishing": ("A138",),
-    "sheep": ("A147",),
-    "wild_boar": ("A147",),
-    "cattle": ("A147",),
+    "fishing": ("A138", "A095"),
+    "sheep": ("A147", "A017", "A137"),
+    "wild_boar": ("A147", "A017"),
+    "cattle": ("A147", "A017"),
     "family_growth": ("A092",),
     "family_growth_without_room": ("A092",),
-    "grain_seeds": ("B166",),
+    "grain_seeds": ("B166", "A129"),
+    "farm_expansion": ("A093", "A129", "A040"),
+    "farmland": ("A018", "A040"),
+    "plow_and_or_sow": ("A018",),
+    "sow_and_or_bake": ("A097", "A094"),
+    "fences": ("A034", "A040"),
+    "western_quarry": ("A023",),
+    "eastern_quarry": ("A023",),
+    "reed_bank": ("A137", "A142"),
+    "traveling_players": ("A149",),
+    "renovation_and_fences": ("A034",),
+}
+OPTIONAL_ON_PLAY = ("A003", "A013", "A027", "A036")
+OPTIONAL_ANY_SPACE = {
+    "traveling_players": ("A150", "A154", "A158", "A160"),
+    "reed_bank": ("A128", "A142", "A156", "A159"),
+    "fishing": ("A154", "A159"),
+    "sow_and_or_bake": ("A132",),
+    "plow_and_or_sow": ("A132",),
+    "sheep": ("A156",),
+    "wild_boar": ("A156",),
+    "western_quarry": ("A156",),
+    "eastern_quarry": ("A156",),
 }
 
 
-def optional_cards_on_space(player, space_id: str) -> list[str]:
+def optional_cards_on_space(player, space_id: str, game=None) -> list[str]:
     """這位玩家在這格可以選要不要發動的卡。"""
     owned = set(played_card_ids(player))
-    return [card_id for card_id in OPTIONAL_SPACE_CARDS.get(space_id, ()) if card_id in owned]
+    cards = [card_id for card_id in OPTIONAL_SPACE_CARDS.get(space_id, ()) if card_id in owned]
+    if game is not None and "A082" in owned:
+        from oyster_omelette.card_effects import BUILDING_ACCUM
+
+        if any(
+            (space := game.space(sid)) is not None and space.accumulated >= 4
+            for sid in BUILDING_ACCUM
+        ):
+            cards.append("A082")
+    return cards
+
+
+def optional_any_cards(game, actor, space_id: str) -> list[str]:
+    """其他玩家（以及部分自己）在這格可選要不要發動的卡。"""
+    pending = []
+    seen: set[str] = set()
+    for holder in game.players:
+        if holder is actor:
+            continue
+        owned = set(played_card_ids(holder))
+        for card_id in OPTIONAL_ANY_SPACE.get(space_id, ()):
+            if card_id in owned and card_id not in seen:
+                seen.add(card_id)
+                pending.append(card_id)
+    return pending
+
+
+def optional_on_play(card_id: str) -> bool:
+    return card_id in OPTIONAL_ON_PLAY
+
+
+def optional_on_return_home(game) -> list[str]:
+    from oyster_omelette.harvest import is_harvest_round
+
+    pending = []
+    seen: set[str] = set()
+
+    def add(card_id: str) -> None:
+        if card_id not in seen:
+            seen.add(card_id)
+            pending.append(card_id)
+
+    harvest = is_harvest_round(game.round)
+    for player in game.players:
+        ids = set(played_card_ids(player))
+        if "A029" in ids and player.grain >= 1:
+            add("A029")
+        if "A058" in ids and game.round in {8, 10, 12}:
+            add("A058")
+        if "A070" in ids and not harvest:
+            add("A070")
+        if "A084" in ids and not harvest:
+            add("A084")
+        if "A100" in ids and player.food >= 1:
+            add("A100")
+        if "A152" in ids and player.food >= 1 and player.occupations_hand:
+            add("A152")
+        if "A151" in ids:
+            add("A151")
+    return pending
+
+
+def optional_on_harvest(game) -> list[str]:
+    pending = []
+    seen: set[str] = set()
+
+    def add(card_id: str) -> None:
+        if card_id not in seen:
+            seen.add(card_id)
+            pending.append(card_id)
+
+    for player in game.players:
+        ids = set(played_card_ids(player))
+        if "A061" in ids:
+            add("A061")
+        if "A062" in ids:
+            add("A062")
+        if "A166" in ids:
+            add("A166")
+        if "A059" in ids:
+            add("A059")
+    return pending
 
 
 def before_space(game, player, space_id: str) -> None:
@@ -102,7 +244,7 @@ def after_play(game, player, card_id: str) -> None:
 
     if game is not None:
         player._game = game
-    if card_id in AFTER_PLAY and not skipped(game, card_id):
+    if card_id in AFTER_PLAY:
         AFTER_PLAY[card_id](game, player)
     card = CARDS.get(card_id)
     if card is not None and card.kind == "occupation":
@@ -201,8 +343,6 @@ def after_cells_used(game, player, cells: set[tuple[int, int]]) -> None:
     if not cells:
         return
     for card_id in played_card_ids(player):
-        if skipped(game, card_id):
-            continue
         if card_id in AFTER_CELLS_USED:
             AFTER_CELLS_USED[card_id](game, player, cells)
 
@@ -273,6 +413,8 @@ def after_animals(player) -> None:
 def before_return_home(game) -> None:
     for player in game.players:
         for card_id in played_card_ids(player):
+            if skipped(game, card_id):
+                continue
             if card_id in BEFORE_RETURN_HOME:
                 BEFORE_RETURN_HOME[card_id](game, player)
 
@@ -281,6 +423,8 @@ def after_rooms_built(game, player, count: int) -> None:
     if count <= 0:
         return
     for card_id in played_card_ids(player):
+        if skipped(game, card_id):
+            continue
         if card_id in AFTER_ROOMS:
             AFTER_ROOMS[card_id](game, player, count)
     if game is None:
@@ -384,6 +528,8 @@ def family_room_capacity(player) -> int:
 
 def after_fence(game, player, cells) -> None:
     for card_id in played_card_ids(player):
+        if skipped(game, card_id):
+            continue
         if card_id in AFTER_FENCE:
             AFTER_FENCE[card_id](game, player, cells)
 
@@ -430,6 +576,8 @@ def shared_bonus_on_score(player) -> int:
 def after_return_home(game) -> None:
     for player in game.players:
         for card_id in played_card_ids(player):
+            if skipped(game, card_id):
+                continue
             if card_id in AFTER_RETURN_HOME:
                 AFTER_RETURN_HOME[card_id](game, player)
 

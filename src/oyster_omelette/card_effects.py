@@ -1447,6 +1447,8 @@ def _play_free_minor(game, player) -> None:
 
 
 def A003_after_play(game, player) -> None:
+    if _skipped(game, "A003"):
+        return
     pool = list(player.occupations_hand[:3])
     if not pool:
         return
@@ -1460,6 +1462,8 @@ def A013_after_play(game, player) -> None:
     from oyster_omelette.farmyard import renovate_house
 
     grant(player, "clay", 3)
+    if _skipped(game, "A013"):
+        return
     before = player.farm.house_material()
     if before == CellKind.STONE_ROOM:
         return
@@ -1508,6 +1512,8 @@ def A017_after_space(_game, player, space_id: str) -> None:
 
 def A027_after_play(game, player) -> None:
     grant(player, "wood", 2)
+    if _skipped(game, "A027"):
+        return
     if game is None or player.clay < 1 or player.stone < 1:
         return
     for oven in ("clay_oven", "stone_oven"):
@@ -1539,6 +1545,8 @@ def A034_after_fence(game, player, _cells) -> None:
 
 
 def A036_after_play(game, player) -> None:
+    if _skipped(game, "A036"):
+        return
     from oyster_omelette.harvest import HARVEST_ROUNDS
 
     done = 0
@@ -1975,7 +1983,7 @@ def A040_after_play(_game, player) -> None:
     player.tokens["A040"] = unused_cells(player)
 
 
-def A040_after_cells(_game, player, cells: set[tuple[int, int]]) -> None:
+def A040_after_cells(game, player, cells: set[tuple[int, int]]) -> None:
     marked = player.tokens.get("A040")
     if not marked:
         return
@@ -1984,6 +1992,8 @@ def A040_after_cells(_game, player, cells: set[tuple[int, int]]) -> None:
             continue
         marked.discard(spot)
         grant(player, "clay", 1)
+        if _skipped(game, "A040"):
+            continue
         if player.clay >= 1:
             player.clay -= 1
             grant(player, "food", 2)

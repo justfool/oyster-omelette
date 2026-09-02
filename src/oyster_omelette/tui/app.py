@@ -733,7 +733,40 @@ class OysterOmeletteApp(App):
         if not self.game.work_phase and not self.game.god_mode:
             self.note("現在不在工作階段。")
             return
-        result = self.game.return_home()
+        if not self.game.god_mode:
+            for player in self.game.players:
+                if player.unplaced_workers > 0:
+                    self.note("還有工人沒放完，不能回家。")
+                    return
+        from oyster_omelette.effects import optional_on_return_home
+
+        pending = optional_on_return_home(self.game)
+        if pending:
+            self._ask_return_home_cards(pending)
+            return
+        self._finish_go_home()
+
+    def _ask_return_home_cards(self, pending: list[str]) -> None:
+        from oyster_omelette.effects import OPTIONAL_PROMPTS
+
+        card_id = pending[0]
+        rest = pending[1:]
+        question = OPTIONAL_PROMPTS.get(card_id, "發動這張卡的效果？")
+        options = [("做（預設）", False), ("跳過", True)]
+
+        def on_confirm(index: int) -> None:
+            if options[index][1]:
+                self.game.skip_cards.add(card_id)
+            if rest:
+                self._ask_return_home_cards(rest)
+            else:
+                self._finish_go_home()
+
+        self.push_screen(ChoiceScreen(question, options, self.look, on_confirm))
+
+    def _finish_go_home(self) -> None:
+        result = self.game.return_home(force=self.game.god_mode)
+        self.game.skip_cards.clear()
         if not result.ok:
             self.note("還有工人沒放完，不能回家。")
             return
@@ -890,8 +923,39 @@ class OysterOmeletteApp(App):
         if self.game.harvested and not self.game.god_mode:
             self.note("這一回合已經收成過了。")
             return
+        from oyster_omelette.effects import optional_on_harvest
+
+        pending = optional_on_harvest(self.game)
+        if pending:
+            self._ask_harvest_cards(pending)
+            return
+        self._finish_harvest()
+
+    def _ask_harvest_cards(self, pending: list[str]) -> None:
+        from oyster_omelette.effects import OPTIONAL_PROMPTS
+
+        card_id = pending[0]
+        rest = pending[1:]
+        question = OPTIONAL_PROMPTS.get(card_id, "發動這張卡的效果？")
+        options = [("做（預設）", False), ("跳過", True)]
+
+        def on_confirm(index: int) -> None:
+            if options[index][1]:
+                self.game.skip_cards.add(card_id)
+            if rest:
+                self._ask_harvest_cards(rest)
+            else:
+                self._finish_harvest()
+
+        self.push_screen(ChoiceScreen(question, options, self.look, on_confirm))
+
+    def _finish_harvest(self) -> None:
+        if self.game.harvested and not self.game.god_mode:
+            self.note("這一回合已經收成過了。")
+            return
         before = [player.begging for player in self.game.players]
         self.game.harvest()
+        self.game.skip_cards.clear()
         bits = []
         for index, player in enumerate(self.game.players):
             gained = player.begging - before[index]
@@ -1569,9 +1633,15 @@ class OysterOmeletteApp(App):
         self._commit_place(space_id, target, picks, cells)
 
     def _optional_card_queue(self, player, space_id: str, picks) -> list[str]:
-        from oyster_omelette.effects import optional_cards_on_space, played_card_ids
+        from oyster_omelette.effects import (
+            optional_any_cards,
+            optional_cards_on_space,
+            optional_on_play,
+            played_card_ids,
+        )
 
-        pending = optional_cards_on_space(player, space_id)
+        pending = optional_cards_on_space(player, space_id, self.game)
+        pending.extend(optional_any_cards(self.game, player, space_id))
         if space_id in {"fences", "renovation_and_fences"} and "A016" in played_card_ids(player):
             pending.append("A016")
         if space_id == "day_laborer" and "A114" in played_card_ids(player) and self.game.round >= 6:
@@ -1582,13 +1652,8 @@ class OysterOmeletteApp(App):
             pending.append("B156")
         if isinstance(picks, CardPicks) and picks.occupation == "B123":
             pending.append("B123")
-        if space_id == "traveling_players":
-            from oyster_omelette.effects import played_card_ids as played_of
-
-            for other in self.game.players:
-                if other is not player and "A160" in played_of(other):
-                    pending.append("A160")
-                    break
+        if isinstance(picks, CardPicks) and picks.minor and optional_on_play(picks.minor):
+            pending.append(picks.minor)
         return pending
 
     def _ask_card_skips(
