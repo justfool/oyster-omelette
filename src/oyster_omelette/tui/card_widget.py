@@ -56,6 +56,9 @@ PREREQ_ZH: dict[str, str] = {
     "2 Grain in Your Supply": "供應剩 2 小麥",
     "No Field Tiles": "沒有農田",
     "1 Pasture": "1 塊牧場",
+    "2 Fields": "2 塊田",
+    "At Most 7 Unused Farmyard Spaces": "最多 7 格空地",
+    "At Least 1 Fence in Supply": "供應還有圍籬",
 }
 
 

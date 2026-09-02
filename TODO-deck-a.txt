@@ -80,7 +80,7 @@ Artifex 120（120）
     中文：開墾犁
     費用：1 Wood    前提：—    分數：—    難度：5
     卡文：After the next time you take animals from an accumulation space and accommodate all of them on your farm, you can plow 1 field.
-[ ] A018
+[x] A018
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：農場規劃
     英文：Wheel Plow
     中文：輪犁
@@ -92,7 +92,7 @@ Artifex 120（120）
     中文：雙迴犁
     費用：1 Grain,(+1 Food)    前提：Play in Round 3 (5) or Before    分數：—    難度：4
     卡文：When you play this card, you can immediately plow up to 2 fields.
-[ ] A021
+[x] A021
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：行動加強
     英文：Family Friend Home
     中文：親友居
@@ -104,7 +104,7 @@ Artifex 120（120）
     中文：電報
     費用：2 Food    前提：At Least 1 Fence in Supply    分數：1    難度：7
     卡文：Add 1 to the current round for each fence in your supply and mark the corresponding round space. In that round only, you can place a person from your supply.
-[ ] A023
+[x] A023
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：行動加強
     英文：Stone Company
     中文：石材行
@@ -128,7 +128,7 @@ Artifex 120（120）
     中文：林間學堂
     費用：1 Wood,1 Clay    前提：—    分數：1    難度：7
     卡文：You can consider the "Lessons" action spaces not occupied. You can replace each food that an occupation costs with wood.
-[ ] A029
+[x] A029
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：分數
     英文：Ale-Benches
     中文：酒凳
@@ -152,7 +152,7 @@ Artifex 120（120）
     中文：修枝剪
     費用：1 Wood    前提：2 Occupations    分數：—    難度：5
     卡文：Each time you build 1 or more fences, you can also use this card to exchange 1 wood and 1 fence in your supply for 2 food and 1 bonus point.
-[ ] A035
+[x] A035
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：分數
     英文：Swimming Class
     中文：游泳課
@@ -170,13 +170,13 @@ Artifex 120（120）
     中文：框鋸
     費用：1 Wood    前提：—    分數：—    難度：4
     卡文：Each time you renovate, you can also pay 1 wood to get 1 bonus point and 1 grain.
-[ ] A039
+[x] A039
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：分數
     英文：Chapel
     中文：小聖堂
     費用：3 Wood,2 Clay    前提：2 Occupations    分數：3    難度：6
     卡文：This is an action space for all. A player who uses it gets 3 bonus points. If another player uses it, they must first pay you 1 grain.
-[ ] A040
+[x] A040
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：貨物
     英文：Potter's Yard
     中文：陶場
@@ -254,7 +254,7 @@ Artifex 120（120）
     中文：擠乳間
     費用：2 Wood    前提：At Least 4 Unused Farmyard Spaces    分數：1    難度：3
     卡文：When you play this card, if you have at least 1/3/4 sheep, you immediately get 2/3/4 food. The same applies if you have at least 1/2/3 cattle.
-[ ] A058
+[x] A058
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：食物
     英文：Asparagus Knife
     中文：蘆筍刀
@@ -350,13 +350,13 @@ Artifex 120（120）
     中文：園鋤
     費用：1 Wood    前提：—    分數：—    難度：3
     卡文：Each time you take an unconditional "Sow" action planting vegetables in at least 1 field, you get 1 clay and 1 stone.
-[ ] A081
+[x] A081
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：建材
     英文：Interim Storage
     中文：暫存倉
     費用：2 Food    前提：—    分數：—    難度：6
     卡文：Each time you use a clay/reed/stone accumulation space, place 1 wood/clay/reed on this card. At the start of rounds 7, 11, and 14, move all the goods on this card to your supply.
-[ ] A082
+[x] A082
     來源：Artifex    種類：次要    旅行卡：否    人數：—    分類：建材
     英文：Work Certificate
     中文：工作證
@@ -470,7 +470,7 @@ Artifex 120（120）
     中文：小販
     費用：—    前提：—    分數：—    難度：3
     卡文：Each time you take a "Major or Minor Improvement" action to play an improvement from your hand, you also get 3 food.
-[ ] A113
+[x] A113
     來源：Artifex    種類：職業    旅行卡：否    人數：1+    分類：作物
     英文：Heresy Teacher
     中文：異端教師
@@ -524,7 +524,7 @@ Artifex 120（120）
     中文：寄宿客
     費用：—    前提：—    分數：—    難度：7
     卡文：This card provides room for one person, but only until the returning home phase of round 9. If, by then, there is no room elsewhere for that person, remove it from play.
-[ ] A128
+[x] A128
     來源：Artifex    種類：職業    旅行卡：否    人數：3+    分類：農場規劃
     英文：Riparian Builder
     中文：岸邊匠
@@ -548,7 +548,7 @@ Artifex 120（120）
     中文：工藝教師
     費用：—    前提：—    分數：—    難度：5
     卡文：Each time after you build the major improvement "Joinery", "Pottery", and "Basketmaker's Workshop", you can play up to 2 occupations without paying an occupation cost.
-[ ] A132
+[x] A132
     來源：Artifex    種類：職業    旅行卡：否    人數：3+    分類：分數
     英文：Publican
     中文：酒館主
@@ -560,13 +560,13 @@ Artifex 120（120）
     中文：全農
     費用：—    前提：—    分數：—    難度：3
     卡文：When you play this card, you immediately get 1 wood and 1 clay. During scoring, you get 1 bonus point for each pasture you have holding the maximum number of animals.
-[ ] A135
+[x] A135
     來源：Artifex    種類：職業    旅行卡：否    人數：3+    分類：分數
     英文：Animal Reeve
     中文：牲口督
     費用：—    前提：—    分數：—    難度：6
     卡文：If there are still 1/3/6/9 complete rounds left to play, you immediately get 1/2/3/4 wood. During scoring, each player with 2+/3+/4+ animals of each type gets 1/3/5 bonus points.
-[ ] A136
+[x] A136
     來源：Artifex    種類：職業    旅行卡：否    人數：3+    分類：分數
     英文：Drudgery Reeve
     中文：苦工督
@@ -602,7 +602,7 @@ Artifex 120（120）
     中文：製繩人
     費用：—    前提：—    分數：—    難度：5
     卡文：Each time any player (including you) takes at least 2 reed from the "Reed Bank" accumulation space, you can choose to take 1 grain or buy 1 vegetable for 2 food.
-[ ] A144
+[x] A144
     來源：Artifex    種類：職業    旅行卡：否    人數：3+    分類：建材
     英文：Sequestrator
     中文：扣押人
@@ -632,13 +632,13 @@ Artifex 120（120）
     中文：房屋藝人
     費用：—    前提：—    分數：—    難度：5
     卡文：Each time you use the "Traveling Players" accumulation space, you also get a "Build Rooms" action. Each room you build during the action costs you 1 reed less.
-[ ] A150
+[x] A150
     來源：Artifex    種類：職業    旅行卡：否    人數：4+    分類：行動加強
     英文：Stagehand
     中文：場務
     費用：—    前提：—    分數：—    難度：6
     卡文：Each time another player uses the "Traveling Players" accumulation space, you can take your choice of a "Build Fences", "Build Stables", or "Build Rooms" action.
-[ ] A151
+[x] A151
     來源：Artifex    種類：職業    旅行卡：否    人數：4+    分類：行動加強
     英文：Minstrel
     中文：吟遊人
@@ -656,13 +656,13 @@ Artifex 120（120）
     中文：豬主
     費用：—    前提：—    分數：—    難度：3
     卡文：The first time after you play this card that you have 5 wild boars on your farm, you immediately get 3 bonus points.
-[ ] A154
+[x] A154
     來源：Artifex    種類：職業    旅行卡：否    人數：4+    分類：分數
     英文：Paymaster
     中文：出納
     費用：—    前提：—    分數：—    難度：6
     卡文：Each time another player uses a food accumulation space, you can give them 1 grain from your supply to get 1 bonus point.
-[ ] A156
+[x] A156
     來源：Artifex    種類：職業    旅行卡：否    人數：4+    分類：貨物
     英文：Buyer
     中文：買手
@@ -680,7 +680,7 @@ Artifex 120（120）
     中文：料理師
     費用：—    前提：—    分數：—    難度：5
     卡文：Each time another player uses the "Traveling Players" accumulation space, you can exchange your choice of 1 grain/sheep/vegetable for 4/5/7 food.
-[ ] A159
+[x] A159
     來源：Artifex    種類：職業    旅行卡：否    人數：4+    分類：食物
     英文：Joiner of the Sea
     中文：海上細木工

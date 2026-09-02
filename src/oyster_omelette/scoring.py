@@ -98,17 +98,21 @@ def vegetable_total(player) -> int:
     return total
 
 
-def unused_spaces(player) -> int:
+def unused_cells(player) -> set[tuple[int, int]]:
     from oyster_omelette.farmyard import CellKind
     from oyster_omelette.pastures import pasture_cells
 
     fenced = pasture_cells(player.farm)
-    total = 0
+    spots = set()
     for row_index, row in enumerate(player.farm.cells):
         for col_index, cell in enumerate(row):
             if cell.kind == CellKind.EMPTY and (row_index, col_index) not in fenced:
-                total += 1
-    return total
+                spots.add((row_index, col_index))
+    return spots
+
+
+def unused_spaces(player) -> int:
+    return len(unused_cells(player))
 
 
 def score_player(player) -> dict[str, int]:

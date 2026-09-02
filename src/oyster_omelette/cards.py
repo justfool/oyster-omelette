@@ -231,6 +231,16 @@ def _meets_prereq(player, card: Card, game=None) -> bool:
         return player.grain >= 2
     if prereq == "No Field Tiles":
         return player.farm.field_count() == 0
+    if prereq == "2 Fields":
+        return player.farm.field_count() >= 2
+    if prereq == "At Most 7 Unused Farmyard Spaces":
+        from oyster_omelette.scoring import unused_spaces
+
+        return unused_spaces(player) <= 7
+    if prereq == "At Least 1 Fence in Supply":
+        from oyster_omelette.pastures import MAX_FENCES
+
+        return player.farm.fences.used() < MAX_FENCES
     if prereq == "1 Pasture":
         from oyster_omelette.pastures import pasture_count
 

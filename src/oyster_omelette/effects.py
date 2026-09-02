@@ -197,6 +197,23 @@ def replace_bake_action(game, player) -> bool:
     return False
 
 
+def after_cells_used(game, player, cells: set[tuple[int, int]]) -> None:
+    if not cells:
+        return
+    for card_id in played_card_ids(player):
+        if skipped(game, card_id):
+            continue
+        if card_id in AFTER_CELLS_USED:
+            AFTER_CELLS_USED[card_id](game, player, cells)
+
+
+def resolve_card_space(game, player, space_id: str) -> bool:
+    if space_id in CARD_SPACE:
+        CARD_SPACE[space_id](game, player)
+        return True
+    return False
+
+
 def extra_sow_grain(player) -> int:
     extra = 0
     for card_id in played_card_ids(player):
@@ -209,6 +226,16 @@ def before_sow(game, player, space_id: str) -> None:
     for card_id in played_card_ids(player):
         if card_id in BEFORE_SOW:
             BEFORE_SOW[card_id](game, player, space_id)
+    if game is None or space_id not in {"sow_and_or_bake", "plow_and_or_sow"}:
+        return
+    for holder in game.players:
+        if holder is player:
+            continue
+        for card_id in played_card_ids(holder):
+            if skipped(game, card_id):
+                continue
+            if card_id in BEFORE_OTHER_SOW:
+                BEFORE_OTHER_SOW[card_id](game, holder, player, space_id)
 
 
 def after_sow(game, player, planted: dict[str, int]) -> None:
@@ -410,6 +437,9 @@ def room_cost(player) -> tuple[str, int, int]:
         amount, reed = 3, 2
     if resource == "stone":
         amount = max(0, amount - stone_discount(player, "room"))
+        amount = max(0, amount - getattr(player, "room_stone_discount", 0))
+    if resource == "clay":
+        amount = max(0, amount - getattr(player, "room_clay_discount", 0))
     reed = max(0, reed - getattr(player, "reed_discount", 0))
     return resource, amount, reed
 
@@ -564,6 +594,11 @@ AFTER_SPACE = {
     "A161": fx.A161_after_space,
     "A164": fx.A164_after_space,
     "A167": fx.A167_after_space,
+    "A018": fx.A018_after_space,
+    "A023": fx.A023_after_space,
+    "A081": fx.A081_after_space,
+    "A082": fx.A082_after_space,
+    "A113": fx.A113_after_space,
     "A103": fx.A103_after_space,
     "A109": fx.A109_after_space,
     "A121": fx.A121_after_space,
@@ -595,8 +630,13 @@ AFTER_SPACE = {
 AFTER_ANY_SPACE = {
     "A050": fx.A050_after_any,
     "A077": fx.A077_after_any,
+    "A128": fx.A128_after_any,
     "A142": fx.A142_after_any,
+    "A150": fx.A150_after_any,
+    "A154": fx.A154_after_any,
+    "A156": fx.A156_after_any,
     "A158": fx.A158_after_any,
+    "A159": fx.A159_after_any,
     "A160": fx.A160_after_any,
 }
 AFTER_PLAY = {
@@ -615,6 +655,11 @@ AFTER_PLAY = {
     "A054": fx.A054_after_play,
     "A077": fx.A077_after_play,
     "A096": fx.A096_after_play,
+    "A039": fx.A039_after_play,
+    "A040": fx.A040_after_play,
+    "A135": fx.A135_after_play,
+    "A136": fx.A136_after_play,
+    "A144": fx.A144_after_play,
     "A001": fx.A001_after_play,
     "A002": fx.A002_after_play,
     "A004": fx.A004_after_play,
@@ -665,6 +710,7 @@ AFTER_IMPROVEMENT = {
 }
 AFTER_ROUND_START = {
     "A096": fx.A096_after_round_start,
+    "A081": fx.A081_after_round_start,
     "A049": fx.A049_after_round_start,
     "A076": fx.A076_after_round_start,
     "B057": fx.B057_after_round_start,
@@ -696,6 +742,7 @@ AFTER_SOW = {
 }
 AFTER_PLOW = {
     "A105": fx.A105_after_plow,
+    "A144": fx.A144_after_plow,
 }
 AFTER_ANIMALS = {
     "A153": fx.A153_after_animals,
@@ -705,6 +752,8 @@ BEFORE_RETURN_HOME = {
     "A157": fx.A157_before_return_home,
     "A100": fx.A100_before_return_home,
     "A152": fx.A152_before_return_home,
+    "A035": fx.A035_before_return_home,
+    "A151": fx.A151_before_return_home,
 }
 AFTER_BAKE = {
     "A030": fx.A030_after_bake,
@@ -718,6 +767,7 @@ AFTER_ROOMS = {
     "A111": fx.A111_after_rooms,
     "A014": fx.A014_after_rooms,
     "A093": fx.A093_after_rooms,
+    "A021": fx.A021_after_rooms,
 }
 AFTER_RENOVATE = {
     "A037": fx.A037_after_renovate,
@@ -766,11 +816,14 @@ AFTER_RETURN_HOME = {
     "A053": fx.A053_after_return_home,
     "A054": fx.A054_after_return_home,
     "A070": fx.A070_after_return_home,
+    "A029": fx.A029_after_return_home,
+    "A058": fx.A058_after_return_home,
 }
 AFTER_FENCE = {
     "A068": fx.A068_after_fence,
     "A083": fx.A083_after_fence,
     "A034": fx.A034_after_fence,
+    "A144": fx.A144_after_fence,
 }
 SHARE_SPACE = {
     "A026": fx.A026_share,
@@ -786,6 +839,8 @@ EXTRA_FAMILY = {
 }
 SHARED_SCORE = {
     "B136": fx.B136_shared_score,
+    "A135": fx.A135_shared_score,
+    "A136": fx.A136_shared_score,
 }
 AFTER_ANY_ROOMS = {
     "B163": fx.B163_after_any_rooms,
@@ -808,4 +863,13 @@ AFTER_USED_CELLS = {
 }
 REPLACE_BAKE = {
     "A097": fx.A097_replace_bake,
+}
+AFTER_CELLS_USED = {
+    "A040": fx.A040_after_cells,
+}
+CARD_SPACE = {
+    "A039": fx.A039_use,
+}
+BEFORE_OTHER_SOW = {
+    "A132": fx.A132_before_other_sow,
 }

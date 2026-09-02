@@ -34,6 +34,7 @@ class Cell:
     stable: bool = False
     animal: str | None = None
     animal_count: int = 0
+    under_veg: int = 0
 
 
 @dataclass

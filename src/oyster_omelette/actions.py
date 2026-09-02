@@ -413,11 +413,19 @@ def resolve_space(
     player.just_played_minor = False
     player.built_rooms_this_action = 0
     player.built_stables_this_action = 0
+    if game is not None:
+        game.acting_space_id = space.id
     before_space(game, player, space.id)
-    from oyster_omelette.scoring import unused_spaces
+    from oyster_omelette.scoring import unused_cells, unused_spaces
 
     unused_before = unused_spaces(player)
+    unused_before_cells = unused_cells(player)
     _apply_space(game, player, space, target, cells, plan)
+    newly_used = unused_before_cells - unused_cells(player)
+    if newly_used:
+        from oyster_omelette.effects import after_cells_used
+
+        after_cells_used(game, player, newly_used)
     used = unused_before - unused_spaces(player)
     if used >= 2:
         from oyster_omelette.effects import after_used_cells
@@ -426,6 +434,7 @@ def resolve_space(
     after_space(game, player, space.id)
     if game is not None:
         game.space_plan = None
+        game.acting_space_id = ""
 
 
 def _apply_space(
@@ -581,4 +590,9 @@ def _apply_space(
         add_resource(player, "reed", 1)
         add_resource(player, "stone", 1)
         player.food += 1
+        return
+
+    from oyster_omelette.effects import resolve_card_space
+
+    if resolve_card_space(game, player, space.id):
         return
