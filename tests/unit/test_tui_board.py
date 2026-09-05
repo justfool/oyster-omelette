@@ -86,6 +86,32 @@ def test_round_cards_lay_out_in_single_row():
     assert cols == list(range(14))
 
 
+def test_round_card_14_stays_on_screen_when_selected():
+    """窄畫面選第 14 張回合卡時，格子要捲進可視範圍，不能只選得到卻看不到。"""
+    app = OysterOmeletteApp()
+    app.game = Game.setup(2, round_cards=list(DEFAULT_ROUND_CARDS))
+    app.game.prepare_round()
+
+    async def go():
+        async with app.run_test(size=(90, 40)) as pilot:
+            await pilot.pause()
+            board = app.query_one(BoardView)
+            card14 = next(
+                widget
+                for widget in board.query(ActionSpaceWidget)
+                if widget.slot.round_number == 14
+            )
+            board.select_identity(card14.slot.identity)
+            board.sync_selection()
+            await pilot.pause()
+            board_region = board.region
+            card_region = card14.region
+            assert card_region.x >= board_region.x
+            assert card_region.right <= board_region.right
+
+    asyncio.run(go())
+
+
 def test_round_card_face_down_shows_number_in_border_title():
     game = Game.setup(2, round_cards=list(DEFAULT_ROUND_CARDS))
     hidden = next(

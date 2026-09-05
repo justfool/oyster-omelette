@@ -72,6 +72,7 @@ class BoardView(Vertical):
         height: 1fr;
         border: heavy $accent;
         padding: 0 1 1 1;
+        overflow-x: auto;
         overflow-y: auto;
     }
     BoardView .zone-title {
@@ -86,7 +87,9 @@ class BoardView(Vertical):
     BoardView .space-row {
         height: 5;
         width: auto;
+        min-width: 100%;
         align: left middle;
+        overflow-x: hidden;
     }
     """
 
@@ -167,6 +170,9 @@ class BoardView(Vertical):
             widget.set_class(chosen, "selected")
             if chosen and self.focus_spaces:
                 widget.focus()
+                # immediate：選第 13／14 張時立刻把格子捲進行動板，不要等下一幀。
+                widget.scroll_visible(animate=False, immediate=True)
+                self.scroll_to_widget(widget, animate=False, immediate=True)
 
     def _sync_widgets(self) -> None:
         fixed_slots = [slot for slot in self._slots if slot.zone == ZONE_FIXED]
@@ -213,6 +219,8 @@ def _fill_rows(
     offset = 0
     for row in sorted(by_row):
         line = Horizontal(classes="space-row")
+        # 一列 14 張回合卡比行動板還寬；min-width 讓 BoardView 真的長出橫向捲軸。
+        line.styles.min_width = len(by_row[row]) * 9
         container.mount(line)
         for slot in by_row[row]:
             line.mount(
