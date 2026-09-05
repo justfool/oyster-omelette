@@ -97,7 +97,7 @@ def test_pick_sow_vegetable_on_cell():
 
 
 def test_pick_sow_only_one_cell_other_stays_empty():
-    """只播一格，另一格自動不播。"""
+    """種子只夠一格時，播完不再問，另一格保持空。"""
     app = _sow_app(grain=1, fields=((0, 1), (0, 2)))
 
     async def go():
@@ -115,6 +115,35 @@ def test_pick_sow_only_one_cell_other_stays_empty():
             assert planted.crop_count == 3
             assert other.kind == CellKind.FIELD
             assert other.crop_count == 0
+            assert app.game.players[0].grain == 0
+
+    asyncio.run(go())
+
+
+def test_pick_sow_asks_again_when_empty_fields_and_seeds_remain():
+    """兩塊空田、兩顆小麥：播完第一塊還要再選第二塊要種什麼。"""
+    app = _sow_app(grain=2, fields=((0, 1), (0, 2)))
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            await _choose_sow_pick(app, pilot)
+            await pilot.press("enter")
+            await pilot.pause()
+            await pilot.press("enter")  # 第一塊播小麥
+            await pilot.pause()
+            assert isinstance(app.screen, FarmScreen)
+            legal = app.screen.legal
+            assert (0, 1) not in legal
+            assert (0, 2) in legal
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("enter")  # 第二塊播小麥
+            await pilot.pause()
+            first = app.game.players[0].farm.cell(0, 1)
+            second = app.game.players[0].farm.cell(0, 2)
+            assert first.crop == "grain" and first.crop_count == 3
+            assert second.crop == "grain" and second.crop_count == 3
             assert app.game.players[0].grain == 0
 
     asyncio.run(go())

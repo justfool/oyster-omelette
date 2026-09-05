@@ -155,11 +155,14 @@ def legal_cells_for(player, space_id: str) -> set[tuple[int, int]]:
     return spots
 
 
-def legal_sow_cells(player) -> set[tuple[int, int]]:
-    """播種可選的合法格：空農田（沒有作物）。"""
+def legal_sow_cells(player, taken: set[tuple[int, int]] | None = None) -> set[tuple[int, int]]:
+    """播種可選的合法格：空農田（沒有作物），可排除這一輪已選的格。"""
+    skip = taken or set()
     spots = set()
     for row in range(player.farm.rows):
         for col in range(player.farm.cols):
+            if (row, col) in skip:
+                continue
             cell = player.farm.cell(row, col)
             if cell.kind == CellKind.FIELD and cell.crop_count == 0:
                 spots.add((row, col))

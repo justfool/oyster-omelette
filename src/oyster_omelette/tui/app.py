@@ -1503,6 +1503,20 @@ class OysterOmeletteApp(App):
         picks = options[0][1] if options else None
         self._place_on(space_id, target, picks)
 
+    def _planned_sow_plants(self) -> list[tuple[int, int, str]]:
+        picks = self._pending_picks
+        if isinstance(picks, FieldPicks) and picks.sow_plants:
+            return list(picks.sow_plants)
+        return []
+
+    def _can_sow_more(self, player, plants: list[tuple[int, int, str]]) -> bool:
+        taken = {(row, col) for row, col, _crop in plants}
+        if not legal_sow_cells(player, taken):
+            return False
+        used_grain = sum(1 for _r, _c, crop in plants if crop == "grain")
+        used_veg = sum(1 for _r, _c, crop in plants if crop == "vegetable")
+        return player.grain - used_grain > 0 or player.vegetable - used_veg > 0
+
     def _push_sow_field_screen(
         self,
         space_id: str,
@@ -1514,18 +1528,29 @@ class OysterOmeletteApp(App):
             self.note("沒有人可以放，按 R 回家。")
             return
         player = self.game.players[turn]
-        legal = legal_sow_cells(player)
-        if not legal:
-            self.note("沒有空田可播。")
-            return
         self._pending_picks = picks
         self._pending_plow_target = target
+        taken = {(row, col) for row, col, _crop in self._planned_sow_plants()}
+        legal = legal_sow_cells(player, taken)
+        if not legal:
+            if self._planned_sow_plants():
+                self._finish_sow_picks(space_id, target, picks)
+                return
+            self.note("沒有空田可播。")
+            return
         caption = self.look.space_caption(space_id)
+        already = bool(taken)
 
         def on_confirm(cell: tuple[int, int]) -> None:
             self._push_crop_screen(space_id, cell)
 
         def on_cancel() -> None:
+            pending = self._pending_picks
+            plow_target = self._pending_plow_target
+            planted = isinstance(pending, FieldPicks) and pending.sow_plants
+            if planted:
+                self._finish_sow_picks(space_id, plow_target, pending)
+                return
             self._clear_pending()
             self.note("取消選格。")
 
@@ -1539,22 +1564,41 @@ class OysterOmeletteApp(App):
                 on_cancel=on_cancel,
             )
         )
-        self.note(f"選{caption}要播的田：方向鍵選格後 Enter，Esc／0 取消。")
+        if already:
+            self.note("還有空田。選下一塊要播的田，Esc 結束播種。")
+        else:
+            self.note(f"選{caption}要播的田：方向鍵選格後 Enter，Esc／0 取消。")
+
+    def _finish_sow_picks(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: FieldPicks,
+    ) -> None:
+        self._clear_pending()
+        self._ask_bake_then_place(space_id, target, picks)
 
     def _push_crop_screen(self, space_id: str, cell: tuple[int, int]) -> None:
-        """選好田後，彈出作物選單（只列手頭有種子的），確認後才放工人。"""
+        """選好田後，彈出作物選單（只列手頭還有的種子），確認後可再播下一塊。"""
         turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
         if turn is None:
             self._clear_pending()
             return
         player = self.game.players[turn]
         row, col = cell
+        planned = self._planned_sow_plants()
+        used_grain = sum(1 for _r, _c, crop in planned if crop == "grain")
+        used_veg = sum(1 for _r, _c, crop in planned if crop == "vegetable")
         options: list[tuple[str, FieldPicks]] = []
-        if player.grain > 0:
+        if player.grain - used_grain > 0:
             options.append(("播小麥", FieldPicks(sow_plants=[(row, col, "grain")])))
-        if player.vegetable > 0:
+        if player.vegetable - used_veg > 0:
             options.append(("播蔬菜", FieldPicks(sow_plants=[(row, col, "vegetable")])))
         if not options:
+            pending = self._pending_picks
+            if isinstance(pending, FieldPicks) and pending.sow_plants:
+                self._finish_sow_picks(space_id, self._pending_plow_target, pending)
+                return
             self._clear_pending()
             self.note("沒有種子可播。")
             return
@@ -1562,12 +1606,17 @@ class OysterOmeletteApp(App):
         def on_confirm(index: int, space_id=space_id, options=options) -> None:
             base = self._pending_picks
             plow_target = self._pending_plow_target
-            crop_picks = options[index][1]
-            self._clear_pending()
-            if base is None:
+            extra = options[index][1].sow_plants or []
+            if not isinstance(base, FieldPicks):
+                self._clear_pending()
                 return
-            final = merge_picks(base, crop_picks)
-            self._ask_bake_then_place(space_id, plow_target, final)
+            plants = list(base.sow_plants or []) + list(extra)
+            merged = merge_picks(base, FieldPicks(sow_plants=plants))
+            assert isinstance(merged, FieldPicks)
+            if self._can_sow_more(player, plants):
+                self._push_sow_field_screen(space_id, plow_target, merged)
+                return
+            self._finish_sow_picks(space_id, plow_target, merged)
 
         self.app.push_screen(ChoiceScreen("種什麼作物？", options, self.look, on_confirm))
         self.note("方向鍵切作物，Enter 確認，Esc 取消。")
