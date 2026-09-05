@@ -257,4 +257,47 @@ def test_grouped_modal_shortcut_picks_second_group_minor():
             await pilot.pause()
             assert chosen == [12]
 
+
+def _improvement_style_options():
+    """發展技術那種長清單：10 張主發（最後是井）再接次要。"""
+    from oyster_omelette.majors import ALL_MAJORS
+    from oyster_omelette.theme import MAJOR_NAMES
+    from oyster_omelette.tui.card_select_view import group_header
+
+    options = [group_header("主要發展")]
+    options.extend((MAJOR_NAMES[major_id], major_id, True) for major_id in ALL_MAJORS)
+    options.append(group_header("次要發展"))
+    options.extend((f"次要{i}", f"min_{i}", True) for i in range(7))
+    return options
+
+
+def _cursor_row_visible(modal) -> bool:
+    wrap = modal.query_one("#card-list-wrap")
+    top = int(wrap.scroll_y)
+    height = wrap.size.height
+    return top <= modal.index < top + height
+
+
+def test_improvement_list_scrolls_so_cursor_stays_visible_past_well():
+    """畫面不夠高時，方向鍵過井之後左邊清單要跟著捲，指標不能消失。"""
+    from oyster_omelette.tui.card_select_view import CardListModal
+
+    modal = CardListModal(
+        "發展技術",
+        _improvement_style_options(),
+        DEFAULT_THEME,
+        on_confirm=lambda _i: None,
+    )
+
+    async def go():
+        async with _ModalApp(modal).run_test(size=(100, 24)) as pilot:
+            well_index = next(i for i, item in enumerate(modal.items) if item[1] == "well")
+            while modal.index <= well_index:
+                await pilot.press("down")
+                await pilot.pause()
+            await pilot.pause()
+            assert modal.items[modal.index][1] != "well"
+            assert modal.items[modal.index][1] != "__group__"
+            assert _cursor_row_visible(modal)
+
     asyncio.run(go())

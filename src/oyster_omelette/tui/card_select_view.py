@@ -13,7 +13,7 @@ from collections.abc import Callable, Sequence
 
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical
+from textual.containers import Horizontal, ScrollableContainer, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import Static
 
@@ -77,9 +77,15 @@ class CardListModal(ModalScreen):
     }
     #card-body {
         height: 1fr;
+        overflow: hidden;
+    }
+    #card-list-wrap {
+        width: 26;
+        height: 100%;
+        overflow-y: auto;
     }
     #card-list {
-        width: 26;
+        width: 1fr;
         height: auto;
     }
     #card-detail {
@@ -134,7 +140,8 @@ class CardListModal(ModalScreen):
         with Vertical(id="card-box"):
             yield Static(self._title, id="card-title")
             with Horizontal(id="card-body"):
-                yield Static(self._list_text(), id="card-list")
+                with ScrollableContainer(id="card-list-wrap"):
+                    yield Static(self._list_text(), id="card-list")
                 yield Vertical(id="card-detail")
             if self._read_only:
                 yield Static(
@@ -223,6 +230,22 @@ class CardListModal(ModalScreen):
     def _refresh(self) -> None:
         self.query_one("#card-list", Static).update(self._list_text())
         self._render_detail()
+        self.call_after_refresh(self._ensure_cursor_visible)
+
+    def _ensure_cursor_visible(self) -> None:
+        """左邊清單比畫面高時，把帶 → 的那一行捲進可視範圍。"""
+        if not self.is_attached:
+            return
+        wrap = self.query_one("#card-list-wrap", ScrollableContainer)
+        height = wrap.size.height
+        if height <= 0:
+            return
+        y = self._index
+        top = int(wrap.scroll_y)
+        if y < top:
+            wrap.scroll_to(y=y, animate=False)
+        elif y >= top + height:
+            wrap.scroll_to(y=max(0, y - height + 1), animate=False)
 
     def action_prev(self) -> None:
         if not self._items:
