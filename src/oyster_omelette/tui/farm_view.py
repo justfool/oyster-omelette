@@ -12,7 +12,7 @@ from textual.message import Message
 from textual.screen import ModalScreen
 from textual.widgets import Static
 
-from oyster_omelette.farmyard import CellKind
+from oyster_omelette.farmyard import CellKind, can_place_field
 from oyster_omelette.theme import DEFAULT_THEME, Theme
 
 FARM_ROWS = 3
@@ -155,9 +155,14 @@ def legal_cells_for(player, space_id: str) -> set[tuple[int, int]]:
     return spots
 
 
-def legal_sow_cells(player, taken: set[tuple[int, int]] | None = None) -> set[tuple[int, int]]:
-    """播種可選的合法格：空農田（沒有作物），可排除這一輪已選的格。"""
+def legal_sow_cells(
+    player,
+    taken: set[tuple[int, int]] | None = None,
+    extra: set[tuple[int, int]] | None = None,
+) -> set[tuple[int, int]]:
+    """播種可選的合法格：空農田，以及耕且播即將犁出的格。"""
     skip = taken or set()
+    upcoming = extra or set()
     spots = set()
     for row in range(player.farm.rows):
         for col in range(player.farm.cols):
@@ -165,6 +170,8 @@ def legal_sow_cells(player, taken: set[tuple[int, int]] | None = None) -> set[tu
                 continue
             cell = player.farm.cell(row, col)
             if cell.kind == CellKind.FIELD and cell.crop_count == 0:
+                spots.add((row, col))
+            elif (row, col) in upcoming and can_place_field(player.farm, row, col):
                 spots.add((row, col))
     return spots
 

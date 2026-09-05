@@ -1530,9 +1530,22 @@ class OysterOmeletteApp(App):
             return list(picks.sow_plants)
         return []
 
-    def _can_sow_more(self, player, plants: list[tuple[int, int, str]]) -> bool:
+    def _plow_sow_extra(
+        self, space_id: str, target: tuple[int, int] | None, picks: FieldPicks
+    ) -> set[tuple[int, int]]:
+        """耕且播時，這回合剛選來犁、現在還是空地的那格也可以播。"""
+        if space_id == "plow_and_or_sow" and picks.plow and target is not None:
+            return {target}
+        return set()
+
+    def _can_sow_more(
+        self,
+        player,
+        plants: list[tuple[int, int, str]],
+        extra: set[tuple[int, int]] | None = None,
+    ) -> bool:
         taken = {(row, col) for row, col, _crop in plants}
-        if not legal_sow_cells(player, taken):
+        if not legal_sow_cells(player, taken, extra=extra):
             return False
         used_grain = sum(1 for _r, _c, crop in plants if crop == "grain")
         used_veg = sum(1 for _r, _c, crop in plants if crop == "vegetable")
@@ -1552,7 +1565,8 @@ class OysterOmeletteApp(App):
         self._pending_picks = picks
         self._pending_plow_target = target
         taken = {(row, col) for row, col, _crop in self._planned_sow_plants()}
-        legal = legal_sow_cells(player, taken)
+        extra = self._plow_sow_extra(space_id, target, picks)
+        legal = legal_sow_cells(player, taken, extra=extra)
         if not legal:
             if self._planned_sow_plants():
                 self._finish_sow_picks(space_id, target, picks)
@@ -1634,7 +1648,8 @@ class OysterOmeletteApp(App):
             plants = list(base.sow_plants or []) + list(extra)
             merged = merge_picks(base, FieldPicks(sow_plants=plants))
             assert isinstance(merged, FieldPicks)
-            if self._can_sow_more(player, plants):
+            upcoming = self._plow_sow_extra(space_id, plow_target, merged)
+            if self._can_sow_more(player, plants, extra=upcoming):
                 self._push_sow_field_screen(space_id, plow_target, merged)
                 return
             self._finish_sow_picks(space_id, plow_target, merged)

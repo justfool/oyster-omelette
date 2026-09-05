@@ -13,6 +13,26 @@ from oyster_omelette.picks import (
 )
 
 
+def test_plow_and_sow_can_plant_the_cell_just_plowed():
+    """耕且播：sow_plants 可以指定這次要犁、現在還是空地的那一格。"""
+    game = Game.setup(1, round_cards=["plow_and_or_sow"] + ["fences"] * 13)
+    game.prepare_round()
+    player = game.players[0]
+    player.grain = 1
+    result = game.place_worker(
+        0,
+        "plow_and_or_sow",
+        target=(0, 2),
+        picks=FieldPicks(plow=True, sow=True, sow_plants=[(0, 2, "grain")]),
+    )
+    assert result.ok, result.error
+    cell = player.farm.cell(0, 2)
+    assert cell.kind == CellKind.FIELD
+    assert cell.crop == "grain"
+    assert cell.crop_count == 3
+    assert player.grain == 0
+
+
 def test_space_options_lessons_default_is_first_card():
     game = Game.setup(1)
     game.prepare_round()

@@ -160,12 +160,12 @@ def resolve_picks(
     return merge_picks(auto, picks)
 
 
-def picks_error(player, space, picks: PicksLike | None, game=None) -> str:
+def picks_error(player, space, picks: PicksLike | None, game=None, target=None) -> str:
     """依家族檢查方案；回錯誤代碼，空字串表示合法。"""
     if isinstance(picks, CardPicks):
         return _card_picks_error(player, space, picks, game)
     if isinstance(picks, FieldPicks):
-        return _field_picks_error(player, picks)
+        return _field_picks_error(player, picks, target)
     if isinstance(picks, FencePicks):
         return ""
     if isinstance(picks, ExpandPicks):
@@ -203,9 +203,15 @@ def _card_picks_error(player, space, picks: CardPicks, game=None) -> str:
     return ""
 
 
-def _field_picks_error(player, picks: FieldPicks) -> str:
+def _field_picks_error(player, picks: FieldPicks, target=None) -> str:
     if picks.sow and picks.sow_plants is not None:
-        return _sow_plants_error(player, picks.sow_plants)
+        upcoming = set()
+        if picks.plow:
+            if picks.plow_cell is not None:
+                upcoming.add(picks.plow_cell)
+            if target is not None:
+                upcoming.add(target)
+        return _sow_plants_error(player, picks.sow_plants, upcoming)
     if picks.bake and picks.bake_grain is not None and picks.bake_grain < 0:
         return "illegal_cell"
     if picks.plow_cell is not None:
@@ -217,9 +223,12 @@ def _field_picks_error(player, picks: FieldPicks) -> str:
     return ""
 
 
-def _sow_plants_error(player, plants: list[tuple[int, int, str]]) -> str:
-    from oyster_omelette.farmyard import CellKind
+def _sow_plants_error(
+    player, plants: list[tuple[int, int, str]], upcoming: set[tuple[int, int]] | None = None
+) -> str:
+    from oyster_omelette.farmyard import CellKind, can_place_field
 
+    coming = upcoming or set()
     seen: set[tuple[int, int]] = set()
     grain_need = 0
     vegetable_need = 0
@@ -233,7 +242,9 @@ def _sow_plants_error(player, plants: list[tuple[int, int, str]]) -> str:
             cell = player.farm.cell(row, col)
         except IndexError:
             return "illegal_cell"
-        if cell.kind != CellKind.FIELD or cell.crop_count != 0:
+        empty_field = cell.kind == CellKind.FIELD and cell.crop_count == 0
+        will_plow = (row, col) in coming and can_place_field(player.farm, row, col)
+        if not empty_field and not will_plow:
             return "illegal_cell"
         if (row, col) in seen:
             return "illegal_cell"

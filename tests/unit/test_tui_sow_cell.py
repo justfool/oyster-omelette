@@ -149,6 +149,36 @@ def test_pick_sow_asks_again_when_empty_fields_and_seeds_remain():
     asyncio.run(go())
 
 
+def test_plow_and_sow_farm_allows_the_cell_being_plowed():
+    """耕作選耕且播後，要播的田清單包含這回合剛選來犁的空地。"""
+    app = OysterOmeletteApp()
+    app.game = _Game.setup(2, round_cards=["plow_and_or_sow", *DEFAULT_ROUND_CARDS])
+    app.game.prepare_round()
+    app.game.players[0].grain = 1
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("plow_and_or_sow")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, FarmScreen)
+            await pilot.press("right")
+            await pilot.pause()
+            plowed = app.screen.grid.cursor
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("enter")  # 耕且播
+            await pilot.pause()
+            assert isinstance(app.screen, FarmScreen)
+            assert plowed in app.screen.legal
+
+    asyncio.run(go())
+
+
 def test_planted_field_not_selectable():
     """已有作物（非空田）的格不可選，只有空田是合法格。"""
     app = _sow_app(grain=1, fields=((0, 1),), crops=((0, 2, "grain"),))
