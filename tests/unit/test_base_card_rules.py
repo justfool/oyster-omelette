@@ -198,6 +198,58 @@ def test_a112_play_and_harvest():
     assert player.grain == 1
 
 
+def test_a112_harvests_extra_grain_from_each_field():
+    """鐮刀工：收成時從每塊麥田再收 1 麥，田上的麥也少 1，收田紀錄要寫出來。"""
+    from oyster_omelette.farmyard import place_field, sow_fields
+    from oyster_omelette.harvest import harvest
+
+    game, player = _ready()
+    _play_occ(game, player, "A112")
+    spot = first_legal_field(player.farm)
+    place_field(player.farm, *spot)
+    sow_fields(player)
+    cell = player.farm.cell(*spot)
+    assert cell.crop == "grain"
+    assert cell.crop_count == 3
+    player.grain = 0
+    player.food = 10
+    harvest(game)
+    assert player.grain == 2
+    assert cell.crop_count == 1
+    texts = [entry.text for entry in game.log]
+    assert any("收田" in text and "小麥×2" in text for text in texts)
+
+
+def test_a112_can_skip_extra_grain():
+    from oyster_omelette.farmyard import place_field, sow_fields
+    from oyster_omelette.harvest import harvest
+
+    game, player = _ready()
+    _play_occ(game, player, "A112")
+    spot = first_legal_field(player.farm)
+    place_field(player.farm, *spot)
+    sow_fields(player)
+    cell = player.farm.cell(*spot)
+    player.grain = 0
+    player.food = 10
+    game.skip_cards.add("A112")
+    harvest(game)
+    assert player.grain == 1
+    assert cell.crop_count == 2
+
+
+def test_a112_is_optional_on_harvest_when_grain_is_planted():
+    from oyster_omelette.effects import optional_on_harvest
+    from oyster_omelette.farmyard import place_field, sow_fields
+
+    game, player = _ready()
+    _play_occ(game, player, "A112")
+    spot = first_legal_field(player.farm)
+    place_field(player.farm, *spot)
+    sow_fields(player)
+    assert "A112" in optional_on_harvest(game)
+
+
 def test_a114_day_laborer_grain():
     game, player = _ready(played=["A114"])
     game.place_worker(0, "day_laborer")

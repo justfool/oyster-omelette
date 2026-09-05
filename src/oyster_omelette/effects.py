@@ -60,6 +60,7 @@ OPTIONAL_PROMPTS = {
     "A095": "接著蓋主要或次要發展？",
     "A097": "改打一張免費職業、不烤麵包？",
     "A100": "付 1 食買 1 獎勵分？",
+    "A112": "每塊小麥田額外收成 1 麥？",
     "A128": "用折扣蓋 1 間房？",
     "A129": "同一人連用另一格（擴建／小麥種子）？",
     "A132": "給對方 1 小麥換 1 獎勵分？",
@@ -199,6 +200,8 @@ def optional_on_harvest(game) -> list[str]:
             add("A166")
         if "A059" in ids:
             add("A059")
+        if "A112" in ids and fx.grain_fields(player):
+            add("A112")
     return pending
 
 
@@ -276,6 +279,8 @@ def after_round_start(game, player) -> None:
 
 def after_harvest_fields(game, player) -> None:
     for card_id in played_card_ids(player):
+        if skipped(game, card_id):
+            continue
         if card_id in AFTER_HARVEST:
             AFTER_HARVEST[card_id](game, player)
 

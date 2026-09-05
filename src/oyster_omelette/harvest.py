@@ -171,8 +171,8 @@ def harvest(
     before_harvest(game)
     for index, player in enumerate(game.players):
         player._game = game
-        after_harvest_fields(game, player)
         crops_before = {"grain": player.grain, "vegetable": player.vegetable}
+        after_harvest_fields(game, player)
         take_crops(player)
         crops_gained = {
             "grain": player.grain - crops_before["grain"],

@@ -908,8 +908,22 @@ def B089_after_round_start(_game, player) -> None:
     player.farm.cell(spot[0], spot[1]).stable = True
 
 
-def A112_after_harvest(_game, player) -> None:
-    grant(player, "grain", grain_fields(player))
+def A112_after_harvest(game, player) -> None:
+    if _skipped(game, "A112"):
+        return
+    extra = 0
+    for row in player.farm.cells:
+        for cell in row:
+            if cell.kind != CellKind.FIELD or cell.crop != "grain":
+                continue
+            if cell.crop_count <= 0:
+                continue
+            extra += 1
+            cell.crop_count -= 1
+            if cell.crop_count == 0:
+                cell.crop = None
+    if extra:
+        grant(player, "grain", extra)
 
 
 def B039_after_harvest(_game, player) -> None:
