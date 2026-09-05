@@ -193,6 +193,21 @@ def sync_animals(
         house -= used
 
 
+def _log_new_animals(player, before) -> None:
+    from oyster_omelette.game_log import (
+        animal_cell_gains,
+        describe_animal_gains,
+        farm_animal_map,
+        player_index_of,
+        record_log,
+    )
+
+    game = getattr(player, "_game", None)
+    text = describe_animal_gains(animal_cell_gains(before, farm_animal_map(player.farm)))
+    if text:
+        record_log(game, player_index_of(game, player), f"關了{text}")
+
+
 def house_animals(
     player,
     kind: str,
@@ -201,12 +216,16 @@ def house_animals(
     place: tuple[int, int] | None = None,
 ) -> tuple[int, int, int]:
     """回傳 (留下, 煮掉, 跑掉)。cook 為 None 時有爐全煮、沒爐全跑。"""
+    from oyster_omelette.game_log import farm_animal_map
+
     room = remaining_for(player, kind)
     kept = min(amount, room)
     extra = amount - kept
     setattr(player, kind, getattr(player, kind) + kept)
+    before = farm_animal_map(player.farm)
     if extra <= 0:
         sync_animals(player, prefer_kind=kind, prefer_cell=place)
+        _log_new_animals(player, before)
         from oyster_omelette.effects import after_animals
 
         player.last_housed_all = True
@@ -220,6 +239,7 @@ def house_animals(
     if cooked:
         player.food += cooked * cook_table(player)[kind]
     sync_animals(player, prefer_kind=kind, prefer_cell=place)
+    _log_new_animals(player, before)
     from oyster_omelette.effects import after_animals
 
     player.last_housed_all = cooked == 0 and fled == 0

@@ -2,7 +2,14 @@
 
 from dataclasses import dataclass
 
-from oyster_omelette.game_log import RESOURCE_NAMES, describe_goods, record_log
+from oyster_omelette.game_log import (
+    RESOURCE_NAMES,
+    animal_cell_gains,
+    describe_animal_gains,
+    describe_goods,
+    farm_animal_map,
+    record_log,
+)
 
 HARVEST_ROUNDS = (4, 7, 9, 11, 13, 14)
 ANIMAL_KINDS = ("sheep", "wild_boar", "cattle")
@@ -195,14 +202,17 @@ def harvest(
         }
         if any(amount > 0 for amount in used.values()):
             record_log(game, index, f"餵食：{describe_goods(used)}")
+        cells_before = farm_animal_map(player.farm)
         breed_player(player, prefers.get(index))
+        loc = describe_animal_gains(animal_cell_gains(cells_before, farm_animal_map(player.farm)))
         bred = [
             f"{RESOURCE_NAMES[kind]}+1"
             for kind in ANIMAL_KINDS
             if getattr(player, kind) - animals_before[kind] > 0
         ]
         if bred:
-            record_log(game, index, f"繁殖：{'、'.join(bred)}")
+            extra = f"（{loc}）" if loc else ""
+            record_log(game, index, f"繁殖：{'、'.join(bred)}{extra}")
         from oyster_omelette.effects import after_animals, after_harvest_end
 
         after_animals(player)

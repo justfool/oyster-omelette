@@ -107,7 +107,11 @@ def test_prepare_round_records_round_title_and_revealed_card():
     texts = _texts(game)
     assert "—— 第 1 回合 ——" in texts
     assert any("翻開「建造柵欄」" == text for text in texts)
-    owners = [entry.player_index for entry in game.log if "第 1 回合" in entry.text or "翻開" in entry.text]
+    owners = [
+        entry.player_index
+        for entry in game.log
+        if "第 1 回合" in entry.text or "翻開" in entry.text
+    ]
     assert owners and all(owner == -1 for owner in owners)
 
 
@@ -162,8 +166,55 @@ def test_bake_records_bread():
     assert any("烤麵包" in text for text in _texts(game))
 
 
+def test_take_sheep_records_which_cell():
+    from oyster_omelette.pastures import enclose_one_pasture
+
+    game = _work_game("sheep")
+    enclose_one_pasture(game.players[0].farm)
+    assert game.place_worker(0, "sheep").ok
+    texts = _texts(game)
+    assert any("關了" in text and "綿羊" in text and "第1列第2格" in text for text in texts)
+
+
+def test_place_cell_is_named_in_the_log():
+    from oyster_omelette.animals import house_animals
+    from oyster_omelette.pastures import enclose_one_pasture, find_pastures
+
+    game = Game.setup(1)
+    player = game.players[0]
+    player._game = game
+    enclose_one_pasture(player.farm)
+    enclose_one_pasture(player.farm)
+    groups = find_pastures(player.farm)
+    chosen = next(iter(groups[1]))
+    house_animals(player, "sheep", 2, place=chosen)
+    row, col = chosen
+    texts = _texts(game)
+    assert any(
+        "關了" in text and "綿羊" in text and f"第{row + 1}列第{col + 1}格" in text
+        for text in texts
+    )
+
+
+def test_breeding_records_which_cell():
+    from oyster_omelette.pastures import enclose_shape
+
+    game = Game.setup(1)
+    player = game.players[0]
+    enclose_shape(player.farm, {(0, 1), (0, 2)})
+    player.sheep = 2
+    player.food = 10
+    game.round = 4
+    game.work_phase = False
+    game.harvest()
+    texts = _texts(game)
+    assert any("繁殖" in text and "綿羊" in text and "格" in text for text in texts)
+
+
 def test_sow_records_seeds():
-    game = Game.setup(2, round_cards=["farmland", "sow_and_or_bake"] + ["forest"] * 12, god_mode=True)
+    game = Game.setup(
+        2, round_cards=["farmland", "sow_and_or_bake"] + ["forest"] * 12, god_mode=True
+    )
     game.prepare_round()
     game.players[0].grain = 2
     assert game.place_worker(0, "farmland").ok  # 先犁出田

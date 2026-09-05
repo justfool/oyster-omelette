@@ -43,3 +43,40 @@ def describe_goods(gains: dict[str, int]) -> str:
     """把資源增量寫成「木頭×3、食物×1」，只留正數。"""
     parts = [f"{RESOURCE_NAMES[name]}×{amount}" for name, amount in gains.items() if amount > 0]
     return "、".join(parts)
+
+
+def describe_cell(row: int, col: int) -> str:
+    return f"第{row + 1}列第{col + 1}格"
+
+
+def farm_animal_map(farm) -> dict[tuple[int, int], tuple[str, int]]:
+    """每格現有的動物種類與數量。"""
+    placed = {}
+    for row, line in enumerate(farm.cells):
+        for col, cell in enumerate(line):
+            if cell.animal and cell.animal_count > 0:
+                placed[(row, col)] = (cell.animal, cell.animal_count)
+    return placed
+
+
+def animal_cell_gains(before: dict, after: dict) -> list[tuple[str, int, int, int]]:
+    """after 比 before 多出來的動物，逐格列出 (種類, 數量, 列, 行)。"""
+    gains = []
+    for (row, col), (kind, count) in after.items():
+        old_kind, old_count = before.get((row, col), (kind, 0))
+        if old_kind != kind:
+            gained = count
+        else:
+            gained = count - old_count
+        if gained > 0:
+            gains.append((kind, gained, row, col))
+    return gains
+
+
+def describe_animal_gains(gains: list[tuple[str, int, int, int]]) -> str:
+    """寫成「綿羊×2到第1列第2格」。"""
+    parts = [
+        f"{RESOURCE_NAMES[kind]}×{amount}到{describe_cell(row, col)}"
+        for kind, amount, row, col in gains
+    ]
+    return "、".join(parts)
