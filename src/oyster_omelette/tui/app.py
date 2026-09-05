@@ -56,6 +56,7 @@ from oyster_omelette.tui.hand_view import HandScreen
 from oyster_omelette.tui.score_view import ScoreScreen
 from oyster_omelette.tui.spaces import (
     NEEDS_CELL,
+    RESERVED_KEYS,
     SPACE_KEYS,
     ActionSpaceWidget,
     board_slots,
@@ -1168,7 +1169,7 @@ class OysterOmeletteApp(App):
                 self._pick_cell_digit(event.character)
                 event.stop()
             return
-        if event.character in SPACE_KEYS and event.character not in "idcvj":
+        if event.character in SPACE_KEYS and event.character not in RESERVED_KEYS:
             self.place_by_key(event.character)
             event.stop()
 

@@ -16,6 +16,8 @@ from oyster_omelette.board import (
 from oyster_omelette.theme import DEFAULT_THEME, SPACE_NAMES, Theme
 
 SPACE_KEYS = "123456789abcdefghijklmnopqrstuvwxyz"
+# 畫面自己的字母快捷鍵，不能拿來當行動格備援（否則第 12 回合後 m 會變成放工人）。
+RESERVED_KEYS = frozenset("cdghijmnpqrstv")
 
 NEEDS_CELL = frozenset({"farmland", "fences", "farm_expansion", "plow_and_or_sow"})
 

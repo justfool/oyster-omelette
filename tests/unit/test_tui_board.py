@@ -263,6 +263,25 @@ def test_farm_grid_selects_legal_cell():
     assert grid.selected_cell() == (0, 1)
 
 
+def test_m_toggles_farm_after_twelve_rounds():
+    """翻開 12 張回合卡後，m 仍是農場快捷鍵，不能被行動格備援吃掉。"""
+    app = OysterOmeletteApp()
+    app.game = Game.setup(2, round_cards=list(DEFAULT_ROUND_CARDS))
+    for _ in range(12):
+        app.game.prepare_round()
+        app.game.return_home(force=True)
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            assert not app.farm_open
+            await pilot.press("m")
+            await pilot.pause()
+            assert app.farm_open
+            assert app.query_one(FarmGrid).has_class("shown")
+
+    asyncio.run(go())
+
+
 def test_app_compose_has_zones_and_uses_look():
     app = OysterOmeletteApp()
     assert app.look.name == "default"
