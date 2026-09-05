@@ -192,21 +192,41 @@ def minor_options(game, player, theme: Theme | None = None):
 def improvement_options(game, player, theme: Theme | None = None, space_id: str = "major_or_minor"):
     """發展技術／翻修：主要發展一組、次要發展一組分開列，付不起的帶 enabled=False。"""
     from oyster_omelette.cards import can_play_minor
+    from oyster_omelette.effects import (
+        can_afford_renovate,
+        can_take_after_renovate,
+        renovate_cost_text,
+    )
     from oyster_omelette.majors import ALL_MAJORS, can_take_major
     from oyster_omelette.tui.card_select_view import group_header
 
     look = _theme(theme)
     options = [group_header("主要發展")]
+    after_renovate = space_id == "renovation"
     for major_id in ALL_MAJORS:
         if major_id not in game.major_supply:
             continue
-        enabled = can_take_major(player, game.major_supply, major_id)
+        if after_renovate:
+            enabled = can_take_after_renovate(
+                player,
+                lambda major_id=major_id: can_take_major(player, game.major_supply, major_id),
+            )
+        else:
+            enabled = can_take_major(player, game.major_supply, major_id)
         options.append((card_zh(major_id, look), major_id, enabled))
     options.append(group_header("次要發展"))
     for card_id in player.minors_hand:
-        options.append((card_zh(card_id, look), card_id, can_play_minor(player, card_id, game)))
+        if after_renovate:
+            enabled = can_take_after_renovate(
+                player, lambda card_id=card_id: can_play_minor(player, card_id, game)
+            )
+        else:
+            enabled = can_play_minor(player, card_id, game)
+        options.append((card_zh(card_id, look), card_id, enabled))
     if space_id == "renovation":
-        options.append(("只翻修", "", True))
+        cost = renovate_cost_text(player)
+        label = f"只翻修（{cost}）" if cost else "只翻修"
+        options.append((label, "", can_afford_renovate(player)))
     return options
 
 

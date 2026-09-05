@@ -55,7 +55,7 @@ SPACE_BLURBS = {
     "western_quarry": "每回合補 1 石；拿走全部堆疊。",
     "vegetable_seeds": "拿到 1 蔬菜。",
     "wild_boar": "每回合補 1 野豬；拿走全部堆疊。",
-    "renovation": "整棟房屋翻修（木→磚或磚→石），之後可再蓋主要或打次要發展。",
+    "renovation": "整棟房屋翻修（木→磚：每間 1 磚 + 1 蘆；磚→石：每間 1 石 + 1 蘆），之後可再蓋主要或打次要發展。",
     "cattle": "每回合補 1 牛隻；拿走全部堆疊。",
     "eastern_quarry": "每回合補 1 石；拿走全部堆疊。",
     "plow_and_or_sow": "犁田且／或播種。",

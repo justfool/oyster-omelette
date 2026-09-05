@@ -47,8 +47,8 @@ def test_improvement_options_include_all_minors_and_renovation_prompt():
     ids = [card_id for _label, card_id, _e in options]
     for card_id in hand:
         assert card_id in ids
-    prompts = [label for label, card_id, _e in options if not card_id]
-    assert any("翻修" in label for label in prompts)
+    prompts = [(label, enabled) for label, card_id, enabled in options if not card_id]
+    assert any("翻修" in label for label, _e in prompts)
 
 
 def test_improvement_options_group_major_then_minor_with_dividers():
@@ -85,6 +85,37 @@ def test_improvement_major_label_has_no_emoji_icon():
             assert label == MAJOR_NAMES[card_id]
     # card_zh 本身對主發也不帶圖示。
     assert card_zh("fireplace_2", DEFAULT_THEME) == MAJOR_NAMES["fireplace_2"]
+
+
+def test_renovation_option_shows_cost_and_disables_if_unaffordable():
+    game = _ready_game("renovation")
+    player = game.players[0]
+    player.clay = 2
+    player.reed = 1
+    options = improvement_options(game, player, DEFAULT_THEME, space_id="renovation")
+    renovate = next(item for item in options if item[1] == "" and "翻修" in item[0])
+    assert "磚頭×2" in renovate[0]
+    assert "蘆葦×1" in renovate[0]
+    assert renovate[2] is True
+    player.clay = 0
+    options = improvement_options(game, player, DEFAULT_THEME, space_id="renovation")
+    renovate = next(item for item in options if item[1] == "" and "翻修" in item[0])
+    assert renovate[2] is False
+
+
+def test_renovation_grays_major_that_cannot_be_paid_after_renovate():
+    """身上 2 磚剛好夠翻修，翻修後就付不起火爐，選單要灰階。"""
+    game = _ready_game("renovation")
+    player = game.players[0]
+    player.clay = 2
+    player.reed = 1
+    options = improvement_options(game, player, DEFAULT_THEME, space_id="renovation")
+    by_card = {card_id: enabled for _label, card_id, enabled in options}
+    assert by_card["fireplace_2"] is False
+    player.clay = 4
+    options = improvement_options(game, player, DEFAULT_THEME, space_id="renovation")
+    by_card = {card_id: enabled for _label, card_id, enabled in options}
+    assert by_card["fireplace_2"] is True
 
 
 def test_minor_options_keep_skip_prompt_and_all_hand():

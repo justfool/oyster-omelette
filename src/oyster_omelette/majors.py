@@ -149,6 +149,8 @@ def _return_fireplace(player, supply: list[str]) -> None:
 
 
 def take_major(player, supply: list[str], major_id: str, game=None) -> None:
+    if not can_take_major(player, supply, major_id):
+        return
     supply.remove(major_id)
     if major_id.startswith("hearth") and owns(player, "fireplace"):
         player.flags.add("upgraded_hearth")

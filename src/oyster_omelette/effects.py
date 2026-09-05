@@ -705,6 +705,37 @@ def renovate_cost_options(player) -> list[dict[str, int]]:
     return options
 
 
+def after_paying(player, costs: dict[str, int], check) -> bool:
+    """暫時扣費用做檢查，再把資源加回去。"""
+    if not _can_pay(player, costs):
+        return False
+    original = {resource: getattr(player, resource) for resource in costs}
+    _pay(player, costs)
+    try:
+        return bool(check())
+    finally:
+        for resource, amount in original.items():
+            setattr(player, resource, amount)
+
+
+def can_take_after_renovate(player, check) -> bool:
+    if not can_afford_renovate(player):
+        return False
+    return any(
+        after_paying(player, option, check) for option in renovate_cost_options(player) if option
+    )
+
+
+def renovate_cost_text(player) -> str:
+    from oyster_omelette.game_log import describe_goods
+
+    options = renovate_cost_options(player)
+    if not options:
+        return ""
+    chosen = next((option for option in options if _can_pay(player, option)), options[0])
+    return describe_goods(chosen)
+
+
 def can_afford_renovate(player) -> bool:
     if getattr(player, "cannot_renovate", False):
         return False

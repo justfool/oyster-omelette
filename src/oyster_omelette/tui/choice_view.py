@@ -18,7 +18,7 @@ from oyster_omelette.tui.shortcuts import option_number, shortcut_index
 
 PLAIN_OPTION_HINTS: dict[str, str] = {
     "不打次要發展": "不打次要發展，只做這格原本的效果。",
-    "只翻修": "只翻修，不多蓋主要也不打次要發展。",
+    "只翻修": "只翻修，不多蓋主要也不打次要發展。費用：木屋每間 1 磚加 1 蘆；磚屋每間 1 石加 1 蘆。",
     "播種且烤麵包": "所有空農田先小麥後蔬菜播滿；有烤具就把剩下的小麥烤成食物。",
     "只播種": "只播種，不烤麵包。",
     "只烤麵包": "只烤麵包，不播種。",
@@ -63,6 +63,8 @@ def preview_text(label: str, picks: object, theme: Theme) -> str:
             return card_line(card_id, theme)
         if card_id in MAJOR_NAMES:
             return f"{MAJOR_NAMES[card_id]}（主要發展）"
+    if label.startswith("只翻修"):
+        return PLAIN_OPTION_HINTS["只翻修"]
     return PLAIN_OPTION_HINTS.get(label, label)
 
 

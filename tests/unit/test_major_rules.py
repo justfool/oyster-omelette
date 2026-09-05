@@ -18,6 +18,23 @@ def test_supply_starts_with_ten_cards():
     assert game.major_supply == list(ALL_MAJORS)
 
 
+def test_renovate_then_unaffordable_major_does_not_go_negative():
+    """翻修先扣建材，接著選的主發若付不起就不能再扣成負數。"""
+    from oyster_omelette.picks import CardPicks
+
+    game = Game.setup(1, round_cards=["renovation"] + ["fences"] * 13)
+    game.prepare_round()
+    player = game.players[0]
+    player.clay = 2
+    player.reed = 1
+    result = game.place_worker(0, "renovation", picks=CardPicks(major="fireplace_2", minor=""))
+    assert result.ok
+    assert player.clay >= 0
+    assert player.clay == 0
+    assert "fireplace_2" not in player.majors
+    assert "fireplace_2" in game.major_supply
+
+
 def test_two_clay_picks_cheap_fireplace():
     player = Player(farm=starting_farmyard(), food=2, is_start_player=True, clay=2)
     supply = list(ALL_MAJORS)
