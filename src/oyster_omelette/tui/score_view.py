@@ -49,12 +49,12 @@ def score_table_text(game) -> str:
 
 
 class ScoreScreen(ModalScreen):
-    """按 S 彈：計分表。"""
+    """計分表。遊戲結束時當結算畫面，Enter／點擊不會關掉。"""
 
     BINDINGS = [
         Binding("escape", "close", "關閉", show=True),
-        Binding("s", "close", "關閉", show=False),
-        Binding("enter", "close", "關閉", show=False),
+        Binding("s", "maybe_close", "關閉", show=False),
+        Binding("enter", "maybe_close", "關閉", show=False),
     ]
     CSS = """
     ScoreScreen {
@@ -64,6 +64,7 @@ class ScoreScreen(ModalScreen):
         width: 68;
         max-width: 90%;
         height: auto;
+        min-height: 22;
         max-height: 80%;
         border: heavy $accent;
         padding: 1 2;
@@ -84,18 +85,26 @@ class ScoreScreen(ModalScreen):
     }
     """
 
-    def __init__(self, game) -> None:
+    def __init__(self, game, final: bool = False) -> None:
         super().__init__()
         self._game = game
+        self._final = final
 
     def compose(self) -> ComposeResult:
+        title = "結算" if self._final else "計分表"
+        hint = "遊戲結束。Esc 關閉　Q 離開" if self._final else "Esc／S 關閉"
         with VerticalScroll(id="score-box"):
-            yield Static("計分表", id="score-title")
+            yield Static(title, id="score-title")
             yield Static(score_table_text(self._game), id="score-table")
-            yield Static("Esc／S 關閉", id="score-hint")
+            yield Static(hint, id="score-hint")
 
     def on_click(self) -> None:
-        self.dismiss()
+        if not self._final:
+            self.dismiss()
+
+    def action_maybe_close(self) -> None:
+        if not self._final:
+            self.dismiss()
 
     def action_close(self) -> None:
         self.dismiss()

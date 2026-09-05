@@ -1136,8 +1136,8 @@ class OysterOmeletteApp(App):
         else:
             self.note("農夫回家並收成，兩家都吃飽了。")
         if self.game.is_finished():
-            self.action_show_score()
             self.note("第 14 回合結束。")
+            self.call_after_refresh(self._push_final_score)
 
     def action_help(self) -> None:
         self.note(
@@ -1154,8 +1154,13 @@ class OysterOmeletteApp(App):
         else:
             self.push_screen(GameLogScreen(self.game.log))
 
+    def _push_final_score(self) -> None:
+        if isinstance(self.screen, ScoreScreen):
+            return
+        self.push_screen(ScoreScreen(self.game, final=True))
+
     def action_show_score(self) -> None:
-        self.push_screen(ScoreScreen(self.game))
+        self.push_screen(ScoreScreen(self.game, final=self.game.is_finished()))
 
     def action_show_supply(self) -> None:
         self.push_screen(SupplyScreen(self.game, self.look))
