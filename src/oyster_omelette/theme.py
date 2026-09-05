@@ -103,7 +103,7 @@ DEFAULT_ICONS = {
     "family": "👪",
     "unplaced": "🙋",
     "begging": "🥣",
-    "empty": "·",
+    "empty": "．",
     "wood_room": "🏠",
     "clay_room": "🟧",
     "stone_room": "⬜",

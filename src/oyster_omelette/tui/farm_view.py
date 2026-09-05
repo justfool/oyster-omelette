@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from unicodedata import east_asian_width
 
 from textual.app import ComposeResult
 from textual.binding import Binding
@@ -22,6 +23,39 @@ def _look(theme: Theme | None) -> Theme:
     return theme if theme is not None else DEFAULT_THEME
 
 
+def glyph_width(text: str) -> int:
+    """終端機欄寬：全形／寬字 2，半形 1。半形點不能跟 emoji 混排。"""
+    return sum(2 if east_asian_width(ch) in {"W", "F"} else 1 for ch in text)
+
+
+def pad_glyph(text: str, cols: int = 2) -> str:
+    extra = cols - glyph_width(text)
+    if extra <= 0:
+        return text
+    return text + " " * extra
+
+
+def _terrain_icon(cell, fenced: bool, look: Theme, *, blank_empty: bool) -> str:
+    if cell.kind == CellKind.WOOD_ROOM:
+        return look.icon("wood_room")
+    if cell.kind == CellKind.CLAY_ROOM:
+        return look.icon("clay_room")
+    if cell.kind == CellKind.STONE_ROOM:
+        return look.icon("stone_room")
+    if cell.kind == CellKind.FIELD:
+        crop = getattr(cell, "crop", None)
+        if crop == "grain":
+            return look.icon("grain")
+        if crop == "vegetable":
+            return look.icon("vegetable")
+        return look.icon("field")
+    if cell.stable:
+        return look.icon("stable")
+    if fenced:
+        return look.icon("pasture")
+    return "" if blank_empty else look.icon("empty")
+
+
 def should_show_farm_detail(pending_space: str | None, farm_open: bool) -> bool:
     return farm_open or pending_space is not None
 
@@ -35,25 +69,13 @@ def cell_mark(
 ) -> str:
     del legal  # 合法格改由邊框標示（.legal 綠框），不再用括號包內容
     look = _look(theme)
-    if cell.kind == CellKind.WOOD_ROOM:
-        mark = look.icon("wood_room")
-    elif cell.kind == CellKind.CLAY_ROOM:
-        mark = look.icon("clay_room")
-    elif cell.kind == CellKind.STONE_ROOM:
-        mark = look.icon("stone_room")
-    elif cell.kind == CellKind.FIELD:
-        mark = look.icon("field")
-    elif fenced:
-        mark = look.icon("pasture")
-    else:
-        mark = "" if blank_empty else look.icon("empty")
-    if cell.stable:
-        mark = look.icon("stable") if mark == look.icon("empty") else f"{mark}{look.icon('stable')}"
+    mark = _terrain_icon(cell, fenced, look, blank_empty=blank_empty)
+    if cell.stable and look.icon("stable") not in mark:
+        mark = f"{mark}{look.icon('stable')}"
     if getattr(cell, "animal_count", 0) and cell.animal:
         mark = f"{mark}{look.icon(cell.animal)}{cell.animal_count}"
-    if cell.people:
-        mark = f"{mark}{cell.people}"
-    elif cell.crop_count:
+    # 房子裡還沒派出的家人不顯示人數；作物顆數才跟在田後面。
+    if cell.kind == CellKind.FIELD and cell.crop_count:
         mark = f"{mark}{cell.crop_count}"
     return mark
 
@@ -89,21 +111,8 @@ def minimap_farm(player, theme: Theme | None = None) -> list[str]:
         cells = []
         for col in range(player.farm.cols):
             cell = player.farm.cell(row, col)
-            if cell.kind == CellKind.WOOD_ROOM:
-                mark = look.icon("wood_room")
-            elif cell.kind == CellKind.CLAY_ROOM:
-                mark = look.icon("clay_room")
-            elif cell.kind == CellKind.STONE_ROOM:
-                mark = look.icon("stone_room")
-            elif cell.kind == CellKind.FIELD:
-                mark = look.icon("field")
-            elif (row, col) in fenced:
-                mark = look.icon("pasture")
-            elif cell.stable:
-                mark = look.icon("stable")
-            else:
-                mark = look.icon("empty")
-            cells.append(mark)
+            mark = _terrain_icon(cell, (row, col) in fenced, look, blank_empty=False)
+            cells.append(pad_glyph(mark, 2))
         rows.append("".join(cells))
     return rows
 

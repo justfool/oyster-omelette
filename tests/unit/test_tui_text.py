@@ -57,6 +57,60 @@ def test_minimap_is_compact_and_shows_both_farms():
     assert "🏠" in mini
 
 
+def test_minimap_empty_cells_align_with_rooms():
+    """小圖每格同寬，空格不能用半形點把後面的格擠歪。"""
+    from oyster_omelette.tui.farm_view import glyph_width, minimap_farm
+
+    game = Game.setup(1)
+    rows = minimap_farm(game.players[0])
+    assert glyph_width(rows[0]) == glyph_width(rows[1]) == glyph_width(rows[2])
+    assert glyph_width(rows[0]) == 10
+
+
+def test_room_mark_hides_unplaced_people_count():
+    from oyster_omelette.theme import DEFAULT_THEME
+    from oyster_omelette.tui.farm_view import cell_mark
+
+    game = Game.setup(1)
+    mark = cell_mark(game.players[0].farm.cell(0, 0), False, DEFAULT_THEME)
+    assert DEFAULT_THEME.icon("wood_room") in mark
+    assert "1" not in mark
+    assert "2" not in mark
+
+
+def test_sown_field_shows_crop_kind():
+    from oyster_omelette.farmyard import place_field, sow_fields
+    from oyster_omelette.theme import DEFAULT_THEME
+    from oyster_omelette.tui.farm_view import cell_mark, minimap_farm
+
+    game = Game.setup(1)
+    player = game.players[0]
+    player.grain = 1
+    place_field(player.farm, 0, 2)
+    sow_fields(player)
+    cell = player.farm.cell(0, 2)
+    mark = cell_mark(cell, False, DEFAULT_THEME)
+    assert DEFAULT_THEME.icon("grain") in mark
+    assert str(cell.crop_count) in mark
+    mini = minimap_farm(player)
+    assert DEFAULT_THEME.icon("grain") in mini[0]
+
+
+def test_stable_on_pasture_shows_on_minimap():
+    from oyster_omelette.pastures import enclose_one_pasture
+    from oyster_omelette.theme import DEFAULT_THEME
+    from oyster_omelette.tui.farm_view import cell_mark, minimap_farm
+
+    game = Game.setup(1)
+    player = game.players[0]
+    enclose_one_pasture(player.farm)
+    player.farm.cell(0, 1).stable = True
+    mini = "".join(minimap_farm(player))
+    assert DEFAULT_THEME.icon("stable") in mini
+    mark = cell_mark(player.farm.cell(0, 1), True, DEFAULT_THEME)
+    assert DEFAULT_THEME.icon("stable") in mark
+
+
 def test_board_text_uses_two_columns():
     game = Game.setup(2)
     game.prepare_round()
