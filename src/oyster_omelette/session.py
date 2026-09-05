@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import threading
 from copy import deepcopy
 from dataclasses import dataclass, fields, is_dataclass
 
-from oyster_omelette.game import Game, PlaceResult
+from oyster_omelette.board import ActionSpace, Board
+from oyster_omelette.farmyard import Cell, CellKind, Farmyard
+from oyster_omelette.game import Game, PlaceResult, Player
+from oyster_omelette.game_log import LogEntry
 from oyster_omelette.harvest import FeedPlan
 from oyster_omelette.majors import CraftPlan
+from oyster_omelette.pastures import FenceMap
 from oyster_omelette.picks import (
     CardPicks,
     CookPicks,
@@ -50,6 +55,178 @@ def jsonable(value):
         data["_type"] = type(value).__name__
         return data
     return value
+
+
+def _cell_to_dict(cell: Cell) -> dict:
+    return {
+        "kind": cell.kind.value,
+        "people": cell.people,
+        "crop": cell.crop,
+        "crop_count": cell.crop_count,
+        "stable": cell.stable,
+        "animal": cell.animal,
+        "animal_count": cell.animal_count,
+        "under_veg": cell.under_veg,
+    }
+
+
+def _cell_from_dict(data: dict) -> Cell:
+    return Cell(
+        kind=CellKind(data["kind"]),
+        people=int(data.get("people", 0)),
+        crop=data.get("crop"),
+        crop_count=int(data.get("crop_count", 0)),
+        stable=bool(data.get("stable", False)),
+        animal=data.get("animal"),
+        animal_count=int(data.get("animal_count", 0)),
+        under_veg=int(data.get("under_veg", 0)),
+    )
+
+
+def _farm_to_dict(farm: Farmyard) -> dict:
+    fences = farm.fences
+    return {
+        "cells": [[_cell_to_dict(cell) for cell in row] for row in farm.cells],
+        "fences": {
+            "horizontal": [list(row) for row in fences.horizontal],
+            "vertical": [list(row) for row in fences.vertical],
+            "spent": int(getattr(fences, "spent", 0)),
+        },
+    }
+
+
+def _farm_from_dict(data: dict) -> Farmyard:
+    fences_data = data.get("fences") or {}
+    fences = FenceMap(
+        horizontal=[list(row) for row in fences_data.get("horizontal", [])],
+        vertical=[list(row) for row in fences_data.get("vertical", [])],
+        spent=int(fences_data.get("spent", 0)),
+    )
+    if not fences.horizontal:
+        fences = FenceMap()
+    cells = [[_cell_from_dict(cell) for cell in row] for row in data["cells"]]
+    return Farmyard(cells=cells, fences=fences)
+
+
+def _player_to_dict(player: Player) -> dict:
+    data = {}
+    for item in fields(Player):
+        if item.name in {"farm", "_game"}:
+            continue
+        value = getattr(player, item.name)
+        if isinstance(value, set):
+            data[item.name] = sorted(value, key=str)
+        else:
+            data[item.name] = jsonable(value)
+    data["farm"] = _farm_to_dict(player.farm)
+    data["second_space_this_round"] = getattr(player, "second_space_this_round", "")
+    return data
+
+
+def _player_from_dict(data: dict) -> Player:
+    player = Player(
+        farm=_farm_from_dict(data["farm"]),
+        food=int(data.get("food", 0)),
+        is_start_player=bool(data.get("is_start_player", False)),
+    )
+    for item in fields(Player):
+        if item.name in {"farm", "_game", "food", "is_start_player"}:
+            continue
+        if item.name not in data:
+            continue
+        value = data[item.name]
+        if item.name in {"flags", "accum_types_this_phase"}:
+            value = set(value)
+        setattr(player, item.name, value)
+    player.second_space_this_round = data.get("second_space_this_round", "")
+    return player
+
+
+def _board_to_dict(board: Board) -> dict:
+    spaces = {}
+    for space_id, space in board.spaces.items():
+        spaces[space_id] = {
+            "id": space.id,
+            "resource": space.resource,
+            "replenish_amount": space.replenish_amount,
+            "accumulated": space.accumulated,
+            "occupant": space.occupant,
+            "shared_occupant": space.shared_occupant,
+        }
+    return {
+        "spaces": spaces,
+        "revealed_round_cards": list(board.revealed_round_cards),
+    }
+
+
+def _board_from_dict(data: dict) -> Board:
+    spaces = {}
+    for space_id, row in data.get("spaces", {}).items():
+        spaces[space_id] = ActionSpace(
+            id=row.get("id", space_id),
+            resource=row.get("resource"),
+            replenish_amount=int(row.get("replenish_amount", 0)),
+            accumulated=int(row.get("accumulated", 0)),
+            occupant=row.get("occupant"),
+            shared_occupant=row.get("shared_occupant"),
+        )
+    return Board(
+        spaces=spaces,
+        revealed_round_cards=list(data.get("revealed_round_cards") or []),
+    )
+
+
+def game_to_dict(game: Game) -> dict:
+    """完整局面，給 View 過網線後在 Client 重建。"""
+    return {
+        "players": [_player_to_dict(player) for player in game.players],
+        "board": _board_to_dict(game.board),
+        "round": game.round,
+        "remaining_round_cards": list(game.remaining_round_cards),
+        "current_player_index": game.current_player_index,
+        "work_phase": game.work_phase,
+        "harvested": game.harvested,
+        "solo": game.solo,
+        "god_mode": game.god_mode,
+        "player_count": game.player_count,
+        "major_supply": list(game.major_supply),
+        "last_harvest_round": game.last_harvest_round,
+        "skip_cards": sorted(game.skip_cards),
+        "log": [{"player_index": entry.player_index, "text": entry.text} for entry in game.log],
+        "_turn_from": game._turn_from,
+        "stone_space_appeared": bool(getattr(game, "stone_space_appeared", False)),
+        "reed_was_stocked": bool(getattr(game, "reed_was_stocked", False)),
+        "first_non_accum": getattr(game, "first_non_accum", ""),
+    }
+
+
+def game_from_dict(data: dict) -> Game:
+    players = [_player_from_dict(row) for row in data["players"]]
+    game = Game(
+        players=players,
+        board=_board_from_dict(data["board"]),
+        round=int(data.get("round", 0)),
+        remaining_round_cards=list(data.get("remaining_round_cards") or []),
+        current_player_index=data.get("current_player_index"),
+        work_phase=bool(data.get("work_phase", False)),
+        harvested=bool(data.get("harvested", False)),
+        solo=bool(data.get("solo", False)),
+        god_mode=bool(data.get("god_mode", False)),
+        player_count=int(data.get("player_count", len(players))),
+        major_supply=list(data.get("major_supply") or []),
+        last_harvest_round=int(data.get("last_harvest_round", 0)),
+        skip_cards=set(data.get("skip_cards") or []),
+        log=[
+            LogEntry(int(entry["player_index"]), entry["text"]) for entry in data.get("log") or []
+        ],
+        _turn_from=int(data.get("_turn_from", 0)),
+    )
+    game.stone_space_appeared = bool(data.get("stone_space_appeared", False))
+    game.reed_was_stocked = bool(data.get("reed_was_stocked", False))
+    game.first_non_accum = data.get("first_non_accum", "")
+    for player in players:
+        player._game = game
+    return game
 
 
 @dataclass
@@ -125,14 +302,17 @@ class View:
             "version": self.version,
             "current_player_id": self.current_player_id,
             "players": rows or [],
+            "game": game_to_dict(self.game) if self.game is not None else None,
         }
 
     @classmethod
     def from_dict(cls, data: dict) -> View:
+        blob = data.get("game")
         return cls(
             player_id=data["player_id"],
             version=data["version"],
             current_player_id=data.get("current_player_id"),
+            game=game_from_dict(blob) if blob else None,
             players=list(data.get("players") or []),
         )
 
@@ -221,32 +401,40 @@ class GameServer:
     def __init__(self, game: Game) -> None:
         self.engine = game
         self.version = 0
+        self._lock = threading.Lock()
 
     def current_player_id(self) -> str | None:
         turn = self.engine.whose_turn()
         return None if turn is None else str(turn)
 
-    def view_for(self, player_id: str) -> View:
-        snapshot = deepcopy(self.engine)
-        if not snapshot.god_mode:
-            try:
-                viewer = int(player_id)
-            except (TypeError, ValueError):
-                viewer = -1
-            for index, player in enumerate(snapshot.players):
-                if index != viewer:
-                    player.occupations_hand = []
-                    player.minors_hand = []
-        current = snapshot.whose_turn()
-        return View(
-            player_id=player_id,
-            version=self.version,
-            current_player_id=None if current is None else str(current),
-            game=snapshot,
-            players=[_player_public(player) for player in snapshot.players],
-        )
+    def view_for(self, player_id: str, *, hide_secret: bool | None = None) -> View:
+        with self._lock:
+            snapshot = deepcopy(self.engine)
+            hide = (not snapshot.god_mode) if hide_secret is None else hide_secret
+            if hide:
+                try:
+                    viewer = int(player_id)
+                except (TypeError, ValueError):
+                    viewer = -1
+                for index, player in enumerate(snapshot.players):
+                    if index != viewer:
+                        player.occupations_hand = []
+                        player.minors_hand = []
+                snapshot.remaining_round_cards = [""] * len(snapshot.remaining_round_cards)
+            current = snapshot.whose_turn()
+            return View(
+                player_id=player_id,
+                version=self.version,
+                current_player_id=None if current is None else str(current),
+                game=snapshot,
+                players=[_player_public(player) for player in snapshot.players],
+            )
 
     def apply(self, intent: Intent) -> Result:
+        with self._lock:
+            return self._apply_unlocked(intent)
+
+    def _apply_unlocked(self, intent: Intent) -> Result:
         if intent.expected_version is not None and intent.expected_version != self.version:
             return self._result(intent, False, "stale_version")
         if intent.name not in _INTENT_NAMES:

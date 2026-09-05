@@ -37,6 +37,7 @@
 
 以後再看：
 [x] 熱座改成本地 GameServer／GameClient：TUI 送 Intent、讀 View，只有 Server 改引擎。還沒接網路。  (2026-09-05)
+[x] 本機 WebSocket 多人：`--host`／`--join` 可開 4 個終端機打四人局。  (2026-09-05)
 [ ] effects.py 對照表迴圈要不要抽 each_played／sum_played／first_played（不要做成 dispatch）。說明在 AGENTS.md  (2026-08-20)
 
 原則（不是功能項）：卡文優先於規則書。實作以實體卡文為準。

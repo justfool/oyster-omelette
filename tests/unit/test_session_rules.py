@@ -1,7 +1,15 @@
 """熱座 Session：Client 送 Intent、Server 跑引擎、View 過濾隱藏手牌。"""
 
 from oyster_omelette.game import Game
-from oyster_omelette.session import GameClient, GameServer, Intent, Result, View
+from oyster_omelette.session import (
+    GameClient,
+    GameServer,
+    Intent,
+    Result,
+    View,
+    game_from_dict,
+    game_to_dict,
+)
 
 
 def _prepared_server() -> tuple[Game, GameServer]:
@@ -34,7 +42,11 @@ def test_intent_result_view_round_trip_as_dict():
     assert data["player_id"] == "0"
     assert data["version"] == 0
     assert "current_player_id" in data
-    assert View.from_dict(data).player_id == "0"
+    restored_view = View.from_dict(data)
+    assert restored_view.player_id == "0"
+    assert restored_view.game is not None
+    assert restored_view.game.players[0].food == game.players[0].food
+    assert restored_view.game.players[1].occupations_hand == []
 
 
 def test_legal_place_succeeds_and_bumps_version():
@@ -119,3 +131,20 @@ def test_client_view_matches_server_seat():
     p1.submit("place_worker", {"space_id": "day_laborer"})
     assert p2.view().current_player_id == "1"
     assert p2.view().game.players[0].occupations_hand == []
+
+
+def test_game_snapshot_round_trip_keeps_board_and_farm():
+    game = Game.setup(2)
+    game.prepare_round()
+    assert game.place_worker(0, "forest").ok
+    game.players[0].wood = 9
+    blob = game_to_dict(game)
+    copy = game_from_dict(blob)
+    assert copy.players[0].wood == 9
+    assert copy.players[0].food == game.players[0].food
+    assert copy.space("forest").occupant == 0
+    assert copy.space("forest").accumulated == 0
+    assert copy.round == 1
+    assert copy.work_phase
+    assert copy.players[0].farm.cell(0, 0).kind.value == "wood_room"
+    assert copy.players[0].occupations_hand == game.players[0].occupations_hand

@@ -34,6 +34,17 @@ uv run oyster-omelette --occupations A117 --minors A004
 uv run oyster-omelette --minors A004;A008 --occupations A117;A116
 ```
 
+本機多人（WebSocket，各開一個終端機）。四人局例如：
+
+```powershell
+uv run oyster-omelette --host --players 4
+uv run oyster-omelette --join ws://127.0.0.1:9473 --seat 2
+uv run oyster-omelette --join ws://127.0.0.1:9473 --seat 3
+uv run oyster-omelette --join ws://127.0.0.1:9473 --seat 4
+```
+
+主機預設當玩家 1，埠號預設 9473（可用 `--port` 改）。`--seat` 從 1 起算；加入時省略座位會坐第一個空位。沒加 `--host`／`--join` 仍是同一畫面熱座。
+
 自訂主題可傳一份 JSON（會疊在 `default` 或指定的 `base` 上）：
 
 ```json

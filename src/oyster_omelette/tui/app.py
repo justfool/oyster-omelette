@@ -15,6 +15,7 @@ from oyster_omelette.effects import plow_choice_cells
 from oyster_omelette.game import Game
 from oyster_omelette.harvest import FeedPlan, is_harvest_round
 from oyster_omelette.majors import ALL_MAJORS, CraftPlan
+from oyster_omelette.net import DEFAULT_PORT, LocalWsServer, RemoteGameClient
 from oyster_omelette.picks import (
     CardPicks,
     CookPicks,
@@ -344,11 +345,34 @@ class OysterOmeletteApp(App):
         *,
         occupations: list[list[str]] | None = None,
         minors: list[list[str]] | None = None,
+        player_count: int = 2,
+        seat: int | None = None,
+        host: bool = False,
+        join: str | None = None,
+        port: int = DEFAULT_PORT,
     ) -> None:
         super().__init__()
-        self._bind_server(
-            Game.setup(player_count=2, deal="base", occupations=occupations, minors=minors)
-        )
+        self.messages: list[str] = []
+        self._fixed_seat: int | None = None
+        self._networked = False
+        self._net_server: LocalWsServer | None = None
+        self._cached_game: Game | None = None
+        self._seen_version: int | None = None
+        self.server: GameServer | None = None
+        self.clients: list = []
+        if join:
+            self._join_remote(join, seat)
+        else:
+            self._bind_server(
+                Game.setup(
+                    player_count=player_count,
+                    deal="base",
+                    occupations=occupations,
+                    minors=minors,
+                )
+            )
+            if host:
+                self._start_host(seat=seat if seat is not None else 0, port=port)
         self.look = theme or load_theme()
         self.pending_space: str | None = None
         self.pending_row: int | None = None
@@ -365,23 +389,67 @@ class OysterOmeletteApp(App):
         self.trace = TraceLog(sink_path=trace_path)
         self.debug_open: bool = False
         self._last_select_line: str | None = None
-        self.messages: list[str] = [
-            "2 人熱座。方向鍵選格，Enter 放工人，I 看說明。滑鼠停在上方資源格看細節。按 P 準備第 1 回合。"
-        ]
+        if not self.messages:
+            self.messages = [
+                "2 人熱座。方向鍵選格，Enter 放工人，I 看說明。滑鼠停在上方資源格看細節。按 P 準備第 1 回合。"
+            ]
 
     def _bind_server(self, engine: Game) -> None:
         self.server = GameServer(engine)
         self.clients = [GameClient(self.server, str(index)) for index in range(len(engine.players))]
+        self._cached_game = None
+
+    def _start_host(self, *, seat: int, port: int) -> None:
+        assert self.server is not None
+        self._fixed_seat = seat
+        self._networked = True
+        self._net_server = LocalWsServer(self.server, port=port, reserved={str(seat)})
+        self._net_server.start()
+        count = len(self.server.engine.players)
+        self.messages = [
+            f"{count} 人局，你是玩家{seat + 1}（主機）。其他人執行："
+            f"uv run oyster-omelette --join {self._net_server.url} --seat N"
+        ]
+
+    def _join_remote(self, url: str, seat: int | None) -> None:
+        wanted = None if seat is None else str(seat)
+        client = RemoteGameClient.connect(url, wanted)
+        self.server = None
+        self.clients = [client]
+        self._fixed_seat = int(client.player_id)
+        self._networked = True
+        view = client.view()
+        self._cached_game = view.game
+        self._seen_version = view.version
+        self.messages = [
+            f"已加入 {url}，你是玩家{self._fixed_seat + 1}。方向鍵選格，輪到你再 Enter 放工人。"
+        ]
 
     @property
     def game(self) -> Game:
-        return self.server.engine
+        if self.server is not None:
+            return self.server.engine
+        if self._cached_game is None:
+            view = self._client().view()
+            self._cached_game = view.game
+            self._seen_version = view.version
+        assert self._cached_game is not None
+        return self._cached_game
 
     @game.setter
     def game(self, value: Game) -> None:
+        if self._net_server is not None:
+            self._net_server.close()
+            self._net_server = None
+        self._fixed_seat = None
+        self._networked = False
         self._bind_server(value)
 
-    def _client(self) -> GameClient:
+    def _client(self):
+        if self._fixed_seat is not None:
+            if self.server is None:
+                return self.clients[0]
+            return self.clients[self._fixed_seat]
         actor = self._current_actor()
         if actor is None or actor >= len(self.clients):
             actor = 0
@@ -392,7 +460,11 @@ class OysterOmeletteApp(App):
 
     def _visible_game(self) -> Game:
         view = self._client().view()
-        return view.game if view.game is not None else self.game
+        if view.game is not None:
+            self._cached_game = view.game
+            self._seen_version = view.version
+            return view.game
+        return self.game
 
     def _intent_extras(self) -> dict:
         extras: dict = {"skip_cards": sorted(self._pending_skip)}
@@ -418,6 +490,28 @@ class OysterOmeletteApp(App):
         yield Footer()
 
     def on_mount(self) -> None:
+        self.refresh_view()
+        if self._networked:
+            self.set_interval(0.5, self._poll_remote)
+
+    def on_unmount(self) -> None:
+        if self._net_server is not None:
+            self._net_server.close()
+            self._net_server = None
+        if self.server is None and self.clients:
+            closer = getattr(self.clients[0], "close", None)
+            if closer is not None:
+                closer()
+
+    def _poll_remote(self) -> None:
+        if not self._networked:
+            return
+        view = self._client().view()
+        if view.version == self._seen_version:
+            return
+        self._seen_version = view.version
+        if view.game is not None:
+            self._cached_game = view.game
         self.refresh_view()
 
     def note(self, text: str) -> None:
@@ -597,6 +691,8 @@ class OysterOmeletteApp(App):
         self.push_screen(InspectScreen(inspect_text(slot, self.look)))
 
     def _current_actor(self) -> int | None:
+        if self._fixed_seat is not None:
+            return self._fixed_seat
         if self.game.god_mode:
             return self.god_actor
         turn = self.game.whose_turn()
@@ -683,6 +779,8 @@ class OysterOmeletteApp(App):
         self.query_one("#debug-text", Static).update(self.trace.render())
 
     def action_next_actor(self) -> None:
+        if self._fixed_seat is not None:
+            return
         if not self.game.god_mode:
             return
         self.god_actor = (self.god_actor + 1) % len(self.game.players)
@@ -1854,7 +1952,46 @@ def main(argv: list[str] | None = None) -> None:
         metavar="CARDS",
         help="指定次要手牌，格式同 --occupations。例如 A004,A007;A008。",
     )
+    parser.add_argument(
+        "--host",
+        action="store_true",
+        help="本機開 WebSocket 伺服器，給其他終端機加入。",
+    )
+    parser.add_argument(
+        "--join",
+        default=None,
+        metavar="URL",
+        help="加入本機局，例如 ws://127.0.0.1:9473。",
+    )
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=DEFAULT_PORT,
+        help=f"主機埠號，預設 {DEFAULT_PORT}。",
+    )
+    parser.add_argument(
+        "--players",
+        type=int,
+        default=2,
+        help="人數（熱座或主機開局）。預設 2。",
+    )
+    parser.add_argument(
+        "--seat",
+        type=int,
+        default=None,
+        metavar="N",
+        help="座位從 1 起算。主機沒指定就是玩家 1；加入沒指定就坐第一個空位。",
+    )
     args = parser.parse_args(argv)
+    if args.host and args.join:
+        parser.error("不能同時 --host 與 --join")
+    if args.players < 1 or args.players > 4:
+        parser.error("人數目前支援 1 到 4")
+    seat_index = None
+    if args.seat is not None:
+        if args.seat < 1:
+            parser.error("座位從 1 起算")
+        seat_index = args.seat - 1
     from oyster_omelette.cards import parse_hand_spec
 
     occupations = parse_hand_spec(args.occupations) if args.occupations else None
@@ -1864,4 +2001,9 @@ def main(argv: list[str] | None = None) -> None:
         trace_path=args.trace,
         occupations=occupations,
         minors=minors,
+        player_count=args.players,
+        seat=seat_index,
+        host=args.host,
+        join=args.join,
+        port=args.port,
     ).run()
