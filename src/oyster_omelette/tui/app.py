@@ -24,6 +24,7 @@ from oyster_omelette.picks import (
     merge_picks,
     space_options,
 )
+from oyster_omelette.session import GameClient, GameServer, Result
 from oyster_omelette.theme import DEFAULT_THEME, Theme, load_theme
 from oyster_omelette.tui.board_view import BoardView
 from oyster_omelette.tui.card_select_view import CardSelectionModal
@@ -345,12 +346,16 @@ class OysterOmeletteApp(App):
         minors: list[list[str]] | None = None,
     ) -> None:
         super().__init__()
-        self.game = Game.setup(player_count=2, deal="base", occupations=occupations, minors=minors)
+        self._bind_server(
+            Game.setup(player_count=2, deal="base", occupations=occupations, minors=minors)
+        )
         self.look = theme or load_theme()
         self.pending_space: str | None = None
         self.pending_row: int | None = None
         self._pending_picks: PicksLike | None = None
         self._pending_plow_target: tuple[int, int] | None = None
+        self._pending_skip: set[str] = set()
+        self._pending_prefer: bool | None = None
         self._harvest_menu_player: int = 0
         self._menu_feed: dict[int, FeedPlan] = {}
         self._menu_craft: dict[int, CraftPlan] = {}
@@ -363,6 +368,41 @@ class OysterOmeletteApp(App):
         self.messages: list[str] = [
             "2 人熱座。方向鍵選格，Enter 放工人，I 看說明。滑鼠停在上方資源格看細節。按 P 準備第 1 回合。"
         ]
+
+    def _bind_server(self, engine: Game) -> None:
+        self.server = GameServer(engine)
+        self.clients = [GameClient(self.server, str(index)) for index in range(len(engine.players))]
+
+    @property
+    def game(self) -> Game:
+        return self.server.engine
+
+    @game.setter
+    def game(self, value: Game) -> None:
+        self._bind_server(value)
+
+    def _client(self) -> GameClient:
+        actor = self._current_actor()
+        if actor is None or actor >= len(self.clients):
+            actor = 0
+        return self.clients[actor]
+
+    def _submit(self, name: str, params: dict | None = None) -> Result:
+        return self._client().submit(name, params or {})
+
+    def _visible_game(self) -> Game:
+        view = self._client().view()
+        return view.game if view.game is not None else self.game
+
+    def _intent_extras(self) -> dict:
+        extras: dict = {"skip_cards": sorted(self._pending_skip)}
+        if self._pending_prefer is not None:
+            extras["prefer_vegetable"] = self._pending_prefer
+        return extras
+
+    def _clear_intent_extras(self) -> None:
+        self._pending_skip.clear()
+        self._pending_prefer = None
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -413,25 +453,22 @@ class OysterOmeletteApp(App):
         return self.query_one(FarmGrid)
 
     def refresh_view(self) -> None:
-        turn = self.game.whose_turn()
-        phase = "工作中" if self.game.work_phase else "等待準備／回家"
+        game = self._visible_game()
+        turn = game.whose_turn()
+        phase = "工作中" if game.work_phase else "等待準備／回家"
         who = f"玩家{turn + 1}" if turn is not None else "—"
         harvest_hint = ""
-        if (
-            is_harvest_round(self.game.round)
-            and not self.game.work_phase
-            and not self.game.harvested
-        ):
+        if is_harvest_round(game.round) and not game.work_phase and not game.harvested:
             harvest_hint = "　收成回合"
-        god = "　上帝" if self.game.god_mode else ""
+        god = "　上帝" if game.god_mode else ""
         self.query_one("#status", Static).update(
-            f"回合 {self.game.round}　{phase}　輪到 {who}{harvest_hint}{god}"
+            f"回合 {game.round}　{phase}　輪到 {who}{harvest_hint}{god}"
         )
-        self.query_one(GoodsBar).load(self.game, self.look)
+        self.query_one(GoodsBar).load(game, self.look)
         board = self._board()
         board.focus_spaces = not self._picking_farm()
-        board.load(self.game, self.look, god_mode=self.game.god_mode)
-        self.query_one("#minimap", Static).update("農場\n" + minimap_text(self.game, self.look))
+        board.load(game, self.look, god_mode=game.god_mode)
+        self.query_one("#minimap", Static).update("農場\n" + minimap_text(game, self.look))
         self._refresh_farm()
         self._refresh_inspect()
         self._refresh_debug()
@@ -652,7 +689,10 @@ class OysterOmeletteApp(App):
         self.note(f"上帝指定玩家{self.god_actor + 1}操作。")
 
     def action_toggle_god(self) -> None:
-        self.game.god_mode = not self.game.god_mode
+        result = self._submit("set_god_mode", {"enabled": not self.game.god_mode})
+        if not result.ok:
+            self.note(f"不能切換上帝模式：{result.error_code}")
+            return
         if self.game.god_mode:
             self.SUB_TITLE = "農家樂（上帝模式）"
             self.god_actor = 0
@@ -662,6 +702,7 @@ class OysterOmeletteApp(App):
             self.note("上帝模式關閉。")
 
     def action_prepare(self) -> None:
+        self._clear_intent_extras()
         if self.game.work_phase and not self.game.god_mode:
             self.note("這回合還沒回家。")
             return
@@ -699,9 +740,7 @@ class OysterOmeletteApp(App):
             options = [("拿小麥（預設）", False), ("拿蔬菜", True)]
 
             def on_crop(index: int) -> None:
-                for player in self.game.players:
-                    if "B114" in player.occupations_played:
-                        player.prefer_vegetable = options[index][1]
+                self._pending_prefer = options[index][1]
                 if rest:
                     self._ask_round_start_cards(rest)
                 else:
@@ -714,7 +753,7 @@ class OysterOmeletteApp(App):
 
         def on_confirm(index: int) -> None:
             if options[index][1]:
-                self.game.skip_cards.add(card_id)
+                self._pending_skip.add(card_id)
             if rest:
                 self._ask_round_start_cards(rest)
             else:
@@ -723,13 +762,17 @@ class OysterOmeletteApp(App):
         self.push_screen(ChoiceScreen(question, options, self.look, on_confirm))
 
     def _finish_prepare(self) -> None:
-        self.game.prepare_round()
-        self.game.skip_cards.clear()
+        result = self._submit("prepare_round", self._intent_extras())
+        self._clear_intent_extras()
+        if not result.ok:
+            self.note(f"還不能準備：{result.error_code}")
+            return
         card = self.game.board.revealed_round_cards[-1]
         name = self.look.space_caption(card)
         self.note(f"第 {self.game.round} 回合開始，翻開{name}。")
 
     def action_go_home(self) -> None:
+        self._clear_intent_extras()
         if not self.game.work_phase and not self.game.god_mode:
             self.note("現在不在工作階段。")
             return
@@ -756,7 +799,7 @@ class OysterOmeletteApp(App):
 
         def on_confirm(index: int) -> None:
             if options[index][1]:
-                self.game.skip_cards.add(card_id)
+                self._pending_skip.add(card_id)
             if rest:
                 self._ask_return_home_cards(rest)
             else:
@@ -765,8 +808,8 @@ class OysterOmeletteApp(App):
         self.push_screen(ChoiceScreen(question, options, self.look, on_confirm))
 
     def _finish_go_home(self) -> None:
-        result = self.game.return_home(force=self.game.god_mode)
-        self.game.skip_cards.clear()
+        result = self._submit("return_home", self._intent_extras())
+        self._clear_intent_extras()
         if not result.ok:
             self.note("還有工人沒放完，不能回家。")
             return
@@ -776,6 +819,7 @@ class OysterOmeletteApp(App):
             self.note("農夫回家了。")
 
     def action_harvest_menu(self) -> None:
+        self._clear_intent_extras()
         if self.game.work_phase and not self.game.god_mode:
             self.note("先回家再收成。")
             return
@@ -794,9 +838,6 @@ class OysterOmeletteApp(App):
     def _ask_feed_plan(self) -> None:
         index = self._harvest_menu_player
         if index >= len(self.game.players):
-            self.game.feed_plans = self._menu_feed
-            self.game.craft_plans = self._menu_craft
-            self.game.breed_prefers = self._menu_breed
             self._run_harvest()
             return
         options: list[tuple[str, object]] = [
@@ -941,7 +982,7 @@ class OysterOmeletteApp(App):
 
         def on_confirm(index: int) -> None:
             if options[index][1]:
-                self.game.skip_cards.add(card_id)
+                self._pending_skip.add(card_id)
             if rest:
                 self._ask_harvest_cards(rest)
             else:
@@ -954,8 +995,18 @@ class OysterOmeletteApp(App):
             self.note("這一回合已經收成過了。")
             return
         before = [player.begging for player in self.game.players]
-        self.game.harvest()
-        self.game.skip_cards.clear()
+        extras = self._intent_extras()
+        extras["feed_plans"] = {str(key): plan for key, plan in self._menu_feed.items()}
+        extras["craft_plans"] = {str(key): plan for key, plan in self._menu_craft.items()}
+        extras["breed_prefers"] = {str(key): kind for key, kind in self._menu_breed.items()}
+        result = self._submit("harvest", extras)
+        self._clear_intent_extras()
+        self._menu_feed = {}
+        self._menu_craft = {}
+        self._menu_breed = {}
+        if not result.ok:
+            self.note(f"還不能收成：{result.error_code}")
+            return
         bits = []
         for index, player in enumerate(self.game.players):
             gained = player.begging - before[index]
@@ -1623,6 +1674,7 @@ class OysterOmeletteApp(App):
     ) -> None:
         if not space_id:
             return
+        self._clear_intent_extras()
         turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
         if turn is not None:
             player = self.game.players[turn]
@@ -1699,7 +1751,7 @@ class OysterOmeletteApp(App):
             options = [("拿小麥（預設）", False), ("拿蔬菜", True)]
 
             def on_crop(index: int) -> None:
-                self.game.players[self.game.whose_turn() or 0].prefer_vegetable = options[index][1]
+                self._pending_prefer = options[index][1]
                 if rest:
                     self._ask_card_skips(space_id, target, picks, cells, rest)
                 else:
@@ -1714,9 +1766,7 @@ class OysterOmeletteApp(App):
             options = [("額外拿黏土（預設）", False), ("額外拿小麥", True)]
 
             def on_extra(index: int) -> None:
-                turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
-                if turn is not None:
-                    self.game.players[turn].prefer_vegetable = options[index][1]
+                self._pending_prefer = options[index][1]
                 if rest:
                     self._ask_card_skips(space_id, target, picks, cells, rest)
                 else:
@@ -1732,7 +1782,7 @@ class OysterOmeletteApp(App):
 
         def on_confirm(index: int) -> None:
             if options[index][1]:
-                self.game.skip_cards.add(card_id)
+                self._pending_skip.add(card_id)
             if rest:
                 self._ask_card_skips(space_id, target, picks, cells, rest)
             else:
@@ -1756,8 +1806,15 @@ class OysterOmeletteApp(App):
         if turn is None:
             self.note("沒有人可以放了，按 R 回家。")
             return
-        result = self.game.place_worker(turn, space_id, target=target, cells=cells, picks=picks)
-        self.game.skip_cards.clear()
+        params = {
+            "space_id": space_id,
+            "target": target,
+            "cells": cells,
+            "picks": picks,
+            **self._intent_extras(),
+        }
+        result = self._submit("place_worker", params)
+        self._clear_intent_extras()
         if result.ok:
             extra = ""
             if target is not None:
@@ -1767,7 +1824,7 @@ class OysterOmeletteApp(App):
                 extra = f"（{spots}）"
             self.note(f"玩家{turn + 1}放到{self.look.space_caption(space_id)}{extra}。")
         else:
-            self.note(f"不能放：{result.error}")
+            self.note(f"不能放：{result.error_code}")
 
 
 def main(argv: list[str] | None = None) -> None:
