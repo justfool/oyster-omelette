@@ -204,7 +204,30 @@ def _card_picks_error(player, space, picks: CardPicks, game=None) -> str:
             return "cannot_build_fireplace"
     if picks.bake_grain is not None and picks.bake_grain < 0:
         return "illegal_cell"
+    if picks.stable_cell is not None:
+        return _stable_cell_error(player, picks.stable_cell)
     return ""
+
+
+def _stable_cell_error(player, cell_pos: tuple[int, int]) -> str:
+    """A001 這類卡效蓋廄的指定格：要在提交前驗，否則扣了工人才在 farm.cell 炸。
+
+    只收恰好 1 格的牧場裡的空地；越界、房間、已放廄、較大牧場都算 illegal_cell。
+    """
+    from oyster_omelette.farmyard import CellKind
+    from oyster_omelette.pastures import find_pastures
+
+    row, col = cell_pos
+    try:
+        cell = player.farm.cell(row, col)
+    except IndexError:
+        return "illegal_cell"
+    if cell.kind != CellKind.EMPTY or cell.stable:
+        return "illegal_cell"
+    for group in find_pastures(player.farm):
+        if (row, col) in group:
+            return "" if len(group) == 1 else "illegal_cell"
+    return "illegal_cell"
 
 
 def _field_picks_error(player, picks: FieldPicks, target=None) -> str:

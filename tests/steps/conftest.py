@@ -275,6 +275,16 @@ def queue_minor_pick(last_place: dict, number: int, card_id: str) -> None:
     last_place["picks"] = CardPicks(major="", minor=card_id)
 
 
+@when(parsers.parse("玩家 {number:d} 下次打出次要 {card_id} 把畜舍蓋在第 {row:d} 列第 {col:d} 格"))
+def queue_minor_with_stable_cell(
+    last_place: dict, number: int, card_id: str, row: int, col: int
+) -> None:
+    del number
+    from oyster_omelette.picks import CardPicks
+
+    last_place["picks"] = CardPicks(minor=card_id, stable_cell=(row - 1, col - 1))
+
+
 @when(parsers.parse("玩家 {number:d} 下次改良蓋 {major_id} 且烤 {count:d} 小麥"))
 def queue_major_bake(last_place: dict, number: int, major_id: str, count: int) -> None:
     del number

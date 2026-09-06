@@ -411,35 +411,38 @@ def resolve_space(
     if game is not None:
         game.space_plan = plan
         player._game = game
-    player.just_played_minor = False
-    player.built_rooms_this_action = 0
-    player.built_stables_this_action = 0
-    if getattr(player, "placed_this_round", 0) == 2:
-        player.second_space_this_round = space.id
-    if game is not None:
-        game.acting_space_id = space.id
-        if space.resource is None and not getattr(game, "first_non_accum", ""):
-            game.first_non_accum = space.id
-    before_space(game, player, space.id)
-    from oyster_omelette.scoring import unused_cells, unused_spaces
+    try:
+        player.just_played_minor = False
+        player.built_rooms_this_action = 0
+        player.built_stables_this_action = 0
+        if getattr(player, "placed_this_round", 0) == 2:
+            player.second_space_this_round = space.id
+        if game is not None:
+            game.acting_space_id = space.id
+            if space.resource is None and not getattr(game, "first_non_accum", ""):
+                game.first_non_accum = space.id
+        before_space(game, player, space.id)
+        from oyster_omelette.scoring import unused_cells, unused_spaces
 
-    unused_before = unused_spaces(player)
-    unused_before_cells = unused_cells(player)
-    _apply_space(game, player, space, target, cells, plan)
-    newly_used = unused_before_cells - unused_cells(player)
-    if newly_used:
-        from oyster_omelette.effects import after_cells_used
+        unused_before = unused_spaces(player)
+        unused_before_cells = unused_cells(player)
+        _apply_space(game, player, space, target, cells, plan)
+        newly_used = unused_before_cells - unused_cells(player)
+        if newly_used:
+            from oyster_omelette.effects import after_cells_used
 
-        after_cells_used(game, player, newly_used)
-    used = unused_before - unused_spaces(player)
-    if used >= 2:
-        from oyster_omelette.effects import after_used_cells
+            after_cells_used(game, player, newly_used)
+        used = unused_before - unused_spaces(player)
+        if used >= 2:
+            from oyster_omelette.effects import after_used_cells
 
-        after_used_cells(game, player, used)
-    after_space(game, player, space.id)
-    if game is not None:
-        game.space_plan = None
-        game.acting_space_id = ""
+            after_used_cells(game, player, used)
+        after_space(game, player, space.id)
+    finally:
+        # 正常結束本來就會清；這裡保證卡效炸例外時暫存也不殘留。
+        if game is not None:
+            game.space_plan = None
+            game.acting_space_id = ""
 
 
 def _apply_space(

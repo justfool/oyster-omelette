@@ -239,11 +239,9 @@ def A001_after_play(game, player) -> None:
         return
     chosen = _pop_stable_cell(game)
     if chosen is not None:
-        row, col = chosen
-        cell = player.farm.cell(row, col)
-        if not cell.stable:
-            cell.stable = True
-        return
+        # 指定格在 place_worker 已驗過；這裡只防繞過驗證的直接呼叫炸例外。
+        if _place_empty_stable(player, chosen[0], chosen[1]):
+            return
     for group in find_pastures(player.farm):
         if len(group) != 1:
             continue
