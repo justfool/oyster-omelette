@@ -367,6 +367,20 @@ def place_expansion_two_rooms(
     )
 
 
+@when(parsers.parse("玩家 {number:d} 把工人放到 farm_expansion 只蓋房在第 {row:d} 列第 {col:d} 格"))
+def place_expansion_room_only_at(
+    game: Game, last_place: dict, number: int, row: int, col: int
+) -> None:
+    from oyster_omelette.picks import ExpandPicks
+
+    last_place["result"] = game.place_worker(
+        number - 1,
+        "farm_expansion",
+        target=(row - 1, col - 1),
+        picks=ExpandPicks(rooms=True, stables=False, continue_expand=False),
+    )
+
+
 @when(
     parsers.parse(
         "玩家 {number:d} 把工人放到 fences 圍第 {r1:d} 列第 {c1:d} 格與第 {r2:d} 列第 {c2:d} 格"

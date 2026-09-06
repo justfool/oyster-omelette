@@ -136,6 +136,11 @@ def can_place_field(farm: Farmyard, row: int, col: int) -> bool:
         return False
     if cell.kind != CellKind.EMPTY:
         return False
+    # 圍起來的空地是牧場，不能犁成田。
+    from oyster_omelette.pastures import pasture_cells
+
+    if (row, col) in pasture_cells(farm):
+        return False
     if farm.field_count() == 0:
         return True
     for n_row, n_col in _neighbors(row, col):
@@ -172,6 +177,11 @@ def can_place_room(farm: Farmyard, row: int, col: int) -> bool:
     except IndexError:
         return False
     if cell.kind != CellKind.EMPTY:
+        return False
+    # 圍起來的空地是牧場，不能蓋房；牧場裡的畜舍走 first_legal_stable。
+    from oyster_omelette.pastures import pasture_cells
+
+    if (row, col) in pasture_cells(farm):
         return False
     for n_row, n_col in _neighbors(row, col):
         try:

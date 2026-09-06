@@ -343,7 +343,7 @@ class Game:
             if blocked:
                 self.space_plan = None
                 return PlaceResult(ok=False, error=blocked)
-            blocked = target_error(player, space, target, cells)
+            blocked = target_error(player, space, target, cells, plan)
             if blocked:
                 self.space_plan = None
                 return PlaceResult(ok=False, error=blocked)

@@ -58,10 +58,11 @@ from oyster_omelette.pastures import (
     fence_cost_at,
     first_legal_pasture_cell,
     next_pasture_cost,
+    pasture_cells,
     shape_block_reason,
     shape_cost,
 )
-from oyster_omelette.picks import CardPicks, PicksLike, resolve_picks
+from oyster_omelette.picks import CardPicks, ExpandPicks, PicksLike, resolve_picks
 
 
 def _lessons_food_cost(player, space_id: str) -> int:
@@ -240,6 +241,7 @@ def target_error(
     space,
     target: tuple[int, int] | None,
     cells: set[tuple[int, int]] | None = None,
+    picks: PicksLike | None = None,
 ) -> str:
     if cells:
         if space.id == "farm_expansion":
@@ -283,6 +285,11 @@ def target_error(
         can_stable = player.wood >= 2 and empty
         if not can_room and not can_stable:
             return "illegal_cell"
+        # 指定只蓋房時牧場格要整格拒絕，不能落到畜舍分支佔了工人卻沒蓋房。
+        plan = picks if isinstance(picks, ExpandPicks) else None
+        if plan is not None and plan.rooms and not plan.stables:
+            if (row, col) in pasture_cells(player.farm):
+                return "illegal_cell"
     return ""
 
 
