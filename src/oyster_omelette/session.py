@@ -37,6 +37,7 @@ _INTENT_NAMES = frozenset(
         "prepare_round",
         "return_home",
         "harvest",
+        "harvest_choice",
         "set_god_mode",
     }
 )
@@ -186,6 +187,7 @@ def game_to_dict(game: Game) -> dict:
         "current_player_index": game.current_player_index,
         "work_phase": game.work_phase,
         "harvested": game.harvested,
+        "harvest_ready": sorted(game.harvest_ready),
         "solo": game.solo,
         "god_mode": game.god_mode,
         "player_count": game.player_count,
@@ -210,6 +212,7 @@ def game_from_dict(data: dict) -> Game:
         current_player_index=data.get("current_player_index"),
         work_phase=bool(data.get("work_phase", False)),
         harvested=bool(data.get("harvested", False)),
+        harvest_ready=set(data.get("harvest_ready") or []),
         solo=bool(data.get("solo", False)),
         god_mode=bool(data.get("god_mode", False)),
         player_count=int(data.get("player_count", len(players))),
@@ -452,6 +455,8 @@ class GameServer:
             return self._finish(intent, self._return_home(intent))
         if intent.name == "harvest":
             return self._finish(intent, self._harvest(intent))
+        if intent.name == "harvest_choice":
+            return self._finish(intent, self._harvest_choice(seat, intent))
         if intent.name == "set_god_mode":
             self.engine.god_mode = bool(intent.params.get("enabled"))
             return self._finish(intent, PlaceResult(ok=True))
@@ -495,6 +500,23 @@ class GameServer:
         self._load_skip_and_prefer(intent, None)
         force = bool(self.engine.god_mode or intent.params.get("force"))
         result = self.engine.return_home(force=force)
+        self.engine.skip_cards.clear()
+        return result
+
+    def _harvest_choice(self, seat: int, intent: Intent) -> PlaceResult:
+        feed = intent.params.get("feed_plan")
+        if isinstance(feed, dict):
+            feed = FeedPlan(
+                **{name: feed[name] for name in FeedPlan.__dataclass_fields__ if name in feed}
+            )
+        craft = intent.params.get("craft_plan")
+        if isinstance(craft, dict):
+            craft = CraftPlan(
+                **{name: craft[name] for name in CraftPlan.__dataclass_fields__ if name in craft}
+            )
+        breed = intent.params.get("breed_prefer")
+        self._load_skip_and_prefer(intent, None)
+        result = self.engine.declare_harvest(seat, feed=feed, craft=craft, breed=breed)
         self.engine.skip_cards.clear()
         return result
 

@@ -78,6 +78,7 @@ class Game:
     current_player_index: int | None = 0
     work_phase: bool = False
     harvested: bool = False
+    harvest_ready: set = field(default_factory=set)
     solo: bool = False
     god_mode: bool = False
     player_count: int = 1
@@ -208,6 +209,7 @@ class Game:
         self._reset_workers()
         self.work_phase = True
         self.harvested = False
+        self.harvest_ready = set()
         self.first_non_accum = ""
         from oyster_omelette.effects import after_round_start
 
@@ -266,8 +268,32 @@ class Game:
         self.feed_plans = {}
         self.craft_plans = {}
         self.breed_prefers = {}
+        self.harvest_ready = set()
         self.harvested = True
         self.last_harvest_round = self.round
+
+    def declare_harvest(self, player_index: int, feed=None, craft=None, breed=None):
+        """這位玩家選好收成方式。全部到齊才真正收成。feed／craft／breed 為 None 表示這項用自動。"""
+        if player_index < 0 or player_index >= len(self.players):
+            return PlaceResult(ok=False, error="unknown_player")
+        if self.work_phase and not self.god_mode:
+            return PlaceResult(ok=False, error="not_work_phase")
+        if self.harvested and not self.god_mode:
+            return PlaceResult(ok=False, error="already_harvested")
+        from oyster_omelette.harvest import is_harvest_round
+
+        if not is_harvest_round(self.round) and not self.god_mode:
+            return PlaceResult(ok=False, error="not_harvest_round")
+        if feed is not None:
+            self.feed_plans[player_index] = feed
+        if craft is not None:
+            self.craft_plans[player_index] = craft
+        if breed is not None:
+            self.breed_prefers[player_index] = breed
+        self.harvest_ready.add(player_index)
+        if len(self.harvest_ready) >= len(self.players):
+            self.harvest()
+        return PlaceResult(ok=True, error="")
 
     def place_worker(
         self,

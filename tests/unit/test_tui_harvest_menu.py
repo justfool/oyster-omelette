@@ -39,11 +39,10 @@ def test_harvest_menu_feed_keep_grain_begs():
             await _open_menu(app, pilot)
             await pilot.press("2")  # 不把小麥蔬菜動物換成食物
             await pilot.pause()
-            # 玩家 1 沒工坊沒動物，直接輪到玩家 2 的餵食；Esc 用預設。
-            assert isinstance(app.screen, ChoiceScreen)
-            await pilot.press("escape")
-            await pilot.pause()
             assert p1.grain == 4
+            assert not app.game.harvested
+            await pilot.press("r")  # 玩家 2 自動
+            await pilot.pause()
             assert p1.begging == 4
             assert app.game.harvested
 
@@ -73,9 +72,7 @@ def test_harvest_menu_custom_grain_count():
             )
             await pilot.press(option_number(two))
             await pilot.pause()
-            # 沒蔬菜沒動物，輪到玩家 2；Esc 用預設。
-            assert isinstance(app.screen, ChoiceScreen)
-            await pilot.press("escape")
+            await pilot.press("r")  # 玩家 2 自動
             await pilot.pause()
             assert p1.grain == 2
             assert p1.begging == 2
@@ -104,7 +101,7 @@ def test_harvest_menu_skip_joinery():
 
             await pilot.press(option_number(skip_index))
             await pilot.pause()
-            await pilot.press("escape")  # 玩家 2 全用預設
+            await pilot.press("r")  # 玩家 2 自動
             await pilot.pause()
             assert p1.wood == 1
 
@@ -135,7 +132,7 @@ def test_harvest_menu_breed_prefer_boar():
 
             await pilot.press(option_number(boar_index))
             await pilot.pause()
-            await pilot.press("escape")  # 玩家 2 全用預設
+            await pilot.press("r")  # 玩家 2 自動
             await pilot.pause()
             assert p1.wild_boar == 3
             assert p1.sheep == 2

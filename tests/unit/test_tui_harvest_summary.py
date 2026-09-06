@@ -32,6 +32,10 @@ def test_go_home_on_harvest_round_opens_summary():
             await pilot.pause()
             await pilot.press("r")
             await pilot.pause()
+            await pilot.press("r")
+            await pilot.pause()
+            await pilot.press("r")
+            await pilot.pause()
             assert app.game.harvested
             assert isinstance(app.screen, HarvestSummaryScreen)
             body = str(app.screen.query_one("#harvest-summary").render())

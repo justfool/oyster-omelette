@@ -34,6 +34,10 @@ def test_round_14_harvest_opens_score_screen():
             await pilot.pause()
             await pilot.press("r")
             await pilot.pause()
+            await pilot.press("r")
+            await pilot.pause()
+            await pilot.press("r")
+            await pilot.pause()
             assert app.game.is_finished()
             assert isinstance(app.screen, HarvestSummaryScreen)
             await pilot.press("enter")
@@ -59,6 +63,10 @@ def test_final_score_l_saves_game_log(tmp_path, monkeypatch):
 
     async def go():
         async with app.run_test(size=(140, 40)) as pilot:
+            await pilot.pause()
+            await pilot.press("r")
+            await pilot.pause()
+            await pilot.press("r")
             await pilot.pause()
             await pilot.press("r")
             await pilot.pause()
