@@ -142,6 +142,21 @@ def test_harvest_records_title_and_begging():
     assert title_owner == -1
 
 
+def test_harvest_records_joinery_convert():
+    """木工坊收成換食要寫進記錄，摘要才看得到。"""
+    game = Game.setup(1)
+    game.round = 4
+    game.work_phase = False
+    game.harvested = False
+    player = game.players[0]
+    player.majors = ["joinery"]
+    player.wood = 2
+    player.food = 4
+    game.harvest()
+    texts = _texts(game)
+    assert any("工坊" in text and "木頭" in text and "食物" in text for text in texts)
+
+
 def test_harvest_records_feeding_when_fed():
     game = Game.setup(2)
     game.round = 4

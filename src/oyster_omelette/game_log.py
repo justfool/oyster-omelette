@@ -45,6 +45,52 @@ def plain_game_log(log: list) -> str:
     return "\n".join(lines)
 
 
+_HARVEST_TITLE = "—— 收成 ——"
+_SUMMARY_PREFIXES = (
+    ("收田：", "收田"),
+    ("餵食：", "餵食"),
+    ("工坊：", "工坊"),
+    ("繁殖：", "繁殖"),
+)
+
+
+def harvest_summary_text(game) -> str:
+    """本回合最後一次收成區塊，排成每位玩家的變化。沒發生的項目不列。"""
+    start = None
+    for index, entry in enumerate(game.log):
+        if entry.player_index == -1 and entry.text == _HARVEST_TITLE:
+            start = index
+    blocks = [f"第 {game.round} 回合收成"]
+    if start is None:
+        return blocks[0]
+    by_player: dict[int, list[str]] = {}
+    for entry in game.log[start + 1 :]:
+        if entry.player_index == -1:
+            break
+        line = _summary_line(entry.text)
+        if line is None:
+            continue
+        by_player.setdefault(entry.player_index, []).append(line)
+    for index in range(len(game.players)):
+        rows = by_player.get(index)
+        if not rows:
+            continue
+        blocks.append("")
+        blocks.append(f"玩家{index + 1}")
+        blocks.extend(f"  {row}" for row in rows)
+    return "\n".join(blocks)
+
+
+def _summary_line(text: str) -> str | None:
+    for prefix, label in _SUMMARY_PREFIXES:
+        if text.startswith(prefix):
+            return f"{label}  {text[len(prefix) :]}"
+    if "乞討" in text:
+        amount = text.rsplit("乞討", 1)[-1].strip()
+        return f"乞討  {amount}"
+    return None
+
+
 def player_index_of(game, player) -> int:
     """從玩家物件反查索引；查不到回 -1，交給 record_log 略過。"""
     if game is None:

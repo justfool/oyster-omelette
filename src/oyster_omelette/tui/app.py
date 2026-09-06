@@ -53,6 +53,7 @@ from oyster_omelette.tui.goods_view import (
     goods_text,
 )
 from oyster_omelette.tui.hand_view import HandScreen
+from oyster_omelette.tui.harvest_view import HarvestSummaryScreen
 from oyster_omelette.tui.score_view import ScoreScreen
 from oyster_omelette.tui.spaces import (
     NEEDS_CELL,
@@ -1141,7 +1142,7 @@ class OysterOmeletteApp(App):
             self.note("農夫回家並收成，兩家都吃飽了。")
         if self.game.is_finished():
             self.note("第 14 回合結束。")
-            self.call_after_refresh(self._push_final_score)
+        self.push_screen(HarvestSummaryScreen(self.game), self._after_harvest_summary)
 
     def action_help(self) -> None:
         self.note(
@@ -1157,6 +1158,10 @@ class OysterOmeletteApp(App):
             self.pop_screen()
         else:
             self.push_screen(GameLogScreen(self.game.log))
+
+    def _after_harvest_summary(self, _result=None) -> None:
+        if self.game.is_finished():
+            self._push_final_score()
 
     def _push_final_score(self) -> None:
         if isinstance(self.screen, ScoreScreen):

@@ -5,6 +5,7 @@ import asyncio
 from oyster_omelette.game import Game
 from oyster_omelette.harvest import HARVEST_ROUNDS
 from oyster_omelette.tui.app import OysterOmeletteApp
+from oyster_omelette.tui.harvest_view import HarvestSummaryScreen
 from oyster_omelette.tui.score_view import ScoreScreen
 
 
@@ -34,6 +35,9 @@ def test_round_14_harvest_opens_score_screen():
             await pilot.press("r")
             await pilot.pause()
             assert app.game.is_finished()
+            assert isinstance(app.screen, HarvestSummaryScreen)
+            await pilot.press("enter")
+            await pilot.pause()
             assert isinstance(app.screen, ScoreScreen)
             title = app.screen.query_one("#score-title").render()
             assert "結算" in str(title)
@@ -57,6 +61,9 @@ def test_final_score_l_saves_game_log(tmp_path, monkeypatch):
         async with app.run_test(size=(140, 40)) as pilot:
             await pilot.pause()
             await pilot.press("r")
+            await pilot.pause()
+            assert isinstance(app.screen, HarvestSummaryScreen)
+            await pilot.press("enter")
             await pilot.pause()
             assert isinstance(app.screen, ScoreScreen)
             await pilot.press("l")

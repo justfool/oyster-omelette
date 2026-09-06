@@ -188,7 +188,22 @@ def harvest(
         if any(gained > 0 for gained in crops_gained.values()):
             record_log(game, index, f"收田：{describe_goods(crops_gained)}")
         after_harvest_crops(game, player)
+        craft_before = {
+            "wood": player.wood,
+            "clay": player.clay,
+            "reed": player.reed,
+            "food": player.food,
+        }
         convert_crafts(player, crafts.get(index))
+        craft_paid = {
+            "wood": craft_before["wood"] - player.wood,
+            "clay": craft_before["clay"] - player.clay,
+            "reed": craft_before["reed"] - player.reed,
+        }
+        craft_food = player.food - craft_before["food"]
+        paid_text = describe_goods(craft_paid)
+        if paid_text and craft_food > 0:
+            record_log(game, index, f"工坊：{paid_text} → 食物×{craft_food}")
         after_harvest_feed_option(game, player)
         begging_before = player.begging
         animals_before = {kind: getattr(player, kind) for kind in ANIMAL_KINDS}
