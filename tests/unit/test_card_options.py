@@ -118,6 +118,25 @@ def test_renovation_grays_major_that_cannot_be_paid_after_renovate():
     assert by_card["fireplace_2"] is True
 
 
+def test_renovation_keeps_hearth_enabled_when_fireplace_can_be_returned():
+    """翻修會把磚用完，但已有火爐時壁爐仍可選：歸還火爐免費換。"""
+    game = _ready_game("renovation")
+    player = game.players[0]
+    player.majors = ["fireplace_2"]
+    player.has_fireplace = True
+    game.major_supply.remove("fireplace_2")
+    player.clay = 2
+    player.reed = 1
+    options = improvement_options(game, player, DEFAULT_THEME, space_id="renovation")
+    by_card = {card_id: enabled for _label, card_id, enabled in options}
+    assert by_card["hearth_4"] is True
+    assert by_card["hearth_5"] is True
+    assert by_card["fireplace_3"] is False
+    labels = {card_id: label for label, card_id, _e in options}
+    assert "歸還火爐" in labels["hearth_4"]
+    assert "歸還火爐" in labels["hearth_5"]
+
+
 def test_minor_options_keep_skip_prompt_and_all_hand():
     game = _ready_game("meeting_place")
     player = game.players[0]

@@ -271,11 +271,13 @@ def _label(card_id: str) -> str:
     return MAJOR_NAMES.get(card_id, card_id)
 
 
-def _major_label(major_id: str) -> str:
-    from oyster_omelette.majors import COSTS
+def _major_label(major_id: str, player=None) -> str:
+    from oyster_omelette.majors import COSTS, owns
     from oyster_omelette.theme import MAJOR_NAMES
 
     name = MAJOR_NAMES.get(major_id, major_id)
+    if major_id.startswith("hearth") and player is not None and owns(player, "fireplace"):
+        return f"{name}（歸還火爐）"
     costs = COSTS.get(major_id, {})
     if not costs:
         return name
@@ -306,7 +308,7 @@ def space_options(game, player, space_id: str):
         options: list[tuple[str, CardPicks]] = []
         supply = game.major_supply if game is not None else []
         for major_id in supply:
-            options.append((_major_label(major_id), CardPicks(major=major_id, minor="")))
+            options.append((_major_label(major_id, player), CardPicks(major=major_id, minor="")))
         for card_id in player.minors_hand:
             if can_play_minor(player, card_id, game):
                 options.append((_label(card_id), CardPicks(major="", minor=card_id)))

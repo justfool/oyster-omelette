@@ -198,12 +198,13 @@ def improvement_options(game, player, theme: Theme | None = None, space_id: str 
         can_take_after_renovate,
         renovate_cost_text,
     )
-    from oyster_omelette.majors import ALL_MAJORS, can_take_major
+    from oyster_omelette.majors import ALL_MAJORS, can_take_major, owns
     from oyster_omelette.tui.card_select_view import group_header
 
     look = _theme(theme)
     options = [group_header("主要發展")]
     after_renovate = space_id == "renovation"
+    return_fireplace = owns(player, "fireplace")
     for major_id in ALL_MAJORS:
         if major_id not in game.major_supply:
             continue
@@ -214,7 +215,10 @@ def improvement_options(game, player, theme: Theme | None = None, space_id: str 
             )
         else:
             enabled = can_take_major(player, game.major_supply, major_id)
-        options.append((card_zh(major_id, look), major_id, enabled))
+        label = card_zh(major_id, look)
+        if major_id.startswith("hearth") and return_fireplace:
+            label = f"{label}（歸還火爐）"
+        options.append((label, major_id, enabled))
     options.append(group_header("次要發展"))
     for card_id in player.minors_hand:
         if after_renovate:

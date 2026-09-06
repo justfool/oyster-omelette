@@ -124,6 +124,43 @@ def test_building_clay_oven_asks_how_many_to_bake():
     asyncio.run(go())
 
 
+def test_renovation_can_return_fireplace_for_hearth():
+    """翻修格：已有火爐時壁爐可選，選了只付翻修費、火爐退回供應。"""
+    app = OysterOmeletteApp()
+    app.game = Game.setup(2, round_cards=["renovation", *DEFAULT_ROUND_CARDS])
+    app.game.prepare_round()
+    player = app.game.players[0]
+    player.majors = ["fireplace_2"]
+    player.has_fireplace = True
+    app.game.major_supply.remove("fireplace_2")
+    player.clay = 2
+    player.reed = 1
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("renovation")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, CardSelectionModal)
+            items = app.screen.items
+            index = next(i for i, (_l, card_id, _e) in enumerate(items) if card_id == "hearth_4")
+            label, _cid, enabled = items[index]
+            assert enabled
+            assert "歸還火爐" in label
+            key = option_key(index - 1)
+            await pilot.press(key)
+            await pilot.pause()
+            assert "hearth_4" in player.majors
+            assert "fireplace_2" not in player.majors
+            assert player.clay == 0
+            assert player.reed == 0
+
+    asyncio.run(go())
+
+
 def enabled_of(items, card_id):
     return next(enabled for _l, cid, enabled in items if cid == card_id)
 

@@ -35,6 +35,27 @@ def test_renovate_then_unaffordable_major_does_not_go_negative():
     assert "fireplace_2" in game.major_supply
 
 
+def test_renovate_then_return_fireplace_for_hearth_pays_only_house():
+    """已有火爐時，翻修後換壁爐只付房屋翻修，歸還火爐、不再扣磚。"""
+    from oyster_omelette.picks import CardPicks
+
+    game = Game.setup(1, round_cards=["renovation"] + ["fences"] * 13)
+    game.prepare_round()
+    player = game.players[0]
+    player.majors = ["fireplace_2"]
+    player.has_fireplace = True
+    game.major_supply.remove("fireplace_2")
+    player.clay = 2
+    player.reed = 1
+    result = game.place_worker(0, "renovation", picks=CardPicks(major="hearth_4", minor=""))
+    assert result.ok, result.error
+    assert player.clay == 0
+    assert player.reed == 0
+    assert "hearth_4" in player.majors
+    assert "fireplace_2" not in player.majors
+    assert "fireplace_2" in game.major_supply
+
+
 def test_two_clay_picks_cheap_fireplace():
     player = Player(farm=starting_farmyard(), food=2, is_start_player=True, clay=2)
     supply = list(ALL_MAJORS)
