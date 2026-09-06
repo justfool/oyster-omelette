@@ -14,7 +14,7 @@ from textual.widgets import Footer, Header, Static
 from oyster_omelette.effects import plow_choice_cells
 from oyster_omelette.game import Game
 from oyster_omelette.harvest import FeedPlan, is_harvest_round
-from oyster_omelette.majors import ALL_MAJORS, CraftPlan
+from oyster_omelette.majors import ALL_MAJORS, COSTS, CraftPlan, owns
 from oyster_omelette.net import DEFAULT_PORT, LocalWsServer, RemoteGameClient
 from oyster_omelette.picks import (
     CardPicks,
@@ -1820,6 +1820,9 @@ class OysterOmeletteApp(App):
                 picks = CardPicks(major="", minor=card_id)
             else:
                 picks = CardPicks(major="", minor="")
+            if card_id and card_id.startswith("hearth") and owns(player, "fireplace"):
+                self._ask_hearth_pay(space_id, target, picks)
+                return
             if card_id in {"clay_oven", "stone_oven"} and player.grain > 0:
                 self._ask_oven_bake(space_id, target, picks)
                 return
@@ -1834,6 +1837,48 @@ class OysterOmeletteApp(App):
 
         self.app.push_screen(CardSelectionModal(title, items, self.look, on_confirm))
         self.note(f"{title}。灰階表示費用或前提不足。")
+
+    def _ask_hearth_pay(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: CardPicks,
+    ) -> None:
+        """有火爐時蓋壁爐：問歸還還是付磚留下火爐。"""
+        from oyster_omelette.effects import can_take_after_renovate
+        from oyster_omelette.majors import can_take_major
+
+        major_id = picks.major or ""
+        options: list[tuple[str, CardPicks]] = [
+            (
+                "歸還火爐（免費）",
+                CardPicks(major=major_id, minor="", return_fireplace=True),
+            )
+        ]
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        player = self.game.players[turn] if turn is not None else self.game.players[0]
+
+        def can_pay() -> bool:
+            return can_take_major(player, self.game.major_supply, major_id, return_fireplace=False)
+
+        if space_id == "renovation":
+            payable = can_take_after_renovate(player, can_pay)
+        else:
+            payable = can_pay()
+        if payable:
+            clay = COSTS.get(major_id, {}).get("clay", 0)
+            options.append(
+                (
+                    f"付 {clay} 磚（留下火爐）",
+                    CardPicks(major=major_id, minor="", return_fireplace=False),
+                )
+            )
+
+        def on_confirm(index: int, space_id=space_id, target=target, options=options) -> None:
+            self._place_on(space_id, target, options[index][1])
+
+        self.push_screen(ChoiceScreen("壁爐：怎麼取得？", options, self.look, on_confirm))
+        self.note("有火爐：可歸還免費換壁爐，或付磚把火爐留下。")
 
     def _ask_minor_pay(
         self,

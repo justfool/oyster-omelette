@@ -107,16 +107,31 @@ def _can_pay(player, major_id: str) -> bool:
     return True
 
 
-def _can_take(player, supply: list[str], major_id: str) -> bool:
+def _will_return_fireplace(player, major_id: str, return_fireplace: bool | None) -> bool:
+    """壁爐：None 跟現在一樣，有火爐就歸還；True 強制歸還；False 改付磚。"""
+    if not major_id.startswith("hearth"):
+        return False
+    if return_fireplace is False:
+        return False
+    return owns(player, "fireplace")
+
+
+def _can_take(
+    player, supply: list[str], major_id: str, return_fireplace: bool | None = None
+) -> bool:
     if major_id not in supply:
         return False
-    if major_id.startswith("hearth") and owns(player, "fireplace"):
+    if _will_return_fireplace(player, major_id, return_fireplace):
         return True
+    if return_fireplace is True:
+        return False
     return _can_pay(player, major_id)
 
 
-def can_take_major(player, supply: list[str], major_id: str) -> bool:
-    return _can_take(player, supply, major_id)
+def can_take_major(
+    player, supply: list[str], major_id: str, return_fireplace: bool | None = None
+) -> bool:
+    return _can_take(player, supply, major_id, return_fireplace)
 
 
 def choose_major(player, supply: list[str]) -> str | None:
@@ -127,8 +142,6 @@ def choose_major(player, supply: list[str]) -> str | None:
 
 
 def _pay(player, major_id: str) -> None:
-    if major_id.startswith("hearth") and owns(player, "fireplace"):
-        return
     from oyster_omelette.effects import stone_discount, wood_discount_on_improvement
 
     costs = dict(COSTS[major_id])
@@ -148,11 +161,13 @@ def _return_fireplace(player, supply: list[str]) -> None:
             return
 
 
-def take_major(player, supply: list[str], major_id: str, game=None) -> None:
-    if not can_take_major(player, supply, major_id):
+def take_major(
+    player, supply: list[str], major_id: str, game=None, return_fireplace: bool | None = None
+) -> None:
+    if not can_take_major(player, supply, major_id, return_fireplace):
         return
     supply.remove(major_id)
-    if major_id.startswith("hearth") and owns(player, "fireplace"):
+    if _will_return_fireplace(player, major_id, return_fireplace):
         player.flags.add("upgraded_hearth")
         _return_fireplace(player, supply)
     else:

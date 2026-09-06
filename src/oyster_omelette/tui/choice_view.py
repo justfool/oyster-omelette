@@ -24,6 +24,7 @@ PLAIN_OPTION_HINTS: dict[str, str] = {
     "只烤麵包": "只烤麵包，不播種。",
     "耕且播": "先犁一塊農田，再把空農田播滿。",
     "只耕": "只犁田，不播種。",
+    "歸還火爐（免費）": "把火爐退回供應，免費換成壁爐。",
     "只播": "只播種，不犁田。",
     "蘆葦與食物": "拿 1 蘆葦與 1 食物。",
     "石頭與食物": "拿 1 石頭與 1 食物。",
@@ -65,6 +66,8 @@ def preview_text(label: str, picks: object, theme: Theme) -> str:
             return f"{MAJOR_NAMES[card_id]}（主要發展）"
     if label.startswith("只翻修"):
         return PLAIN_OPTION_HINTS["只翻修"]
+    if "留下火爐" in label:
+        return "付磚蓋壁爐，面前的火爐留下。"
     return PLAIN_OPTION_HINTS.get(label, label)
 
 

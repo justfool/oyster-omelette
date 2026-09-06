@@ -12,6 +12,7 @@ class CardPicks:
     major: str | None = None
     bake_grain: int | None = None
     minor_pay: str | None = None
+    return_fireplace: bool | None = None
 
 
 @dataclass
@@ -196,7 +197,7 @@ def _card_picks_error(player, space, picks: CardPicks, game=None) -> str:
         supply = game.major_supply if game is not None else []
         from oyster_omelette.majors import can_take_major
 
-        if not can_take_major(player, supply, picks.major):
+        if not can_take_major(player, supply, picks.major, picks.return_fireplace):
             return "cannot_build_fireplace"
     if picks.bake_grain is not None and picks.bake_grain < 0:
         return "illegal_cell"

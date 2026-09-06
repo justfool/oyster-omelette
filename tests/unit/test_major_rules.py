@@ -47,7 +47,11 @@ def test_renovate_then_return_fireplace_for_hearth_pays_only_house():
     game.major_supply.remove("fireplace_2")
     player.clay = 2
     player.reed = 1
-    result = game.place_worker(0, "renovation", picks=CardPicks(major="hearth_4", minor=""))
+    result = game.place_worker(
+        0,
+        "renovation",
+        picks=CardPicks(major="hearth_4", minor="", return_fireplace=True),
+    )
     assert result.ok, result.error
     assert player.clay == 0
     assert player.reed == 0
@@ -75,6 +79,40 @@ def test_fireplace_can_upgrade_to_hearth_for_free():
     assert "hearth_4" in player.majors
     assert "fireplace_2" not in player.majors
     assert "fireplace_2" in supply
+
+
+def test_hearth_return_fireplace_true_does_not_pay_clay():
+    """方案標歸還時，有火爐換壁爐不扣磚。"""
+    player = Player(
+        farm=starting_farmyard(),
+        food=2,
+        is_start_player=True,
+        clay=4,
+        majors=["fireplace_2"],
+        has_fireplace=True,
+    )
+    supply = [item for item in ALL_MAJORS if item != "fireplace_2"]
+    take_major(player, supply, "hearth_4", return_fireplace=True)
+    assert "hearth_4" in player.majors
+    assert "fireplace_2" not in player.majors
+    assert player.clay == 4
+
+
+def test_hearth_can_pay_clay_and_keep_fireplace():
+    """方案標不歸還時，付磚買壁爐、火爐留下。"""
+    player = Player(
+        farm=starting_farmyard(),
+        food=2,
+        is_start_player=True,
+        clay=4,
+        majors=["fireplace_2"],
+        has_fireplace=True,
+    )
+    supply = [item for item in ALL_MAJORS if item != "fireplace_2"]
+    take_major(player, supply, "hearth_4", return_fireplace=False)
+    assert "hearth_4" in player.majors
+    assert "fireplace_2" in player.majors
+    assert player.clay == 0
 
 
 def test_clay_oven_bakes_one_grain_for_five():

@@ -77,6 +77,11 @@ def test_hearth_upgrade_can_pick_hearth_5():
             player.clay = 2
             await pilot.press(key)
             await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            labels = [label for label, _picks in app.screen._options]
+            assert any("歸還火爐" in label for label in labels)
+            await pilot.press("enter")
+            await pilot.pause()
             assert "hearth_5" in player.majors
             assert not any(card.startswith("fireplace") for card in player.majors)
             assert player.clay == 2
@@ -152,6 +157,9 @@ def test_renovation_can_return_fireplace_for_hearth():
             assert "歸還火爐" in label
             key = option_key(index - 1)
             await pilot.press(key)
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("enter")
             await pilot.pause()
             assert "hearth_4" in player.majors
             assert "fireplace_2" not in player.majors
