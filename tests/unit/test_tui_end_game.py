@@ -44,3 +44,30 @@ def test_round_14_harvest_opens_score_screen():
             assert isinstance(app.screen, ScoreScreen)
 
     asyncio.run(go())
+
+
+def test_final_score_l_saves_game_log(tmp_path, monkeypatch):
+    """結算畫面按 L 把記錄存成檔，畫面還在。"""
+    from oyster_omelette.tui import score_view
+
+    monkeypatch.setattr(score_view, "record_dir", lambda: tmp_path)
+    app = _round_14_ready_to_go_home()
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            await pilot.pause()
+            await pilot.press("r")
+            await pilot.pause()
+            assert isinstance(app.screen, ScoreScreen)
+            await pilot.press("l")
+            await pilot.pause()
+            assert isinstance(app.screen, ScoreScreen)
+            files = list(tmp_path.glob("oyster-*.txt"))
+            assert files, "應寫出紀錄檔"
+            text = files[0].read_text(encoding="utf-8")
+            assert "總分" in text
+            assert "遊戲記錄" in text
+            hint = str(app.screen.query_one("#score-hint").render())
+            assert "已存" in hint
+
+    asyncio.run(go())

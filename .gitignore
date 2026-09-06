@@ -12,5 +12,8 @@ wheels/
 # 測試快取
 .pytest_cache/
 
+# 結算存下來的覆盤紀錄
+logs/
+
 # 烏嘎嘎卡圖（實體卡照片，用 fetch.py 重抓）
 database/ugg/images/

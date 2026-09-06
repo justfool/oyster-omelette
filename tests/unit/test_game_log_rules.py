@@ -2,7 +2,7 @@
 
 from oyster_omelette.cards import card_name, play_minor, play_occupation
 from oyster_omelette.game import Game
-from oyster_omelette.game_log import LogEntry, record_log
+from oyster_omelette.game_log import LogEntry, plain_game_log, record_log
 
 
 def _work_game(*round_cards: str) -> Game:
@@ -99,6 +99,20 @@ def test_record_log_system_row_is_written():
     game = Game.setup(2)
     record_log(game, -1, "—— 第 1 回合 ——")
     assert game.log == [LogEntry(-1, "—— 第 1 回合 ——")]
+
+
+def test_plain_game_log_has_player_prefix_without_markup():
+    """存檔用純文字：系統列原樣、玩家列加 P1，不要 Rich 色碼。"""
+    log = [
+        LogEntry(-1, "—— 第 1 回合 ——"),
+        LogEntry(0, "玩家1 → 森林"),
+        LogEntry(1, "玩家2 → 黏土坑"),
+    ]
+    text = plain_game_log(log)
+    assert "—— 第 1 回合 ——" in text
+    assert "P1 玩家1 → 森林" in text
+    assert "P2 玩家2 → 黏土坑" in text
+    assert "[" not in text
 
 
 def test_prepare_round_records_round_title_and_revealed_card():

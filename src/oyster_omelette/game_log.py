@@ -32,6 +32,19 @@ def record_log(game, player_index: int, text: str) -> None:
     game.log.append(LogEntry(player_index, text))
 
 
+def plain_game_log(log: list) -> str:
+    """存檔用純文字：系統列原樣，玩家列加 P1。沒有 Rich 色碼。"""
+    if not log:
+        return "還沒有記錄。"
+    lines = []
+    for entry in log:
+        if entry.player_index == -1:
+            lines.append(entry.text)
+        else:
+            lines.append(f"P{entry.player_index + 1} {entry.text}")
+    return "\n".join(lines)
+
+
 def player_index_of(game, player) -> int:
     """從玩家物件反查索引；查不到回 -1，交給 record_log 略過。"""
     if game is None:

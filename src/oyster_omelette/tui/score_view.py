@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+from pathlib import Path
+
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Static
 
+from oyster_omelette.game_log import plain_game_log
 from oyster_omelette.scoring import score_player
 
 # 展示順序 + 中文標題。與 score_player 回傳的 key 對齊。
@@ -48,6 +52,38 @@ def score_table_text(game) -> str:
     return "\n".join(lines)
 
 
+def record_dir() -> Path:
+    return Path("logs")
+
+
+def default_record_path(when: datetime | None = None) -> Path:
+    stamp = (when or datetime.now()).strftime("%Y%m%d-%H%M%S")
+    return record_dir() / f"oyster-{stamp}.txt"
+
+
+def game_record_text(game, when: datetime | None = None) -> str:
+    stamp = (when or datetime.now()).strftime("%Y-%m-%d %H:%M")
+    return "\n".join(
+        [
+            "oyster-omelette 紀錄",
+            f"時間 {stamp}",
+            f"人數 {len(game.players)}",
+            "",
+            score_table_text(game),
+            "",
+            "—— 遊戲記錄 ——",
+            plain_game_log(game.log),
+        ]
+    )
+
+
+def save_game_record(game, path: Path | None = None, when: datetime | None = None) -> Path:
+    dest = path if path is not None else default_record_path(when)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_text(game_record_text(game, when), encoding="utf-8")
+    return dest
+
+
 class ScoreScreen(ModalScreen):
     """計分表。遊戲結束時當結算畫面，Enter／點擊不會關掉。"""
 
@@ -55,6 +91,7 @@ class ScoreScreen(ModalScreen):
         Binding("escape", "close", "關閉", show=True),
         Binding("s", "maybe_close", "關閉", show=False),
         Binding("enter", "maybe_close", "關閉", show=False),
+        Binding("l", "save_log", "存記錄", show=False),
     ]
     CSS = """
     ScoreScreen {
@@ -92,7 +129,7 @@ class ScoreScreen(ModalScreen):
 
     def compose(self) -> ComposeResult:
         title = "結算" if self._final else "計分表"
-        hint = "遊戲結束。Esc 關閉　Q 離開" if self._final else "Esc／S 關閉"
+        hint = "遊戲結束。L 存記錄　Esc 關閉　Q 離開" if self._final else "Esc／S 關閉"
         with VerticalScroll(id="score-box"):
             yield Static(title, id="score-title")
             yield Static(score_table_text(self._game), id="score-table")
@@ -109,5 +146,19 @@ class ScoreScreen(ModalScreen):
     def action_close(self) -> None:
         self.dismiss()
 
+    def action_save_log(self) -> None:
+        if not self._final:
+            return
+        dest = save_game_record(self._game)
+        self.query_one("#score-hint", Static).update(f"已存 {dest}")
 
-__all__ = ["ROWS", "ScoreScreen", "score_table_text"]
+
+__all__ = [
+    "ROWS",
+    "ScoreScreen",
+    "default_record_path",
+    "game_record_text",
+    "record_dir",
+    "save_game_record",
+    "score_table_text",
+]
