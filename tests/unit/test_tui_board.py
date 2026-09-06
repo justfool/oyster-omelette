@@ -104,6 +104,8 @@ def test_round_card_14_stays_on_screen_when_selected():
             board.select_identity(card14.slot.identity)
             board.sync_selection()
             await pilot.pause()
+            board.sync_selection()
+            await pilot.pause()
             board_region = board.region
             card_region = card14.region
             assert card_region.x >= board_region.x
