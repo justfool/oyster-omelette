@@ -176,6 +176,16 @@ def legal_sow_cells(
     return spots
 
 
+def legal_plow_cells(player) -> set[tuple[int, int]]:
+    """立刻犁田可選的空地（第一塊任意，之後要貼著既有田）。"""
+    spots = set()
+    for row in range(player.farm.rows):
+        for col in range(player.farm.cols):
+            if can_place_field(player.farm, row, col):
+                spots.add((row, col))
+    return spots
+
+
 def all_farms_text(
     game,
     pending_space: str | None = None,

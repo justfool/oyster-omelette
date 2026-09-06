@@ -13,6 +13,7 @@ class CardPicks:
     bake_grain: int | None = None
     minor_pay: str | None = None
     return_fireplace: bool | None = None
+    plow_cell: tuple[int, int] | None = None
 
 
 @dataclass

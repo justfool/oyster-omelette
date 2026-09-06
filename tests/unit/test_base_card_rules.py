@@ -40,6 +40,20 @@ def test_a002_plows_a_field():
     assert player.food == 0
 
 
+def test_a002_plows_the_chosen_cell():
+    """游耕：方案指定格子就犁那格，不是自動第一塊合法空地。"""
+    from oyster_omelette.picks import CardPicks
+
+    game = Game.setup(2, round_cards=["fences"] * 14)
+    game.prepare_round()
+    player = game.players[0]
+    player.minors_hand = ["A002"]
+    result = game.place_worker(0, "meeting_place", picks=CardPicks(minor="A002", plow_cell=(0, 2)))
+    assert result.ok, result.error
+    assert player.farm.cell(0, 2).kind == CellKind.FIELD
+    assert player.farm.cell(0, 1).kind != CellKind.FIELD
+
+
 def test_a005_gives_clay_per_two():
     game, player = _ready(clay=5, food=1)
     _play_min(game, player, "A005")

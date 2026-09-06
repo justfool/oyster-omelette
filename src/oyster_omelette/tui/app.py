@@ -40,6 +40,7 @@ from oyster_omelette.tui.farm_view import (
     cell_mark,
     farm_text,
     legal_cells_for,
+    legal_plow_cells,
     legal_sow_cells,
     minimap_farm,
     minimap_text,
@@ -236,6 +237,9 @@ def improvement_options(game, player, theme: Theme | None = None, space_id: str 
         options.append((label, "", can_afford_renovate(player)))
     return options
 
+
+# 打出時立刻犁 1 塊田，畫面要先選格。
+PLAY_PLOW_CARDS = frozenset({"A002"})
 
 CUSTOM_FEED = object()
 
@@ -1905,6 +1909,9 @@ class OysterOmeletteApp(App):
             if card_id and card_id.startswith("hearth") and owns(player, "fireplace"):
                 self._ask_hearth_pay(space_id, target, picks)
                 return
+            if card_id in PLAY_PLOW_CARDS:
+                self._ask_play_plow(space_id, target, picks)
+                return
             if card_id in {"clay_oven", "stone_oven"} and player.grain > 0:
                 self._ask_oven_bake(space_id, target, picks)
                 return
@@ -1919,6 +1926,42 @@ class OysterOmeletteApp(App):
 
         self.app.push_screen(CardSelectionModal(title, items, self.look, on_confirm))
         self.note(f"{title}。灰階表示費用或前提不足。")
+
+    def _ask_play_plow(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: CardPicks,
+    ) -> None:
+        """游耕這類打出立刻犁田：先選格再放工人。"""
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            self._place_on(space_id, target, picks)
+            return
+        player = self.game.players[turn]
+        legal = legal_plow_cells(player)
+        if not legal:
+            self._place_on(space_id, target, picks)
+            return
+
+        def on_confirm(cell: object) -> None:
+            assert isinstance(cell, tuple)
+            self._place_on(space_id, target, CardPicks(minor=picks.minor, plow_cell=cell))
+
+        def on_cancel() -> None:
+            self.note("取消選格。")
+
+        self.push_screen(
+            FarmScreen(
+                player,
+                self.look,
+                legal=legal,
+                title="選要犁的田",
+                on_confirm=on_confirm,
+                on_cancel=on_cancel,
+            )
+        )
+        self.note("選要犁的田：方向鍵選格後 Enter，Esc 取消。")
 
     def _ask_hearth_pay(
         self,

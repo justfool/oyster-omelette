@@ -168,8 +168,21 @@ def A001_after_play(_game, player) -> None:
             return
 
 
-def A002_after_play(_game, player) -> None:
+def _plow_from_card_plan(game, player) -> None:
+    """打出時犁田：有指定格就犁那格，否則代打第一塊合法空地。"""
+    from oyster_omelette.farmyard import can_place_field, place_field
+    from oyster_omelette.picks import CardPicks
+
+    plan = getattr(game, "space_plan", None) if game is not None else None
+    cell = plan.plow_cell if isinstance(plan, CardPicks) else None
+    if cell is not None and can_place_field(player.farm, cell[0], cell[1]):
+        _note_plow(player, place_field(player.farm, cell[0], cell[1]))
+        return
     _note_plow(player, plow_first_legal(player.farm))
+
+
+def A002_after_play(game, player) -> None:
+    _plow_from_card_plan(game, player)
 
 
 def A020_after_play(_game, player) -> None:
