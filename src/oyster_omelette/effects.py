@@ -494,10 +494,13 @@ def extra_kind_capacity(player, kind: str) -> int:
     return extra
 
 
-def minor_space_allowed(card_id: str, game) -> bool:
+def minor_space_allowed(card_id: str, game, space_id: str = "") -> bool:
     if card_id not in MINOR_ONLY_SPACE:
         return True
-    space = getattr(game, "acting_space_id", "") if game is not None else ""
+    # 驗證在 resolve_space 之前跑，這時要靠呼叫端傳入本次的格子。
+    space = space_id
+    if not space and game is not None:
+        space = getattr(game, "acting_space_id", "")
     return space in MINOR_ONLY_SPACE[card_id]
 
 

@@ -172,6 +172,11 @@ def only_one_major(game: Game, major_id: str) -> None:
     game.major_supply = [major_id]
 
 
+@when("公共供應沒有主要改良")
+def no_major_in_supply(game: Game) -> None:
+    game.major_supply = []
+
+
 @when(parsers.parse("玩家 {number:d} 身上有 {count:d} 小麥"))
 def give_grain(game: Game, number: int, count: int) -> None:
     game.players[number - 1].grain = count
@@ -260,6 +265,14 @@ def queue_major_pick(last_place: dict, number: int, major_id: str) -> None:
     from oyster_omelette.picks import CardPicks
 
     last_place["picks"] = CardPicks(major=major_id, minor="")
+
+
+@when(parsers.parse("玩家 {number:d} 下次改良打次要 {card_id}"))
+def queue_minor_pick(last_place: dict, number: int, card_id: str) -> None:
+    del number
+    from oyster_omelette.picks import CardPicks
+
+    last_place["picks"] = CardPicks(major="", minor=card_id)
 
 
 @when(parsers.parse("玩家 {number:d} 下次改良蓋 {major_id} 且烤 {count:d} 小麥"))
@@ -828,6 +841,18 @@ def then_hand_lacks_minor(game: Game, number: int, card_id: str) -> None:
 @then(parsers.parse("玩家 {number:d} 面前不應有次要 {card_id}"))
 def then_minor_not_played(game: Game, number: int, card_id: str) -> None:
     assert card_id not in game.players[number - 1].minors_played
+
+
+@then(parsers.parse("玩家 {number:d} 面前應有次要 {card_id}"))
+def then_minor_played(game: Game, number: int, card_id: str) -> None:
+    assert card_id in game.players[number - 1].minors_played
+
+
+@then(parsers.parse("玩家 {number:d} 的居住空間應為 {count:d}"))
+def then_family_room_capacity(game: Game, number: int, count: int) -> None:
+    from oyster_omelette.effects import family_room_capacity
+
+    assert family_room_capacity(game.players[number - 1]) == count
 
 
 @then(parsers.parse("遊戲應有行動格 {space_id}"))

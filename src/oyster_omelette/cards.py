@@ -293,13 +293,15 @@ def _chosen_minor_cost(player, card: Card, pay: str | None = None) -> dict[str, 
     return None
 
 
-def can_play_minor(player, card_id: str, game=None, pay: str | None = None) -> bool:
+def can_play_minor(
+    player, card_id: str, game=None, pay: str | None = None, space_id: str = ""
+) -> bool:
     from oyster_omelette.effects import minor_space_allowed
 
     card = CARDS[card_id]
     if _chosen_minor_cost(player, card, pay) is None:
         return False
-    if not minor_space_allowed(card_id, game):
+    if not minor_space_allowed(card_id, game, space_id):
         return False
     return _meets_prereq(player, card, game)
 

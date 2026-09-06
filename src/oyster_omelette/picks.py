@@ -112,11 +112,11 @@ def picks_family_error(space_id: str, picks) -> str:
     return ""
 
 
-def first_playable_minor(player, game=None) -> str:
+def first_playable_minor(player, game=None, space_id: str = "") -> str:
     from oyster_omelette.cards import can_play_minor
 
     for card_id in player.minors_hand:
-        if can_play_minor(player, card_id, game):
+        if can_play_minor(player, card_id, game, space_id=space_id):
             return card_id
     return ""
 
@@ -193,7 +193,7 @@ def _card_picks_error(player, space, picks: CardPicks, game=None) -> str:
         from oyster_omelette.cards import can_play_minor
 
         if picks.minor not in player.minors_hand or not can_play_minor(
-            player, picks.minor, game, picks.minor_pay
+            player, picks.minor, game, picks.minor_pay, space_id=space.id
         ):
             return "cannot_play_minor"
     if picks.major:
@@ -300,7 +300,7 @@ def space_options(game, player, space_id: str):
     if space_id in {"meeting_place", "family_growth", "family_growth_without_room"}:
         options = [("不打次要發展", CardPicks(minor=""))]
         for card_id in player.minors_hand:
-            if can_play_minor(player, card_id, game):
+            if can_play_minor(player, card_id, game, space_id=space_id):
                 options.append((_label(card_id), CardPicks(minor=card_id)))
         playable = [item for item in options if item[1].minor]
         if not playable:
@@ -314,7 +314,7 @@ def space_options(game, player, space_id: str):
         for major_id in supply:
             options.append((_major_label(major_id, player), CardPicks(major=major_id, minor="")))
         for card_id in player.minors_hand:
-            if can_play_minor(player, card_id, game):
+            if can_play_minor(player, card_id, game, space_id=space_id):
                 options.append((_label(card_id), CardPicks(major="", minor=card_id)))
         if space_id == "renovation":
             options.append(("只翻修", CardPicks(major="", minor="")))
