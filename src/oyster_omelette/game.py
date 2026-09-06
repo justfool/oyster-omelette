@@ -89,6 +89,8 @@ class Game:
     breed_prefers: dict = field(default_factory=dict)
     space_plan: object | None = None
     skip_cards: set = field(default_factory=set)
+    effect_plow_cells: list = field(default_factory=list)
+    effect_stable_cells: list = field(default_factory=list)
     log: list["LogEntry"] = field(default_factory=list)
     _turn_from: int = 0
 

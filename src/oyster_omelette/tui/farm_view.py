@@ -176,13 +176,59 @@ def legal_sow_cells(
     return spots
 
 
-def legal_plow_cells(player) -> set[tuple[int, int]]:
-    """立刻犁田可選的空地（第一塊任意，之後要貼著既有田）。"""
+def legal_plow_cells(player, taken: set[tuple[int, int]] | None = None) -> set[tuple[int, int]]:
+    """立刻犁田可選的空地。taken 是這一輪已選、尚未落地的格。"""
+    upcoming = taken or set()
+    spots = set()
+    field_count = player.farm.field_count() + len(upcoming)
+    for row in range(player.farm.rows):
+        for col in range(player.farm.cols):
+            if (row, col) in upcoming:
+                continue
+            cell = player.farm.cell(row, col)
+            if cell.kind != CellKind.EMPTY:
+                continue
+            if field_count == 0:
+                spots.add((row, col))
+                continue
+            if can_place_field(player.farm, row, col):
+                spots.add((row, col))
+                continue
+            for n_row, n_col in ((row - 1, col), (row + 1, col), (row, col - 1), (row, col + 1)):
+                if (n_row, n_col) in upcoming:
+                    spots.add((row, col))
+                    break
+    return spots
+
+
+def legal_stable_cells(player) -> set[tuple[int, int]]:
+    """空地蓋馬廄，最多 4 間。"""
+    count = sum(1 for row in player.farm.cells for cell in row if cell.stable)
+    if count >= 4:
+        return set()
     spots = set()
     for row in range(player.farm.rows):
         for col in range(player.farm.cols):
-            if can_place_field(player.farm, row, col):
+            cell = player.farm.cell(row, col)
+            if cell.kind == CellKind.EMPTY and not cell.stable:
                 spots.add((row, col))
+    return spots
+
+
+def legal_a001_stable_cells(player) -> set[tuple[int, int]]:
+    """游耕類免費廄：恰好 1 格的牧場且還沒有馬廄。"""
+    from oyster_omelette.pastures import find_pastures
+
+    count = sum(1 for row in player.farm.cells for cell in row if cell.stable)
+    if count >= 4:
+        return set()
+    spots = set()
+    for group in find_pastures(player.farm):
+        if len(group) != 1:
+            continue
+        row, col = next(iter(group))
+        if not player.farm.cell(row, col).stable:
+            spots.add((row, col))
     return spots
 
 

@@ -39,6 +39,10 @@ OPTIONAL_PROMPTS = {
     "A003": "隨機免費打一張職業？",
     "A013": "免費翻修房屋？",
     "A015": "付 1 木蓋 1 間畜舍？",
+    "A091": "付 3 食犁 1 塊田？",
+    "B019": "額外犁鏵式犁上的 1 塊田？",
+    "A019": "把標記的農田放到農莊？",
+    "ROUND_STABLE": "放置這回合免費的馬廄？",
     "A017": "犁 1 塊田？",
     "A018": "再犁 2 塊田？",
     "A023": "立刻蓋須付石頭的發展？",
@@ -78,7 +82,7 @@ OPTIONAL_PROMPTS = {
     "A166": "收成前買 1 牛？",
 }
 
-_WOOD_OPTIONAL = ("A056", "A108", "A015", "A048", "A164")
+_WOOD_OPTIONAL = ("A056", "A108", "A015", "A048", "A164", "A091")
 OPTIONAL_SPACE_CARDS = {
     "forest": _WOOD_OPTIONAL,
     "grove_3p": _WOOD_OPTIONAL,
@@ -92,7 +96,7 @@ OPTIONAL_SPACE_CARDS = {
     "family_growth_without_room": ("A092",),
     "grain_seeds": ("B166", "A129"),
     "farm_expansion": ("A093", "A129", "A040"),
-    "farmland": ("A018", "A040"),
+    "farmland": ("A018", "A040", "B019"),
     "plow_and_or_sow": ("A018",),
     "sow_and_or_bake": ("A097", "A094"),
     "fences": ("A034", "A040"),
@@ -120,6 +124,10 @@ def optional_cards_on_space(player, space_id: str, game=None) -> list[str]:
     """這位玩家在這格可以選要不要發動的卡。"""
     owned = set(played_card_ids(player))
     cards = [card_id for card_id in OPTIONAL_SPACE_CARDS.get(space_id, ()) if card_id in owned]
+    if "B019" in cards and player.tokens.get("B019", 0) <= 0:
+        cards = [card_id for card_id in cards if card_id != "B019"]
+    if "A091" in cards and player.food < 3:
+        cards = [card_id for card_id in cards if card_id != "A091"]
     if game is not None and "A082" in owned:
         from oyster_omelette.card_effects import BUILDING_ACCUM
 

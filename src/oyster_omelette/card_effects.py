@@ -49,6 +49,80 @@ def _note_plow(player, ok: bool) -> bool:
     return ok
 
 
+def _pop_plow_cell(game, player) -> tuple[int, int] | None:
+    from oyster_omelette.farmyard import can_place_field
+
+    cells = list(getattr(game, "effect_plow_cells", None) or []) if game is not None else []
+    while cells:
+        row, col = cells.pop(0)
+        if game is not None:
+            game.effect_plow_cells = cells
+        if can_place_field(player.farm, row, col):
+            return (row, col)
+    return None
+
+
+def _plow_effect(game, player) -> bool:
+    """有指定格就犁那格，否則代打第一塊合法空地。"""
+    cell = _pop_plow_cell(game, player)
+    if cell is not None:
+        return _note_plow(player, place_field(player.farm, cell[0], cell[1]))
+    return _note_plow(player, plow_first_legal(player.farm))
+
+
+def _pop_stable_cell(game) -> tuple[int, int] | None:
+    cells = list(getattr(game, "effect_stable_cells", None) or []) if game is not None else []
+    if not cells:
+        return None
+    cell = cells.pop(0)
+    if game is not None:
+        game.effect_stable_cells = cells
+    return cell
+
+
+def _place_empty_stable(player, row: int, col: int) -> bool:
+    try:
+        cell = player.farm.cell(row, col)
+    except IndexError:
+        return False
+    if cell.kind != CellKind.EMPTY or cell.stable:
+        return False
+    count = sum(1 for line in player.farm.cells for item in line if item.stable)
+    if count >= 4:
+        return False
+    cell.stable = True
+    return True
+
+
+def _stable_effect(game, player) -> bool:
+    cell = _pop_stable_cell(game)
+    if cell is not None and _place_empty_stable(player, cell[0], cell[1]):
+        return True
+    spot = first_legal_stable(player.farm)
+    if spot is None:
+        return False
+    player.farm.cell(spot[0], spot[1]).stable = True
+    return True
+
+
+def _feed_plow_from_picks(game) -> None:
+    from oyster_omelette.picks import CardPicks
+
+    if game is None:
+        return
+    plan = getattr(game, "space_plan", None)
+    extra: list[tuple[int, int]] = []
+    if isinstance(plan, CardPicks):
+        if plan.plow_cells:
+            extra.extend(plan.plow_cells)
+        elif plan.plow_cell is not None:
+            extra.append(plan.plow_cell)
+        if plan.stable_cell is not None:
+            game.effect_stable_cells = list(game.effect_stable_cells or []) + [plan.stable_cell]
+    if extra:
+        game.effect_plow_cells = list(game.effect_plow_cells or []) + extra
+
+
 def grant(player, resource: str, amount: int) -> None:
     if amount:
         setattr(player, resource, getattr(player, resource) + amount)
@@ -85,15 +159,19 @@ def schedule_next(game, player, count: int, resource: str, amount: int) -> None:
 def collect_round_goods(player, round_no: int) -> None:
     for resource, amount in player.round_goods.pop(round_no, {}).items():
         if resource == "stable":
+            game = getattr(player, "_game", None)
+            if _skipped(game, "ROUND_STABLE"):
+                continue
             for _ in range(amount):
-                spot = first_legal_stable(player.farm)
-                if spot is None:
+                if not _stable_effect(game, player):
                     break
-                player.farm.cell(spot[0], spot[1]).stable = True
             continue
         if resource == "field":
+            game = getattr(player, "_game", None)
+            if _skipped(game, "A019"):
+                continue
             for _ in range(amount):
-                _note_plow(player, plow_first_legal(player.farm))
+                _plow_effect(game, player)
             continue
         if resource == "worker":
             player.unplaced_workers += amount
@@ -152,11 +230,19 @@ def _has(player, card_id: str) -> bool:
 # --- after_play ---
 
 
-def A001_after_play(_game, player) -> None:
+def A001_after_play(game, player) -> None:
     from oyster_omelette.pastures import find_pastures
 
+    _feed_plow_from_picks(game)
     count = sum(1 for row in player.farm.cells for cell in row if cell.stable)
     if count >= 4:
+        return
+    chosen = _pop_stable_cell(game)
+    if chosen is not None:
+        row, col = chosen
+        cell = player.farm.cell(row, col)
+        if not cell.stable:
+            cell.stable = True
         return
     for group in find_pastures(player.farm):
         if len(group) != 1:
@@ -168,26 +254,22 @@ def A001_after_play(_game, player) -> None:
             return
 
 
-def _plow_from_card_plan(game, player) -> None:
-    """打出時犁田：有指定格就犁那格，否則代打第一塊合法空地。"""
-    from oyster_omelette.farmyard import can_place_field, place_field
+def A002_after_play(game, player) -> None:
+    _feed_plow_from_picks(game)
+    _plow_effect(game, player)
+
+
+def A020_after_play(game, player) -> None:
     from oyster_omelette.picks import CardPicks
 
+    _feed_plow_from_picks(game)
     plan = getattr(game, "space_plan", None) if game is not None else None
-    cell = plan.plow_cell if isinstance(plan, CardPicks) else None
-    if cell is not None and can_place_field(player.farm, cell[0], cell[1]):
-        _note_plow(player, place_field(player.farm, cell[0], cell[1]))
-        return
-    _note_plow(player, plow_first_legal(player.farm))
-
-
-def A002_after_play(game, player) -> None:
-    _plow_from_card_plan(game, player)
-
-
-def A020_after_play(_game, player) -> None:
-    _note_plow(player, plow_first_legal(player.farm))
-    _note_plow(player, plow_first_legal(player.farm))
+    if isinstance(plan, CardPicks) and (plan.plow_cells is not None or plan.plow_cell is not None):
+        n = len(plan.plow_cells or ([plan.plow_cell] if plan.plow_cell else []))
+    else:
+        n = 2
+    for _ in range(n):
+        _plow_effect(game, player)
 
 
 def A020_cost(player, _card) -> dict[str, int]:
@@ -301,7 +383,7 @@ def A091_after_space(game, player, space_id: str) -> None:
     if space_id not in WOOD_SPACES or _skipped(game, "A091") or player.food < 3:
         return
     player.food -= 3
-    _note_plow(player, plow_first_legal(player.farm))
+    _plow_effect(game, player)
 
 
 def A004_after_play(_game, player) -> None:
@@ -917,8 +999,7 @@ def B089_after_round_start(_game, player) -> None:
     if player.wood < 1 or first_legal_stable(player.farm) is None:
         return
     player.wood -= 1
-    spot = first_legal_stable(player.farm)
-    player.farm.cell(spot[0], spot[1]).stable = True
+    _stable_effect(_game, player)
 
 
 def A112_after_harvest(game, player) -> None:
@@ -992,9 +1073,7 @@ def A120_after_renovate(game, player, before) -> None:
 
 
 def B016_after_renovate(_game, player, _before) -> None:
-    spot = first_legal_stable(player.farm)
-    if spot is not None:
-        player.farm.cell(spot[0], spot[1]).stable = True
+    _stable_effect(_game, player)
 
 
 def B107_after_renovate(game, player, _before) -> None:
@@ -1115,7 +1194,7 @@ def A090_after_round_start(_game, player) -> None:
     if player.farm.house_material() != CellKind.STONE_ROOM or player.food < 1:
         return
     player.food -= 1
-    _note_plow(player, plow_first_legal(player.farm))
+    _plow_effect(_game, player)
 
 
 def A092_after_space(_game, player, space_id: str) -> None:
@@ -1280,7 +1359,7 @@ def B019_after_space(_game, player, space_id: str) -> None:
     left = player.tokens.get("B019", 0)
     if left <= 0:
         return
-    if _note_plow(player, plow_first_legal(player.farm)):
+    if _plow_effect(_game, player):
         player.tokens["B019"] = left - 1
 
 
@@ -1514,11 +1593,10 @@ def A014_after_rooms(_game, player, count: int) -> None:
 def A015_after_space(game, player, space_id: str) -> None:
     if space_id not in WOOD_SPACES or player.wood < 7:
         return
-    spot = first_legal_stable(player.farm)
-    if spot is None:
+    if first_legal_stable(player.farm) is None:
         return
     player.wood -= 1
-    player.farm.cell(spot[0], spot[1]).stable = True
+    _stable_effect(game, player)
     from oyster_omelette.effects import after_stables
 
     after_stables(game, player, 1)
@@ -1534,7 +1612,7 @@ def A017_after_space(_game, player, space_id: str) -> None:
     if not getattr(player, "last_housed_all", False):
         return
     player.flags.add("A017_done")
-    _note_plow(player, plow_first_legal(player.farm))
+    _plow_effect(_game, player)
 
 
 def A027_after_play(game, player) -> None:
@@ -1938,8 +2016,8 @@ def A018_after_space(_game, player, space_id: str) -> None:
     if getattr(player, "placed_this_round", 0) != 1:
         return
     player.flags.add("A018_done")
-    _note_plow(player, plow_first_legal(player.farm))
-    _note_plow(player, plow_first_legal(player.farm))
+    for _ in range(2):
+        _plow_effect(_game, player)
 
 
 def A021_after_rooms(_game, player, count: int) -> None:

@@ -14,6 +14,8 @@ class CardPicks:
     minor_pay: str | None = None
     return_fireplace: bool | None = None
     plow_cell: tuple[int, int] | None = None
+    plow_cells: list[tuple[int, int]] | None = None
+    stable_cell: tuple[int, int] | None = None
 
 
 @dataclass

@@ -39,9 +39,11 @@ from oyster_omelette.tui.farm_view import (
     all_farms_text,
     cell_mark,
     farm_text,
+    legal_a001_stable_cells,
     legal_cells_for,
     legal_plow_cells,
     legal_sow_cells,
+    legal_stable_cells,
     minimap_farm,
     minimap_text,
     should_show_farm_detail,
@@ -238,8 +240,20 @@ def improvement_options(game, player, theme: Theme | None = None, space_id: str 
     return options
 
 
-# 打出時立刻犁 1 塊田，畫面要先選格。
-PLAY_PLOW_CARDS = frozenset({"A002"})
+# 打出時立刻犁田／蓋廄，畫面要先選格。
+PLAY_PLOW_CARDS = frozenset({"A002", "A020"})
+PLAY_STABLE_CARDS = frozenset({"A001"})
+CELL_OPTIONAL = {
+    "A017": ("plow", 1),
+    "A018": ("plow", 2),
+    "A015": ("stable", 1),
+    "A091": ("plow", 1),
+    "A090": ("plow", 1),
+    "B089": ("stable", 1),
+    "B019": ("plow", 1),
+    "A019": ("plow", 1),
+    "ROUND_STABLE": ("stable", 1),
+}
 
 CUSTOM_FEED = object()
 
@@ -411,6 +425,8 @@ class OysterOmeletteApp(App):
         self._pending_plow_target: tuple[int, int] | None = None
         self._pending_skip: set[str] = set()
         self._pending_prefer: bool | None = None
+        self._pending_effect_plow: list[tuple[int, int]] = []
+        self._pending_effect_stable: list[tuple[int, int]] = []
         self._harvest_menu_player: int = 0
         self._menu_feed: dict[int, FeedPlan] = {}
         self._menu_craft: dict[int, CraftPlan] = {}
@@ -501,11 +517,17 @@ class OysterOmeletteApp(App):
         extras: dict = {"skip_cards": sorted(self._pending_skip)}
         if self._pending_prefer is not None:
             extras["prefer_vegetable"] = self._pending_prefer
+        if self._pending_effect_plow:
+            extras["plow_cells"] = [list(cell) for cell in self._pending_effect_plow]
+        if self._pending_effect_stable:
+            extras["stable_cells"] = [list(cell) for cell in self._pending_effect_stable]
         return extras
 
     def _clear_intent_extras(self) -> None:
         self._pending_skip.clear()
         self._pending_prefer = None
+        self._pending_effect_plow = []
+        self._pending_effect_stable = []
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -865,6 +887,12 @@ class OysterOmeletteApp(App):
                 pending.append("B089")
             if "B114" in ids:
                 pending.append("B114")
+            nxt = self.game.round + 1
+            bag = player.round_goods.get(nxt, {})
+            if bag.get("field"):
+                pending.append("A019")
+            if bag.get("stable"):
+                pending.append("ROUND_STABLE")
         return pending
 
     def _ask_round_start_cards(self, pending: list[str]) -> None:
@@ -890,6 +918,20 @@ class OysterOmeletteApp(App):
         def on_confirm(index: int) -> None:
             if options[index][1]:
                 self._pending_skip.add(card_id)
+                if rest:
+                    self._ask_round_start_cards(rest)
+                else:
+                    self._finish_prepare()
+                return
+            spec = CELL_OPTIONAL.get(card_id)
+            if spec:
+                kind, count = spec
+                self._ask_effect_cells(
+                    kind,
+                    count,
+                    lambda: self._ask_round_start_cards(rest) if rest else self._finish_prepare(),
+                )
+                return
             if rest:
                 self._ask_round_start_cards(rest)
             else:
@@ -1912,6 +1954,9 @@ class OysterOmeletteApp(App):
             if card_id in PLAY_PLOW_CARDS:
                 self._ask_play_plow(space_id, target, picks)
                 return
+            if card_id in PLAY_STABLE_CARDS:
+                self._ask_play_stable(space_id, target, picks)
+                return
             if card_id in {"clay_oven", "stone_oven"} and player.grain > 0:
                 self._ask_oven_bake(space_id, target, picks)
                 return
@@ -1932,23 +1977,44 @@ class OysterOmeletteApp(App):
         space_id: str,
         target: tuple[int, int] | None,
         picks: CardPicks,
+        remaining: int | None = None,
+        chosen: list[tuple[int, int]] | None = None,
     ) -> None:
-        """游耕這類打出立刻犁田：先選格再放工人。"""
+        """打出立刻犁田：先選格再放工人。A020 可選至多 2 塊。"""
         turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
         if turn is None:
             self._place_on(space_id, target, picks)
             return
         player = self.game.players[turn]
-        legal = legal_plow_cells(player)
+        if remaining is None:
+            remaining = 2 if picks.minor == "A020" else 1
+        chosen = list(chosen or [])
+        legal = legal_plow_cells(player, set(chosen))
         if not legal:
-            self._place_on(space_id, target, picks)
+            if chosen:
+                self._place_on(
+                    space_id,
+                    target,
+                    CardPicks(minor=picks.minor, plow_cells=chosen, plow_cell=chosen[0]),
+                )
+            else:
+                self._place_on(space_id, target, picks)
             return
 
         def on_confirm(cell: object) -> None:
             assert isinstance(cell, tuple)
-            self._place_on(space_id, target, CardPicks(minor=picks.minor, plow_cell=cell))
+            picked = chosen + [cell]
+            if remaining > 1:
+                self._ask_play_plow(space_id, target, picks, remaining - 1, picked)
+                return
+            extra = {"plow_cell": picked[0], "plow_cells": picked if len(picked) > 1 else None}
+            self._place_on(space_id, target, CardPicks(minor=picks.minor, **extra))
 
         def on_cancel() -> None:
+            if chosen:
+                extra = {"plow_cell": chosen[0], "plow_cells": chosen if len(chosen) > 1 else None}
+                self._place_on(space_id, target, CardPicks(minor=picks.minor, **extra))
+                return
             self.note("取消選格。")
 
         self.push_screen(
@@ -1961,7 +2027,87 @@ class OysterOmeletteApp(App):
                 on_cancel=on_cancel,
             )
         )
-        self.note("選要犁的田：方向鍵選格後 Enter，Esc 取消。")
+        more = "還可再選。Esc 停在已選的格。" if remaining > 1 else "Esc 取消。"
+        self.note(f"選要犁的田：方向鍵選格後 Enter。{more}")
+
+    def _ask_play_stable(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: CardPicks,
+    ) -> None:
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            self._place_on(space_id, target, picks)
+            return
+        player = self.game.players[turn]
+        legal = legal_a001_stable_cells(player)
+        if not legal:
+            self._place_on(space_id, target, picks)
+            return
+
+        def on_confirm(cell: object) -> None:
+            assert isinstance(cell, tuple)
+            self._place_on(space_id, target, CardPicks(minor=picks.minor, stable_cell=cell))
+
+        def on_cancel() -> None:
+            self.note("取消選格。")
+
+        self.push_screen(
+            FarmScreen(
+                player,
+                self.look,
+                legal=legal,
+                title="選要蓋馬廄的格子",
+                on_confirm=on_confirm,
+                on_cancel=on_cancel,
+            )
+        )
+        self.note("選 1 格牧場蓋免費馬廄：方向鍵選格後 Enter，Esc 取消。")
+
+    def _ask_effect_cells(self, kind: str, remaining: int, on_done) -> None:
+        """卡效犁田／蓋廄：把選到的格塞進 extras。"""
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            on_done()
+            return
+        player = self.game.players[turn]
+        if kind == "plow":
+            taken = set(self._pending_effect_plow)
+            legal = legal_plow_cells(player, taken)
+            title = "選卡效要犁的田"
+        else:
+            legal = legal_stable_cells(player)
+            title = "選要蓋馬廄的格子"
+        if not legal or remaining <= 0:
+            on_done()
+            return
+
+        def on_confirm(cell: object) -> None:
+            assert isinstance(cell, tuple)
+            if kind == "plow":
+                self._pending_effect_plow.append(cell)
+            else:
+                self._pending_effect_stable.append(cell)
+            if remaining > 1:
+                self._ask_effect_cells(kind, remaining - 1, on_done)
+                return
+            on_done()
+
+        def on_cancel() -> None:
+            on_done()
+
+        self.push_screen(
+            FarmScreen(
+                player,
+                self.look,
+                legal=legal,
+                title=title,
+                on_confirm=on_confirm,
+                on_cancel=on_cancel,
+            )
+        )
+        self.note(f"{title}：方向鍵選格後 Enter。Esc 用已選的格。")
 
     def _ask_hearth_pay(
         self,
@@ -2145,6 +2291,24 @@ class OysterOmeletteApp(App):
         def on_confirm(index: int) -> None:
             if options[index][1]:
                 self._pending_skip.add(card_id)
+                if rest:
+                    self._ask_card_skips(space_id, target, picks, cells, rest)
+                else:
+                    self._commit_place(space_id, target, picks, cells)
+                return
+            spec = CELL_OPTIONAL.get(card_id)
+            if spec:
+                kind, count = spec
+                self._ask_effect_cells(
+                    kind,
+                    count,
+                    lambda: (
+                        self._ask_card_skips(space_id, target, picks, cells, rest)
+                        if rest
+                        else self._commit_place(space_id, target, picks, cells)
+                    ),
+                )
+                return
             if rest:
                 self._ask_card_skips(space_id, target, picks, cells, rest)
             else:

@@ -366,6 +366,10 @@ def decode_picks(value):
             item = (int(item[0]), int(item[1]))
         elif name == "sow_plants" and item is not None:
             item = [(int(row), int(col), crop) for row, col, crop in item]
+        elif name == "plow_cells" and item is not None:
+            item = [(int(row), int(col)) for row, col in item]
+        elif name == "stable_cell" and item is not None:
+            item = (int(item[0]), int(item[1]))
         kwargs[name] = item
     return cls(**kwargs)
 
@@ -535,6 +539,10 @@ class GameServer:
     def _load_skip_and_prefer(self, intent: Intent, seat: int | None) -> None:
         skip = intent.params.get("skip_cards") or []
         self.engine.skip_cards = set(skip)
+        plow = intent.params.get("plow_cells") or []
+        self.engine.effect_plow_cells = [(int(row), int(col)) for row, col in plow]
+        stables = intent.params.get("stable_cells") or []
+        self.engine.effect_stable_cells = [(int(row), int(col)) for row, col in stables]
         if "prefer_vegetable" not in intent.params:
             return
         veg = bool(intent.params["prefer_vegetable"])
