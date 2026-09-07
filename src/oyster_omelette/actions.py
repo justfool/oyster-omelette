@@ -34,6 +34,7 @@ from oyster_omelette.farmyard import (
     build_one_stable,
     can_place_field,
     can_place_room,
+    can_place_stable,
     empty_fields,
     first_legal_field,
     first_legal_room,
@@ -243,6 +244,11 @@ def target_error(
     cells: set[tuple[int, int]] | None = None,
     picks: PicksLike | None = None,
 ) -> str:
+    if space.id == "farm_expansion":
+        plan = picks if isinstance(picks, ExpandPicks) else None
+        if plan is not None and plan.stables and not plan.rooms:
+            if _stable_count(player.farm) >= 4:
+                return "cannot_build_room"
     if cells:
         if space.id == "farm_expansion":
             # 擴建的多格是馬廄位置：每格都得是空地且沒放過馬廄。
@@ -334,21 +340,21 @@ def _resolve_expand_explicit(player, plan, target, cells) -> None:
         for row, col in marks:
             if player.wood < 2:
                 break
-            if 0 <= row < player.farm.rows and 0 <= col < player.farm.cols:
-                cell = player.farm.cell(row, col)
-                if cell.kind == CellKind.EMPTY and not cell.stable:
-                    player.wood -= 2
-                    cell.stable = True
+            if can_place_stable(player.farm, row, col):
+                player.wood -= 2
+                player.farm.cell(row, col).stable = True
         return
-    count = None if (target is None or plan.continue_expand) else 1
-    built = 0
-    while (count is None or built < count) and player.wood >= 2:
+    if target is not None and not plan.continue_expand:
+        if player.wood >= 2 and can_place_stable(player.farm, *target):
+            player.wood -= 2
+            player.farm.cell(target[0], target[1]).stable = True
+        return
+    while player.wood >= 2:
         spot = first_legal_stable(player.farm)
         if spot is None:
             break
         player.wood -= 2
         player.farm.cell(spot[0], spot[1]).stable = True
-        built += 1
 
 
 def cannot_use(player, space, game=None) -> str:

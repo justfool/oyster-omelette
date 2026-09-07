@@ -230,22 +230,22 @@ def build_one_room(farm: Farmyard) -> bool:
     return place_room(farm, spot[0], spot[1])
 
 
+def can_place_stable(farm: Farmyard, row: int, col: int) -> bool:
+    try:
+        cell = farm.cell(row, col)
+    except IndexError:
+        return False
+    if cell.kind != CellKind.EMPTY or cell.stable:
+        return False
+    count = sum(1 for farm_row in farm.cells for farm_cell in farm_row if farm_cell.stable)
+    return count < 4
+
+
 def first_legal_stable(farm: Farmyard) -> tuple[int, int] | None:
-    count = 0
-    for row in farm.cells:
-        for cell in row:
-            if cell.stable:
-                count += 1
-    if count >= 4:
-        return None
     for row in range(farm.rows):
         for col in range(farm.cols):
-            cell = farm.cell(row, col)
-            if cell.kind != CellKind.EMPTY:
-                continue
-            if cell.stable:
-                continue
-            return (row, col)
+            if can_place_stable(farm, row, col):
+                return (row, col)
     return None
 
 

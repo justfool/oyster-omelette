@@ -382,6 +382,79 @@ def place_expansion_room_only_at(
 
 
 @when(
+    parsers.parse("玩家 {number:d} 把工人放到 farm_expansion 只蓋畜舍在第 {row:d} 列第 {col:d} 格")
+)
+def place_expansion_stable_only_at(
+    game: Game, last_place: dict, number: int, row: int, col: int
+) -> None:
+    from oyster_omelette.picks import ExpandPicks
+
+    last_place["result"] = game.place_worker(
+        number - 1,
+        "farm_expansion",
+        target=(row - 1, col - 1),
+        picks=ExpandPicks(rooms=False, stables=True, continue_expand=False),
+    )
+
+
+@when(
+    parsers.parse(
+        "玩家 {number:d} 把工人放到 farm_expansion 只蓋畜舍在第 {r1:d} 列第 {c1:d} 格與第 {r2:d} 列第 {c2:d} 格"
+    )
+)
+def place_expansion_two_stables(
+    game: Game, last_place: dict, number: int, r1: int, c1: int, r2: int, c2: int
+) -> None:
+    from oyster_omelette.picks import ExpandPicks
+
+    cells = {(r1 - 1, c1 - 1), (r2 - 1, c2 - 1)}
+    last_place["result"] = game.place_worker(
+        number - 1,
+        "farm_expansion",
+        cells=cells,
+        picks=ExpandPicks(rooms=False, stables=True),
+    )
+
+
+@when(
+    parsers.parse(
+        "玩家 {number:d} 把工人放到 farm_expansion 只蓋畜舍在第 {r1:d} 列第 {c1:d} 格、"
+        "第 {r2:d} 列第 {c2:d} 格、第 {r3:d} 列第 {c3:d} 格、第 {r4:d} 列第 {c4:d} 格與第 {r5:d} 列第 {c5:d} 格"
+    )
+)
+def place_expansion_five_stables(
+    game: Game,
+    last_place: dict,
+    number: int,
+    r1: int,
+    c1: int,
+    r2: int,
+    c2: int,
+    r3: int,
+    c3: int,
+    r4: int,
+    c4: int,
+    r5: int,
+    c5: int,
+) -> None:
+    from oyster_omelette.picks import ExpandPicks
+
+    cells = {
+        (r1 - 1, c1 - 1),
+        (r2 - 1, c2 - 1),
+        (r3 - 1, c3 - 1),
+        (r4 - 1, c4 - 1),
+        (r5 - 1, c5 - 1),
+    }
+    last_place["result"] = game.place_worker(
+        number - 1,
+        "farm_expansion",
+        cells=cells,
+        picks=ExpandPicks(rooms=False, stables=True),
+    )
+
+
+@when(
     parsers.parse(
         "玩家 {number:d} 把工人放到 fences 圍第 {r1:d} 列第 {c1:d} 格與第 {r2:d} 列第 {c2:d} 格"
     )
@@ -561,6 +634,17 @@ def then_in_pasture(game: Game, row: int, col: int) -> None:
 @then(parsers.parse("第 {row:d} 列第 {col:d} 格應有畜舍"))
 def then_has_stable(game: Game, row: int, col: int) -> None:
     assert game.players[0].farm.cell(row - 1, col - 1).stable
+
+
+@then(parsers.parse("第 {row:d} 列第 {col:d} 格不應有畜舍"))
+def then_no_stable(game: Game, row: int, col: int) -> None:
+    assert not game.players[0].farm.cell(row - 1, col - 1).stable
+
+
+@then(parsers.parse("玩家 {number:d} 的畜舍數應為 {count:d}"))
+def then_stable_count(game: Game, number: int, count: int) -> None:
+    farm = game.players[number - 1].farm
+    assert sum(1 for row in farm.cells for cell in row if cell.stable) == count
 
 
 @then(parsers.parse("玩家 {number:d} 應有 {count:d} 小麥"))
