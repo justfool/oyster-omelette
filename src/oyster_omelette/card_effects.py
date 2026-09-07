@@ -125,15 +125,16 @@ def _feed_plow_from_picks(game) -> None:
 
 def grant(player, resource: str, amount: int) -> None:
     if amount:
-        setattr(player, resource, getattr(player, resource) + amount)
+        if resource in {"sheep", "wild_boar", "cattle"}:
+            from oyster_omelette.animals import house_animals
+
+            house_animals(player, resource, amount)
+        else:
+            setattr(player, resource, getattr(player, resource) + amount)
         note_gained_building(player, resource, amount)
         from oyster_omelette.effects import after_gain
 
         after_gain(player, resource, amount)
-        if resource == "wild_boar":
-            from oyster_omelette.effects import after_animals
-
-            after_animals(player)
 
 
 def remaining_rounds(game) -> int:

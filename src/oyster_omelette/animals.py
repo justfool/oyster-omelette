@@ -52,53 +52,86 @@ def _room_cells(player) -> list[tuple[int, int]]:
     return spots
 
 
-def remaining_for(player, kind: str) -> int:
+def remaining_for(
+    player,
+    kind: str,
+    prefer_cell: tuple[int, int] | None = None,
+    prefer_kind: str | None = None,
+) -> int:
     """先把現有動物依羊→豬→牛排進住房，再看這個種類還能住幾隻。"""
-    leftover = _assign_counts({k: getattr(player, k) for k in ANIMAL_KINDS}, player)
+    leftover = _assign_counts(
+        {k: getattr(player, k) for k in ANIMAL_KINDS},
+        player,
+        prefer_cell=prefer_cell,
+        prefer_kind=prefer_kind,
+    )
     return leftover.get(kind, 0)
 
 
-def _assign_counts(counts: dict[str, int], player) -> dict[str, int]:
+def _assign_counts(
+    counts: dict[str, int],
+    player,
+    prefer_cell: tuple[int, int] | None = None,
+    prefer_kind: str | None = None,
+) -> dict[str, int]:
     """回傳各種類在目前住房下還能再放幾隻。會改 counts 把能住的扣掉。"""
     leftover_slots = {k: 0 for k in ANIMAL_KINDS}
     remaining = dict(counts)
+    prefer = prefer_kind
 
     def take(kind: str, room: int) -> int:
         used = min(remaining.get(kind, 0), room)
         remaining[kind] = remaining.get(kind, 0) - used
         return room - used
 
-    for _group, cap in _pasture_units(player):
+    def fill_empty(room: int) -> None:
+        for kind in ANIMAL_KINDS:
+            leftover_slots[kind] += room
+
+    def fill_owner(kind: str, room: int) -> None:
+        leftover_slots[kind] += take(kind, room)
+
+    ordered_units = list(_pasture_units(player))
+    if prefer_cell is not None and prefer in ANIMAL_KINDS:
+        for index, (group, cap) in enumerate(ordered_units):
+            if prefer_cell in group:
+                fill_owner(prefer, cap)
+                ordered_units.pop(index)
+                break
+
+    for _group, cap in ordered_units:
         owner = next((k for k in ANIMAL_KINDS if remaining.get(k, 0) > 0), None)
         if owner is None:
-            for kind in ANIMAL_KINDS:
-                leftover_slots[kind] += cap
+            fill_empty(cap)
             continue
-        unused = take(owner, cap)
-        leftover_slots[owner] += unused
+        fill_owner(owner, cap)
 
-    for _spot in _stable_units(player):
+    stables = list(_stable_units(player))
+    if prefer_cell is not None and prefer in ANIMAL_KINDS and prefer_cell in stables:
+        fill_owner(prefer, 1)
+        stables.remove(prefer_cell)
+    for _spot in stables:
         owner = next((k for k in ANIMAL_KINDS if remaining.get(k, 0) > 0), None)
         if owner is None:
-            for kind in ANIMAL_KINDS:
-                leftover_slots[kind] += 1
+            fill_empty(1)
             continue
-        unused = take(owner, 1)
-        leftover_slots[owner] += unused
+        fill_owner(owner, 1)
 
+    rooms = _room_cells(player)
     house = _house_slots(player)
+    if prefer_cell is not None and prefer in ANIMAL_KINDS and prefer_cell in rooms and house:
+        leftover_slots[prefer] += take(prefer, 1)
+        house -= 1
     while house > 0:
         owner = next((k for k in ANIMAL_KINDS if remaining.get(k, 0) > 0), None)
         if owner is None:
-            for kind in ANIMAL_KINDS:
-                leftover_slots[kind] += house
+            fill_empty(house)
             break
         unused = take(owner, 1)
         leftover_slots[owner] += unused
         house -= 1 - unused
         if unused:
-            for kind in ANIMAL_KINDS:
-                leftover_slots[kind] += unused
+            fill_empty(unused)
             break
     from oyster_omelette.effects import extra_kind_capacity
 
@@ -218,7 +251,7 @@ def house_animals(
     """回傳 (留下, 煮掉, 跑掉)。cook 為 None 時有爐全煮、沒爐全跑。"""
     from oyster_omelette.game_log import farm_animal_map
 
-    room = remaining_for(player, kind)
+    room = remaining_for(player, kind, prefer_cell=place, prefer_kind=kind)
     kept = min(amount, room)
     extra = amount - kept
     setattr(player, kind, getattr(player, kind) + kept)

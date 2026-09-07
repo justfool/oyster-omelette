@@ -3,7 +3,7 @@
 from oyster_omelette.cards import play_minor, play_occupation
 from oyster_omelette.farmyard import CellKind
 from oyster_omelette.game import Game
-from oyster_omelette.pastures import enclose_shape
+from oyster_omelette.pastures import enclose_one_pasture, enclose_shape
 from oyster_omelette.scoring import score_player
 
 
@@ -257,6 +257,7 @@ def test_b036_costs_per_person():
 def test_b084_schedules_two_boar():
     game, player = _ready(reed=1)
     player.occupations_played = ["A116", "A088", "A098"]
+    enclose_one_pasture(player.farm)
     _play_min(game, player, "B084")
     game.return_home(force=True)
     game.prepare_round()

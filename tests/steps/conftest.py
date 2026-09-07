@@ -249,6 +249,15 @@ def give_pasture(game: Game, number: int) -> None:
     enclose_one_pasture(game.players[number - 1].farm)
 
 
+@when(
+    parsers.parse("玩家 {number:d} 再圍出第 {r1:d} 列第 {c1:d} 格與第 {r2:d} 列第 {c2:d} 格的牧場")
+)
+def enclose_two_cell_pasture(game: Game, number: int, r1: int, c1: int, r2: int, c2: int) -> None:
+    from oyster_omelette.pastures import enclose_shape
+
+    enclose_shape(game.players[number - 1].farm, {(r1 - 1, c1 - 1), (r2 - 1, c2 - 1)})
+
+
 @when(parsers.parse("玩家 {number:d} 圍出一塊兩格牧場"))
 def give_two_cell_pasture(game: Game, number: int) -> None:
     from oyster_omelette.pastures import enclose_shape
@@ -261,6 +270,13 @@ def house_boar_now(game: Game, number: int, count: int) -> None:
     from oyster_omelette.animals import house_animals
 
     house_animals(game.players[number - 1], "wild_boar", count)
+
+
+@when(parsers.parse("玩家 {number:d} 拿 {count:d} 隻牛關在第 {row:d} 列第 {col:d} 格"))
+def house_cattle_at(game: Game, number: int, count: int, row: int, col: int) -> None:
+    from oyster_omelette.animals import house_animals
+
+    house_animals(game.players[number - 1], "cattle", count, place=(row - 1, col - 1))
 
 
 @when(
@@ -914,9 +930,33 @@ def then_played_minors(game: Game, number: int, count: int) -> None:
     assert len(game.players[number - 1].minors_played) == count
 
 
+def _farm_animal_total(farm, kind: str) -> int:
+    total = 0
+    for row in farm.cells:
+        for cell in row:
+            if cell.animal == kind:
+                total += cell.animal_count
+    return total
+
+
 @then(parsers.parse("玩家 {number:d} 應有 {count:d} 羊"))
 def then_player_sheep(game: Game, number: int, count: int) -> None:
     assert game.players[number - 1].sheep == count
+
+
+@then(parsers.parse("玩家 {number:d} 格上應有 {count:d} 羊"))
+def then_farm_sheep(game: Game, number: int, count: int) -> None:
+    assert _farm_animal_total(game.players[number - 1].farm, "sheep") == count
+
+
+@then(parsers.parse("玩家 {number:d} 格上應有 {count:d} 牛"))
+def then_farm_cattle(game: Game, number: int, count: int) -> None:
+    assert _farm_animal_total(game.players[number - 1].farm, "cattle") == count
+
+
+@then(parsers.parse("玩家 {number:d} 格上應有 {count:d} 野豬"))
+def then_farm_boar(game: Game, number: int, count: int) -> None:
+    assert _farm_animal_total(game.players[number - 1].farm, "wild_boar") == count
 
 
 @then(parsers.parse("玩家 {number:d} 應有 {count:d} 蔬菜"))
