@@ -310,6 +310,14 @@ def queue_minor_pick(last_place: dict, number: int, card_id: str) -> None:
     last_place["picks"] = CardPicks(major="", minor=card_id)
 
 
+@when(parsers.parse("玩家 {number:d} 下次擴建蓋房也蓋畜舍"))
+def queue_expand_rooms_and_stables(last_place: dict, number: int) -> None:
+    del number
+    from oyster_omelette.picks import ExpandPicks
+
+    last_place["picks"] = ExpandPicks(rooms=True, stables=True)
+
+
 @when(parsers.parse("玩家 {number:d} 下次打出次要 {card_id} 把畜舍蓋在第 {row:d} 列第 {col:d} 格"))
 def queue_minor_with_stable_cell(
     last_place: dict, number: int, card_id: str, row: int, col: int

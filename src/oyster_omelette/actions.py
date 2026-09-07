@@ -420,8 +420,14 @@ def resolve_space(
     picks: PicksLike | None = None,
 ) -> None:
     plan = resolve_picks(player, space, game, target, cells, picks)
+    prev_plan = None
+    prev_acting = ""
+    prev_rooms = getattr(player, "built_rooms_this_action", 0)
+    prev_stables = getattr(player, "built_stables_this_action", 0)
     # 圍籬付費、B091 犁田格都要在結算時讀到這份方案。
     if game is not None:
+        prev_plan = game.space_plan
+        prev_acting = getattr(game, "acting_space_id", "")
         game.space_plan = plan
         player._game = game
     try:
@@ -452,10 +458,12 @@ def resolve_space(
             after_used_cells(game, player, used)
         after_space(game, player, space.id)
     finally:
-        # 正常結束本來就會清；這裡保證卡效炸例外時暫存也不殘留。
+        # 巢狀結算（A129 連用另一格）結束後還原外層；最外層清掉暫存。
         if game is not None:
-            game.space_plan = None
-            game.acting_space_id = ""
+            game.space_plan = prev_plan if prev_acting else None
+            game.acting_space_id = prev_acting
+        player.built_rooms_this_action = prev_rooms
+        player.built_stables_this_action = prev_stables
 
 
 def _apply_space(
