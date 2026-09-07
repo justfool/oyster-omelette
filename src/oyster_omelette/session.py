@@ -520,6 +520,7 @@ class GameServer:
             )
         breed = intent.params.get("breed_prefer")
         self._load_skip_and_prefer(intent, None)
+        self.engine.skip_plans[seat] = set(self.engine.skip_cards)
         result = self.engine.declare_harvest(seat, feed=feed, craft=craft, breed=breed)
         self.engine.skip_cards.clear()
         return result

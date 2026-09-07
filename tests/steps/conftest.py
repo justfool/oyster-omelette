@@ -56,7 +56,10 @@ def given_two_player_game() -> Game:
 @given(parsers.parse("{count:d} 位玩家的熱座局"), target_fixture="game")
 def given_hotseat_game(count: int, last_submit: dict) -> Game:
     game = Game.setup(player_count=count)
-    last_submit["client"] = GameClient(GameServer(game), "0")
+    server = GameServer(game)
+    clients = [GameClient(server, str(index)) for index in range(count)]
+    last_submit["clients"] = clients
+    last_submit["client"] = clients[0]
     return game
 
 
@@ -124,6 +127,18 @@ def hotseat_to_round_4_home(game: Game) -> None:
     while game.round < 4:
         game.prepare_round()
         game.return_home(force=True)
+
+
+@when(parsers.parse("玩家 {number:d} 熱座宣告收成並跳過 {card_id}"))
+def hotseat_harvest_choice_skip(last_submit: dict, number: int, card_id: str) -> None:
+    client = last_submit["clients"][number - 1]
+    last_submit["result"] = client.submit("harvest_choice", {"skip_cards": [card_id]})
+
+
+@when(parsers.parse("玩家 {number:d} 熱座宣告收成"))
+def hotseat_harvest_choice(last_submit: dict, number: int) -> None:
+    client = last_submit["clients"][number - 1]
+    last_submit["result"] = client.submit("harvest_choice")
 
 
 @when(parsers.parse("玩家 {number:d} 收成時不把木工坊的木頭換成食物"))

@@ -199,6 +199,8 @@ def harvest(
     record_log(game, -1, "—— 收成 ——")
     before_harvest(game)
     for index, player in enumerate(game.players):
+        if game.skip_plans:
+            game.skip_cards = set(game.skip_plans.get(index, ()))
         player._game = game
         crops_before = {"grain": player.grain, "vegetable": player.vegetable}
         after_harvest_fields(game, player)

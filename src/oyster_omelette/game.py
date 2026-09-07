@@ -89,6 +89,7 @@ class Game:
     breed_prefers: dict = field(default_factory=dict)
     space_plan: object | None = None
     skip_cards: set = field(default_factory=set)
+    skip_plans: dict = field(default_factory=dict)
     effect_plow_cells: list = field(default_factory=list)
     effect_stable_cells: list = field(default_factory=list)
     log: list["LogEntry"] = field(default_factory=list)
@@ -270,6 +271,7 @@ class Game:
         self.feed_plans = {}
         self.craft_plans = {}
         self.breed_prefers = {}
+        self.skip_plans = {}
         self.harvest_ready = set()
         self.harvested = True
         self.last_harvest_round = self.round
