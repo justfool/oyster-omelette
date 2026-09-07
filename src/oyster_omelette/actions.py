@@ -186,6 +186,22 @@ def _play_chosen_major_or_minor(game, player, picks: CardPicks) -> None:
     _play_minor_plan(player, game, picks)
 
 
+def enclose_one_paid_pasture(player, game=None, discount: int = 0) -> int | None:
+    """付費圍下一塊牧場。圍不了或付不起回傳 None；成功回傳這塊原價。"""
+    spot = first_legal_pasture_cell(player.farm)
+    cost = next_pasture_cost(player.farm)
+    if cost is None:
+        return None
+    pay = max(0, cost - discount)
+    if fence_currency(player) < pay:
+        return None
+    pay_fence_cost(player, pay)
+    enclose_one_pasture(player.farm)
+    if spot is not None:
+        after_fence(game, player, {spot})
+    return cost
+
+
 def _do_fence(
     player,
     target: tuple[int, int] | None = None,
@@ -219,20 +235,12 @@ def _do_fence(
             fenced += 1
             keep_going = continue_fence
         while keep_going:
-            spot = first_legal_pasture_cell(player.farm)
-            cost = next_pasture_cost(player.farm)
+            cost = enclose_one_paid_pasture(player, game, free)
             if cost is None:
                 break
-            pay = max(0, cost - free)
-            if fence_currency(player) < pay:
-                break
-            pay_fence_cost(player, pay)
-            player.last_fence_cost += cost or 0
+            player.last_fence_cost += cost
             free = max(0, free - cost)
-            enclose_one_pasture(player.farm)
             fenced += 1
-            if spot is not None:
-                after_fence(game, player, {spot})
     if fenced:
         record_log(game, player_index_of(game, player), f"圍了牧場（{fenced} 格）")
 

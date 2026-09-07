@@ -2258,7 +2258,13 @@ def A144_after_plow(game, player) -> None:
 def A150_after_any(game, holder, actor, space_id: str) -> None:
     if space_id != "traveling_players" or holder is actor:
         return
-    from oyster_omelette.effects import after_rooms_built, can_afford_room, pay_for_room
+    from oyster_omelette.actions import enclose_one_paid_pasture
+    from oyster_omelette.effects import (
+        after_rooms_built,
+        can_afford_room,
+        fence_discount,
+        pay_for_room,
+    )
     from oyster_omelette.farmyard import build_one_room, first_legal_room, first_legal_stable
 
     if can_afford_room(holder) and first_legal_room(holder.farm) is not None:
@@ -2271,16 +2277,7 @@ def A150_after_any(game, holder, actor, space_id: str) -> None:
         spot = first_legal_stable(holder.farm)
         holder.farm.cell(spot[0], spot[1]).stable = True
         return
-    if not _fence_blocked(holder):
-        from oyster_omelette.pastures import enclose_one_pasture
-
-        enclose_one_pasture(holder.farm)
-
-
-def _fence_blocked(player) -> bool:
-    from oyster_omelette.pastures import next_pasture_cost
-
-    return next_pasture_cost(player.farm) is None
+    enclose_one_paid_pasture(holder, game, fence_discount(holder))
 
 
 def A151_before_return_home(game, player) -> None:
