@@ -10,7 +10,7 @@ from oyster_omelette.board import ActionSpace, Board
 from oyster_omelette.farmyard import Cell, CellKind, Farmyard
 from oyster_omelette.game import Game, PlaceResult, Player
 from oyster_omelette.game_log import LogEntry
-from oyster_omelette.harvest import FeedPlan
+from oyster_omelette.harvest import FeedPlan, normal_harvest_error, normal_prepare_error
 from oyster_omelette.majors import CraftPlan
 from oyster_omelette.pastures import FenceMap
 from oyster_omelette.picks import (
@@ -491,10 +491,10 @@ class GameServer:
         return result
 
     def _prepare_round(self, intent: Intent) -> PlaceResult:
-        if self.engine.work_phase and not self.engine.god_mode:
-            return PlaceResult(ok=False, error="not_work_phase")
-        if self.engine.round >= 14 and not self.engine.god_mode:
-            return PlaceResult(ok=False, error="game_over")
+        if not self.engine.god_mode:
+            blocked = normal_prepare_error(self.engine)
+            if blocked:
+                return PlaceResult(ok=False, error=blocked)
         self._load_skip_and_prefer(intent, None)
         self.engine.prepare_round()
         self.engine.skip_cards.clear()
@@ -525,8 +525,10 @@ class GameServer:
         return result
 
     def _harvest(self, intent: Intent) -> PlaceResult:
-        if self.engine.harvested and not self.engine.god_mode:
-            return PlaceResult(ok=False, error="already_harvested")
+        if not self.engine.god_mode:
+            blocked = normal_harvest_error(self.engine)
+            if blocked:
+                return PlaceResult(ok=False, error=blocked)
         self._load_skip_and_prefer(intent, None)
         self.engine.feed_plans = decode_feed_plans(intent.params.get("feed_plans"))
         self.engine.craft_plans = decode_craft_plans(intent.params.get("craft_plans"))

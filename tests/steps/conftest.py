@@ -6,6 +6,7 @@ from pytest_bdd import given, parsers, then, when
 from oyster_omelette.board import DEFAULT_ROUND_CARDS, STAGE_SIZES
 from oyster_omelette.farmyard import CellKind
 from oyster_omelette.game import Game, PlaceResult
+from oyster_omelette.session import GameClient, GameServer
 
 STAGE_1_CARDS = set(DEFAULT_ROUND_CARDS[: STAGE_SIZES[0]])
 
@@ -13,6 +14,11 @@ STAGE_1_CARDS = set(DEFAULT_ROUND_CARDS[: STAGE_SIZES[0]])
 @pytest.fixture
 def last_place() -> dict:
     return {"result": None}
+
+
+@pytest.fixture
+def last_submit() -> dict:
+    return {"result": None, "client": None}
 
 
 @pytest.fixture
@@ -45,6 +51,13 @@ def given_two_round_cards(forced_round_cards: dict, first: str, second: str) -> 
 @given("已開局的 2 人農家樂修訂版", target_fixture="game")
 def given_two_player_game() -> Game:
     return Game.setup(player_count=2)
+
+
+@given(parsers.parse("{count:d} 位玩家的熱座局"), target_fixture="game")
+def given_hotseat_game(count: int, last_submit: dict) -> Game:
+    game = Game.setup(player_count=count)
+    last_submit["client"] = GameClient(GameServer(game), "0")
+    return game
 
 
 @given("1 位單人農家樂", target_fixture="player_count")
@@ -89,6 +102,28 @@ def return_home(game: Game) -> None:
 @when("進行收成")
 def do_harvest(game: Game) -> None:
     game.harvest()
+
+
+@when("熱座準備下一回合")
+def hotseat_prepare_round(last_submit: dict) -> None:
+    last_submit["result"] = last_submit["client"].submit("prepare_round")
+
+
+@when("熱座提交收成")
+def hotseat_submit_harvest(last_submit: dict) -> None:
+    last_submit["result"] = last_submit["client"].submit("harvest")
+
+
+@when("熱座所有家人回家")
+def hotseat_return_home(last_submit: dict) -> None:
+    last_submit["result"] = last_submit["client"].submit("return_home", {"force": True})
+
+
+@when("熱座進行到第 4 回合回家後")
+def hotseat_to_round_4_home(game: Game) -> None:
+    while game.round < 4:
+        game.prepare_round()
+        game.return_home(force=True)
 
 
 @when(parsers.parse("玩家 {number:d} 收成時不把木工坊的木頭換成食物"))
@@ -520,6 +555,23 @@ def then_place_failed_code(last_place: dict, error: str) -> None:
     assert result is not None
     assert not result.ok
     assert result.error == error
+
+
+@then("上次提交應成功")
+def then_submit_ok(last_submit: dict) -> None:
+    result = last_submit["result"]
+    assert result is not None
+    assert result.ok, result.error_code
+
+
+@then(parsers.parse("上次提交應失敗且原因包含 {text}"))
+def then_submit_failed(last_submit: dict, text: str) -> None:
+    result = last_submit["result"]
+    assert result is not None
+    assert not result.ok
+    from tests.error_text import matches
+
+    assert matches(result.error_code, text), result.error_code
 
 
 @then(parsers.parse("目前回合應為 {number:d}"))

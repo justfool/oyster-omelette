@@ -31,6 +31,28 @@ def is_harvest_round(round_number: int) -> bool:
     return round_number in HARVEST_ROUNDS
 
 
+def normal_harvest_error(game) -> str:
+    """正常流程才擋。Game.harvest 維持寬鬆給情境與既有規格。"""
+    if game.work_phase:
+        return "not_work_phase"
+    if game.harvested:
+        return "already_harvested"
+    if not is_harvest_round(game.round):
+        return "not_harvest_round"
+    return ""
+
+
+def normal_prepare_error(game) -> str:
+    """正常流程才擋。Game.prepare_round 維持寬鬆給情境與既有規格。"""
+    if game.work_phase:
+        return "not_work_phase"
+    if game.round >= 14:
+        return "game_over"
+    if is_harvest_round(game.round) and not game.harvested:
+        return "need_harvest"
+    return ""
+
+
 def take_crops(player) -> None:
     veg_before = player.vegetable
     for row in player.farm.cells:
