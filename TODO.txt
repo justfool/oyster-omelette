@@ -55,7 +55,7 @@
 [x] 本機 WebSocket 多人：`--host`／`--join` 可開 4 個終端機打四人局。  (2026-09-05)
 [ ] effects.py 對照表迴圈要不要抽 each_played／sum_played／first_played（不要做成 dispatch）。說明在 AGENTS.md  (2026-08-20)
 [ ] 牌庫獨立匯入 decks.* 會循環失敗（開發者體驗，正式啟動走 cards 沒問題）
-[ ] 收成餵食煮羊後又繁殖回原數，紀錄看不到「繁殖」
+[x] 收成餵食煮羊後又繁殖回原數，紀錄看不到「繁殖」  (2026-09-08)
 [ ] View codec 不當存檔；Lock／deepcopy 先量測再談最佳化
 [ ] 職業一律 1 分 vs 正式 Card.vp=0：與 B036 分開，先盤既有分數測試（A099／B098／B136）
 

@@ -1,5 +1,7 @@
 from pytest_bdd import parsers, scenarios, then
 
+from oyster_omelette.game_log import harvest_summary_text
+
 scenarios("game_log.feature")
 
 
@@ -34,3 +36,9 @@ def matched_line_should_be_system(game):
     hits = [entry for entry in game.log if text and text in _log_text(entry)]
     assert hits, game.log
     assert _log_player(hits[-1]) == -1, game.log
+
+
+@then(parsers.parse('收成摘要應包含「{text}」'))
+def harvest_summary_should_include(game, text):
+    summary = harvest_summary_text(game)
+    assert text in summary, summary

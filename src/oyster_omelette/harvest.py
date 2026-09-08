@@ -230,7 +230,6 @@ def harvest(
             record_log(game, index, f"工坊：{paid_text} → 食物×{craft_food}")
         after_harvest_feed_option(game, player)
         begging_before = player.begging
-        animals_before = {kind: getattr(player, kind) for kind in ANIMAL_KINDS}
         fed_before = {"food": player.food, **{kind: getattr(player, kind) for kind in ANIMAL_KINDS}}
         feed_player(player, plans.get(index))
         used = {
@@ -241,6 +240,8 @@ def harvest(
         }
         if any(amount > 0 for amount in used.values()):
             record_log(game, index, f"餵食：{describe_goods(used)}")
+        # 繁殖要比餵食後的數量；拿餵食前淨差會把煮掉再生回當成沒生。
+        animals_before = {kind: getattr(player, kind) for kind in ANIMAL_KINDS}
         cells_before = farm_animal_map(player.farm)
         breed_player(player, prefers.get(index))
         loc = describe_animal_gains(animal_cell_gains(cells_before, farm_animal_map(player.farm)))
