@@ -320,6 +320,11 @@ def play_occupation_in_front(game: Game, number: int, card_id: str) -> None:
     game.players[number - 1].occupations_played.append(card_id)
 
 
+@when(parsers.parse("玩家 {number:d} 的 A144 牌上有 3 蘆葦與 4 黏土"))
+def give_a144_pile(game: Game, number: int) -> None:
+    game.players[number - 1].goods_piles["A144"] = {"reed": 3, "clay": 4}
+
+
 @when(parsers.parse("玩家 {number:d} 已打出次要 {card_id}"))
 def play_minor_in_front(game: Game, number: int, card_id: str) -> None:
     game.players[number - 1].minors_played.append(card_id)

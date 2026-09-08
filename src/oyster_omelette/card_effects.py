@@ -2239,20 +2239,12 @@ def A144_try(game, holder, actor) -> None:
         pile["clay"] = 0
 
 
-def A144_after_fence(game, player, _cells) -> None:
-    if game is None:
-        return
-    for holder in game.players:
-        if "A144" in holder.occupations_played:
-            A144_try(game, holder, player)
+def A144_after_fence(game, holder, actor, _cells) -> None:
+    A144_try(game, holder, actor)
 
 
-def A144_after_plow(game, player) -> None:
-    if game is None:
-        return
-    for holder in game.players:
-        if "A144" in holder.occupations_played:
-            A144_try(game, holder, player)
+def A144_after_plow(game, holder, actor) -> None:
+    A144_try(game, holder, actor)
 
 
 def A150_after_any(game, holder, actor, space_id: str) -> None:

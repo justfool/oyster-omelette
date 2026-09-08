@@ -401,6 +401,12 @@ def after_plow(game, player) -> None:
     for card_id in played_card_ids(player):
         if card_id in AFTER_PLOW:
             AFTER_PLOW[card_id](game, player)
+    if game is None:
+        return
+    for holder in game.players:
+        for card_id in played_card_ids(holder):
+            if card_id in AFTER_ANY_PLOW:
+                AFTER_ANY_PLOW[card_id](game, holder, player)
 
 
 def after_bake(game, player) -> None:
@@ -548,6 +554,12 @@ def after_fence(game, player, cells) -> None:
             continue
         if card_id in AFTER_FENCE:
             AFTER_FENCE[card_id](game, player, cells)
+    if game is None:
+        return
+    for holder in game.players:
+        for card_id in played_card_ids(holder):
+            if card_id in AFTER_ANY_FENCE:
+                AFTER_ANY_FENCE[card_id](game, holder, player, cells)
 
 
 def can_share_space(player, space, player_index: int) -> bool:
@@ -986,7 +998,6 @@ AFTER_SOW = {
 }
 AFTER_PLOW = {
     "A105": fx.A105_after_plow,
-    "A144": fx.A144_after_plow,
 }
 AFTER_ANIMALS = {
     "A153": fx.A153_after_animals,
@@ -1069,7 +1080,6 @@ AFTER_FENCE = {
     "A068": fx.A068_after_fence,
     "A083": fx.A083_after_fence,
     "A034": fx.A034_after_fence,
-    "A144": fx.A144_after_fence,
 }
 SHARE_SPACE = {
     "A026": fx.A026_share,
@@ -1111,6 +1121,12 @@ SHARED_SCORE = {
 }
 AFTER_ANY_ROOMS = {
     "B163": fx.B163_after_any_rooms,
+}
+AFTER_ANY_FENCE = {
+    "A144": fx.A144_after_fence,
+}
+AFTER_ANY_PLOW = {
+    "A144": fx.A144_after_plow,
 }
 AFTER_HARVEST_CROPS = {
     "A059": fx.A059_after_harvest_crops,
