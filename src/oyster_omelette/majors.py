@@ -191,6 +191,14 @@ def take_major(
     player.just_major = ""
 
 
+def after_taken_major(player, major_id: str, game=None, bake_grain: int | None = None) -> None:
+    """蓋主發後：烤爐立刻烤、井開始每回合給食。"""
+    if major_id in {"clay_oven", "stone_oven"}:
+        bake_best(player, bake_grain)
+    if major_id == "well" and game is not None:
+        player.well_food_left = well_food_rounds(game.round)
+
+
 def bake_best(player, grain: int | None = None) -> int:
     """選一種烤法，回傳得到的食物。grain 為 None 時把能烤的小麥烤光。"""
     from oyster_omelette.effects import replace_bake_action

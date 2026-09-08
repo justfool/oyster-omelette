@@ -2033,13 +2033,20 @@ def A021_after_rooms(_game, player, count: int) -> None:
 def A023_after_space(game, player, space_id: str) -> None:
     if space_id not in {"western_quarry", "eastern_quarry"} or game is None:
         return
-    from oyster_omelette.majors import COSTS, PREFERENCE, can_take_major, take_major
+    from oyster_omelette.majors import (
+        COSTS,
+        PREFERENCE,
+        after_taken_major,
+        can_take_major,
+        take_major,
+    )
 
     for major_id in PREFERENCE:
         if "stone" not in COSTS.get(major_id, {}):
             continue
         if can_take_major(player, game.major_supply, major_id):
             take_major(player, game.major_supply, major_id, game)
+            after_taken_major(player, major_id, game)
             return
 
 

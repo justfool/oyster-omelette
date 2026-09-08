@@ -47,10 +47,10 @@ from oyster_omelette.farmyard import (
 )
 from oyster_omelette.game_log import describe_goods, player_index_of, record_log
 from oyster_omelette.majors import (
+    after_taken_major,
     bake_best,
     choose_major,
     take_major,
-    well_food_rounds,
 )
 from oyster_omelette.pastures import (
     enclose_one_pasture,
@@ -178,10 +178,7 @@ def _play_chosen_major_or_minor(game, player, picks: CardPicks) -> None:
         major = choose_major(player, game.major_supply) or ""
     if major:
         take_major(player, game.major_supply, major, game, return_fireplace=picks.return_fireplace)
-        if major in {"clay_oven", "stone_oven"}:
-            bake_best(player, picks.bake_grain)
-        if major == "well":
-            player.well_food_left = well_food_rounds(game.round)
+        after_taken_major(player, major, game, picks.bake_grain)
         return
     _play_minor_plan(player, game, picks)
 
