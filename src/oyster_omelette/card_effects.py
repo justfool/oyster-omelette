@@ -1148,9 +1148,12 @@ def A016_pay_fence(player, amount: int) -> bool:
     return False
 
 
-def A024_after_space(_game, _player, space_id: str) -> None:
-    if space_id in {"farmland", "plow_and_or_sow"}:
-        bake_best(_player)
+def A024_after_space(game, player, space_id: str) -> None:
+    if space_id not in {"farmland", "plow_and_or_sow"}:
+        return
+    if _skipped(game, "A024"):
+        return
+    bake_best(player)
 
 
 def A032_on_score(player) -> int:

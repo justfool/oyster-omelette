@@ -330,6 +330,16 @@ def play_minor_in_front(game: Game, number: int, card_id: str) -> None:
     game.players[number - 1].minors_played.append(card_id)
 
 
+@when(parsers.parse("玩家 {number:d} 下次跳過 {card_id}"))
+def skip_card_next(game: Game, last_place: dict, number: int, card_id: str) -> None:
+    del number
+    game.skip_cards.add(card_id)
+    if card_id == "A037":
+        from oyster_omelette.picks import CardPicks
+
+        last_place["picks"] = CardPicks(major="", minor="")
+
+
 @when(parsers.parse("玩家 {number:d} 下次改良蓋 {major_id}"))
 def queue_major_pick(last_place: dict, number: int, major_id: str) -> None:
     del number

@@ -80,6 +80,12 @@ OPTIONAL_PROMPTS = {
     "A159": "給對方 1 木換食物？",
     "A164": "把 1 木換成 1 羊、木放回格上？",
     "A166": "收成前買 1 牛？",
+    "A030": "烤完用 1 麥換 2 食與 1 分？",
+    "A037": "翻修後付 1 木換 1 分與 1 麥？",
+    "A076": "付 1 麥換 2 磚與 1 食？",
+    "A118": "再付至多 2 食各買 1 木？",
+    "A024": "犁田後烤麵包？",
+    "A168": "免費買 1 羊？",
 }
 
 _WOOD_OPTIONAL = ("A056", "A108", "A015", "A048", "A164", "A091")
@@ -96,15 +102,20 @@ OPTIONAL_SPACE_CARDS = {
     "family_growth_without_room": ("A092",),
     "grain_seeds": ("B166", "A129"),
     "farm_expansion": ("A093", "A129", "A040"),
-    "farmland": ("A018", "A040", "B019"),
-    "plow_and_or_sow": ("A018",),
-    "sow_and_or_bake": ("A097", "A094"),
+    "farmland": ("A018", "A040", "B019", "A030", "A024"),
+    "plow_and_or_sow": ("A018", "A030", "A024"),
+    "sow_and_or_bake": ("A097", "A094", "A030"),
     "fences": ("A034", "A040"),
-    "western_quarry": ("A023",),
-    "eastern_quarry": ("A023",),
+    "western_quarry": ("A023", "A030"),
+    "eastern_quarry": ("A023", "A030"),
+    "major_or_minor": ("A030",),
+    "renovation": ("A030", "A037"),
+    "lessons": ("A168",),
+    "lessons_3p": ("A168",),
+    "lessons_4p": ("A168",),
     "reed_bank": ("A137", "A142"),
     "traveling_players": ("A149",),
-    "renovation_and_fences": ("A034",),
+    "renovation_and_fences": ("A034", "A037"),
 }
 OPTIONAL_ON_PLAY = ("A003", "A013", "A027", "A036")
 OPTIONAL_ANY_SPACE = {
@@ -128,6 +139,8 @@ def optional_cards_on_space(player, space_id: str, game=None) -> list[str]:
         cards = [card_id for card_id in cards if card_id != "B019"]
     if "A091" in cards and player.food < 3:
         cards = [card_id for card_id in cards if card_id != "A091"]
+    if "A030" in cards and player.grain < 1:
+        cards = [card_id for card_id in cards if card_id != "A030"]
     if game is not None and "A082" in owned:
         from oyster_omelette.card_effects import BUILDING_ACCUM
 
@@ -210,6 +223,39 @@ def optional_on_harvest(game) -> list[str]:
             add("A059")
         if "A112" in ids and fx.grain_fields(player):
             add("A112")
+        if "A118" in ids:
+            add("A118")
+    return pending
+
+
+def optional_on_round_start(game) -> list[str]:
+    from oyster_omelette.farmyard import CellKind
+
+    pending = []
+    seen: set[str] = set()
+
+    def add(card_id: str) -> None:
+        if card_id not in seen:
+            seen.add(card_id)
+            pending.append(card_id)
+
+    for player in game.players:
+        ids = set(played_card_ids(player))
+        stone = player.farm.house_material() == CellKind.STONE_ROOM
+        if "A090" in ids and stone and player.food >= 1:
+            add("A090")
+        if "B089" in ids and stone and player.wood >= 1:
+            add("B089")
+        if "B114" in ids:
+            add("B114")
+        if "A076" in ids and player.clay >= 1 and player.grain >= 1:
+            add("A076")
+        nxt = game.round + 1
+        bag = player.round_goods.get(nxt, {})
+        if bag.get("field"):
+            add("A019")
+        if bag.get("stable"):
+            add("ROUND_STABLE")
     return pending
 
 
@@ -287,8 +333,6 @@ def after_round_start(game, player) -> None:
 
 def after_harvest_fields(game, player) -> None:
     for card_id in played_card_ids(player):
-        if skipped(game, card_id):
-            continue
         if card_id in AFTER_HARVEST:
             AFTER_HARVEST[card_id](game, player)
 

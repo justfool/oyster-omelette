@@ -874,26 +874,9 @@ class OysterOmeletteApp(App):
         self._finish_prepare()
 
     def _round_start_optional(self) -> list[str]:
-        from oyster_omelette.effects import played_card_ids
-        from oyster_omelette.farmyard import CellKind
+        from oyster_omelette.effects import optional_on_round_start
 
-        pending = []
-        for player in self.game.players:
-            ids = played_card_ids(player)
-            stone = player.farm.house_material() == CellKind.STONE_ROOM
-            if "A090" in ids and stone and player.food >= 1:
-                pending.append("A090")
-            if "B089" in ids and stone and player.wood >= 1:
-                pending.append("B089")
-            if "B114" in ids:
-                pending.append("B114")
-            nxt = self.game.round + 1
-            bag = player.round_goods.get(nxt, {})
-            if bag.get("field"):
-                pending.append("A019")
-            if bag.get("stable"):
-                pending.append("ROUND_STABLE")
-        return pending
+        return optional_on_round_start(self.game)
 
     def _ask_round_start_cards(self, pending: list[str]) -> None:
         from oyster_omelette.effects import OPTIONAL_PROMPTS
