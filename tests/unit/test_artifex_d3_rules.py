@@ -53,7 +53,7 @@ def test_a031_scores_majors_capped_by_unused():
     player.majors = ["well", "joinery"]
     unused = unused_spaces(player)
     assert unused >= 2
-    assert score_player(player)["cards"] >= 1 + 2
+    assert score_player(player)["cards"] == 2
 
 
 def test_a057_needs_four_unused_then_pays_for_sheep_and_cattle():

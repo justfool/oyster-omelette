@@ -120,7 +120,12 @@ def bonus_wood(player) -> int:
 
 
 def occupation_points(player) -> int:
-    return len(player.occupations_played) + len(player.minors_played) + bonus_on_score(player)
+    minor_vp = 0
+    for card_id in player.minors_played:
+        card = CARDS.get(card_id)
+        if card is not None:
+            minor_vp += card.vp
+    return len(player.occupations_played) + minor_vp + bonus_on_score(player)
 
 
 def _grant_play_goods(player, card: Card) -> None:

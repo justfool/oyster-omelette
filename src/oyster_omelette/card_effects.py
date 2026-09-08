@@ -958,10 +958,6 @@ def A133_on_score(player) -> int:
     return 0
 
 
-def B033_on_score(_player) -> int:
-    return -4
-
-
 def B039_on_score(player) -> int:
     return player.sheep // 3
 

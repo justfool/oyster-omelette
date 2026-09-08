@@ -1224,6 +1224,13 @@ def then_family_score(game: Game, number: int, points: int) -> None:
     assert score_player(game.players[number - 1])["family"] == points
 
 
+@then(parsers.parse("玩家 {number:d} 的卡片計分應為 {points:d}"))
+def then_card_score(game: Game, number: int, points: int) -> None:
+    from oyster_omelette.scoring import score_player
+
+    assert score_player(game.players[number - 1])["cards"] == points
+
+
 @then(parsers.parse("玩家 {number:d} 的討飯計分應為 {points:d}"))
 def then_begging_score(game: Game, number: int, points: int) -> None:
     from oyster_omelette.scoring import score_player

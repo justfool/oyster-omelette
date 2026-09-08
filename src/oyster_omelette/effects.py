@@ -1045,7 +1045,6 @@ BONUS_ON_SCORE = {
     "A101": fx.A101_on_score,
     "A133": fx.A133_on_score,
     "A134": fx.A134_on_score,
-    "B033": fx.B033_on_score,
     "B039": fx.B039_on_score,
     "B099": fx.B099_on_score,
     "A032": fx.A032_on_score,
