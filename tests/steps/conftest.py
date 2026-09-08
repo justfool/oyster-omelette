@@ -340,6 +340,52 @@ def skip_card_next(game: Game, last_place: dict, number: int, card_id: str) -> N
         last_place["picks"] = CardPicks(major="", minor="")
 
 
+@when(parsers.parse("玩家 {number:d} 下次 A168 買野豬"))
+def queue_a168_boar(last_place: dict, number: int) -> None:
+    del number
+    from oyster_omelette.picks import CardPicks
+
+    last_place["picks"] = CardPicks(buy_animal="wild_boar")
+
+
+@when(parsers.parse("玩家 {number:d} 下次 A168 買牛"))
+def queue_a168_cattle(last_place: dict, number: int) -> None:
+    del number
+    from oyster_omelette.picks import CardPicks
+
+    last_place["picks"] = CardPicks(buy_animal="cattle")
+
+
+@when(parsers.parse("玩家 {number:d} 的第 {row:d} 列第 {col:d} 格改為有 {count:d} 小麥的田"))
+def set_grain_field(game: Game, number: int, row: int, col: int, count: int) -> None:
+    from oyster_omelette.farmyard import CellKind
+
+    cell = game.players[number - 1].farm.cell(row - 1, col - 1)
+    cell.kind = CellKind.FIELD
+    cell.crop = "grain"
+    cell.crop_count = count
+
+
+@when(parsers.parse("玩家 {number:d} 的第 {row:d} 列第 {col:d} 格改為空田"))
+def set_empty_field(game: Game, number: int, row: int, col: int) -> None:
+    from oyster_omelette.farmyard import CellKind
+
+    cell = game.players[number - 1].farm.cell(row - 1, col - 1)
+    cell.kind = CellKind.FIELD
+    cell.crop = None
+    cell.crop_count = 0
+
+
+@when(parsers.parse("玩家 {number:d} 使用 A071"))
+def use_a071(game: Game, number: int) -> None:
+    game.use_card(number - 1, "A071")
+
+
+@when(parsers.parse("玩家 {number:d} 把 1 羊換成石頭"))
+def use_b104_stone(game: Game, number: int) -> None:
+    game.use_card(number - 1, "B104", want="stone")
+
+
 @when(parsers.parse("玩家 {number:d} 下次改良蓋 {major_id}"))
 def queue_major_pick(last_place: dict, number: int, major_id: str) -> None:
     del number

@@ -94,3 +94,31 @@ Feature: 卡文可以：烤盤等同模式可跳過
     And 玩家 1 放置工人到 lessons
     Then 上次放置應成功
     And 玩家 1 應有 0 羊
+
+  Scenario: 馴獸教師上課後可付 1 食買野豬
+    Given 1 位玩家的農家樂修訂版
+    When 完成開局設置
+    And 準備下一回合
+    And 玩家 1 已打出職業 A168
+    And 玩家 1 圍出一塊牧場
+    And 玩家 1 身上有 2 食物
+    And 玩家 1 身上有 0 野豬
+    And 玩家 1 下次 A168 買野豬
+    And 玩家 1 放置工人到 lessons
+    Then 上次放置應成功
+    And 玩家 1 應有 1 野豬
+    And 玩家 1 應有 0 食物
+
+  Scenario: 馴獸教師上課後可付 2 食買牛
+    Given 1 位玩家的農家樂修訂版
+    When 完成開局設置
+    And 準備下一回合
+    And 玩家 1 已打出職業 A168
+    And 玩家 1 圍出一塊牧場
+    And 玩家 1 身上有 3 食物
+    And 玩家 1 身上有 0 牛
+    And 玩家 1 下次 A168 買牛
+    And 玩家 1 放置工人到 lessons
+    Then 上次放置應成功
+    And 玩家 1 應有 1 牛
+    And 玩家 1 應有 0 食物

@@ -91,6 +91,7 @@ uv run oyster-omelette --theme D:\path\mine.json
 | L | 結算畫面把遊戲記錄存成檔（`logs/oyster-時間.txt`） |
 | C | 職業手牌（含已打出，只能看） |
 | V | 次要發展手牌（含已打出，只能看） |
+| U | 隨時發動的卡（A071 清田鏟、B104 夢羊人） |
 | J | 主要發展供應 |
 | M | 展開／收合農場大圖 |
 | G | 上帝模式 |

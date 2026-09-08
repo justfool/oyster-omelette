@@ -748,8 +748,20 @@ def A168_after_space(game, player, space_id: str) -> None:
     if _skipped(game, "A168"):
         return
     from oyster_omelette.animals import house_animals
+    from oyster_omelette.picks import CardPicks
 
-    house_animals(player, "sheep", 1)
+    kind = "sheep"
+    plan = getattr(game, "space_plan", None) if game is not None else None
+    if isinstance(plan, CardPicks) and plan.buy_animal:
+        kind = plan.buy_animal
+    costs = {"sheep": 0, "wild_boar": 1, "cattle": 2}
+    if kind not in costs:
+        return
+    cost = costs[kind]
+    if player.food < cost:
+        return
+    player.food -= cost
+    house_animals(player, kind, 1)
 
 
 def A106_after_harvest(_game, player) -> None:
@@ -1284,24 +1296,33 @@ def A053_after_return_home(_game, player) -> None:
         grant(player, "food", 2)
 
 
-def use_A071(player) -> bool:
-    source = None
+def use_A071(player, source: tuple[int, int] | None = None, dest: tuple[int, int] | None = None) -> bool:
+    src_cell = None
     empty = None
-    for row in player.farm.cells:
-        for cell in row:
-            if cell.kind != CellKind.FIELD:
-                continue
-            if source is None and cell.crop and cell.crop_count >= 2:
-                source = cell
-            elif empty is None and not cell.crop:
-                empty = cell
-    if source is None or empty is None:
+    if source is not None:
+        src_cell = player.farm.cell(source[0], source[1])
+        if src_cell.kind != CellKind.FIELD or not src_cell.crop or src_cell.crop_count < 2:
+            return False
+    if dest is not None:
+        empty = player.farm.cell(dest[0], dest[1])
+        if empty.kind != CellKind.FIELD or empty.crop:
+            return False
+    if src_cell is None or empty is None:
+        for row in player.farm.cells:
+            for cell in row:
+                if cell.kind != CellKind.FIELD:
+                    continue
+                if src_cell is None and cell.crop and cell.crop_count >= 2:
+                    src_cell = cell
+                elif empty is None and not cell.crop:
+                    empty = cell
+    if src_cell is None or empty is None:
         return False
-    empty.crop = source.crop
+    empty.crop = src_cell.crop
     empty.crop_count = 1
-    source.crop_count -= 1
-    if source.crop_count == 0:
-        source.crop = None
+    src_cell.crop_count -= 1
+    if src_cell.crop_count == 0:
+        src_cell.crop = None
     return True
 
 

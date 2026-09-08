@@ -374,6 +374,7 @@ class OysterOmeletteApp(App):
         Binding("c", "show_occupations", "職業手牌"),
         Binding("j", "show_supply", "主要發展"),
         Binding("v", "show_minors", "次要發展"),
+        Binding("u", "use_card", "使用卡", show=False),
         Binding("up", "move_up", "上", show=False),
         Binding("down", "move_down", "下", show=False),
         Binding("left", "move_left", "左", show=False),
@@ -776,6 +777,53 @@ class OysterOmeletteApp(App):
                 played=player.occupations_played,
             )
         )
+
+    def action_use_card(self) -> None:
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            turn = 0
+        player = self.game.players[turn]
+        options: list[tuple[str, str]] = []
+        if "A071" in player.minors_played:
+            options.append(("清田鏟：移 1 份作物到空田", "A071"))
+        if "B104" in player.occupations_played and player.sheep >= 1:
+            options.append(("夢羊人：1 羊換成豬／菜／石", "B104"))
+        if not options:
+            self.note("沒有可隨時發動的卡。")
+            return
+
+        def on_pick(index: int) -> None:
+            card_id = options[index][1]
+            if card_id == "B104":
+                self._ask_b104(turn)
+                return
+            result = self._submit_as(turn, "use_card", {"card_id": "A071"})
+            if not result.ok:
+                self.note("現在不能用清田鏟。")
+                return
+            self.note("清田鏟把 1 份作物移到空田。")
+
+        if len(options) == 1:
+            on_pick(0)
+            return
+        self.push_screen(ChoiceScreen("使用哪張卡？", options, self.look, on_pick))
+
+    def _ask_b104(self, seat: int) -> None:
+        options = [
+            ("換成野豬", "wild_boar"),
+            ("換成蔬菜", "vegetable"),
+            ("換成石頭", "stone"),
+        ]
+
+        def on_want(index: int) -> None:
+            want = options[index][1]
+            result = self._submit_as(seat, "use_card", {"card_id": "B104", "want": want})
+            if not result.ok:
+                self.note("現在不能換羊。")
+                return
+            self.note("夢羊人把 1 羊換掉了。")
+
+        self.push_screen(ChoiceScreen("夢羊人：1 羊換成什麼？", options, self.look, on_want))
 
     def action_show_minors(self) -> None:
         actor = self._current_actor()
@@ -1253,7 +1301,7 @@ class OysterOmeletteApp(App):
     def action_help(self) -> None:
         self.note(
             "方向鍵／Tab 選格。Enter／空白放工人。I 跳出格子說明。"
-            "C 職業手牌  J 主要發展  V 次要發展。"
+            "C 職業手牌  J 主要發展  V 次要發展  U 隨時卡。"
             "P 準備  R 回家（收成時再按是自動）  H 手動收成  S 計分  G 上帝  N 換操作者  M 農場  T 主題  ? 按鍵  Q 離開。"
             "犁田建造柵欄蓋房先選行動再方向鍵選農場格。"
             "技能培訓／發展技術／糧食生產會先列出選項，Enter 用預設。"
@@ -2266,6 +2314,37 @@ class OysterOmeletteApp(App):
             self.push_screen(
                 ChoiceScreen("倉管：額外拿黏土還是小麥？", options, self.look, on_extra)
             )
+            return
+
+        if card_id == "A168":
+            turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+            food = 0 if turn is None else self.game.players[turn].food
+            options = [("免費羊（預設）", "sheep")]
+            if food >= 1:
+                options.append(("付 1 食買野豬", "wild_boar"))
+            if food >= 2:
+                options.append(("付 2 食買牛", "cattle"))
+            options.append(("跳過", ""))
+
+            def on_animal(index: int) -> None:
+                choice = options[index][1]
+                merged = picks
+                if choice == "":
+                    self._pending_skip.add("A168")
+                else:
+                    extra = CardPicks(buy_animal=choice)
+                    if picks is None:
+                        merged = extra
+                    elif isinstance(picks, CardPicks):
+                        merged = merge_picks(picks, extra)
+                    else:
+                        merged = picks
+                if rest:
+                    self._ask_card_skips(space_id, target, merged, cells, rest)
+                else:
+                    self._commit_place(space_id, target, merged, cells)
+
+            self.push_screen(ChoiceScreen("馴獸教師：買哪一種動物？", options, self.look, on_animal))
             return
 
         question = OPTIONAL_PROMPTS.get(card_id, "發動這張卡的效果？")

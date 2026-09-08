@@ -16,6 +16,7 @@ class CardPicks:
     plow_cell: tuple[int, int] | None = None
     plow_cells: list[tuple[int, int]] | None = None
     stable_cell: tuple[int, int] | None = None
+    buy_animal: str | None = None
 
 
 @dataclass

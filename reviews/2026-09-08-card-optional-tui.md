@@ -4,7 +4,7 @@
 - 範圍：玩具 18 + 基本盒 96 + Artifex 120＝**235** 張已接職業／次要。不含 10 張主要改良、不含 Bubulcus。
 - 對照：`effects.py` 的 `OPTIONAL_*`／`optional_on_*`、`tui/app.py` 的 `_ask_card_skips`／`_ask_round_start_cards`／`_ask_return_home_cards`／`_ask_harvest_cards`／`CELL_OPTIONAL`，以及卡文「可以」。
 - 未改程式。完整卡號表見當日對話；本檔只留分類規則、TUI 已接點、確認缺口。
-- 註記（2026-09-08）：A030／A037／A076／A118／A024／A168 已進可選佇列，TUI 問做／跳過。A118 跳過仍給免費 1 木。A168 選豬／牛、A071／B104、細節代打未做。
+- 註記（2026-09-08）：A030／A037／A076／A118／A024／A168 已進可選佇列。A168 可選羊／野豬／牛。A071／B104 按 U 隨時發動。細節代打未做。
 
 ## 結論
 

@@ -299,6 +299,35 @@ class Game:
             self.harvest()
         return PlaceResult(ok=True, error="")
 
+    def use_card(
+        self,
+        player_index: int,
+        card_id: str,
+        want: str | None = None,
+        source: tuple[int, int] | None = None,
+        dest: tuple[int, int] | None = None,
+    ) -> PlaceResult:
+        """隨時發動面前的卡。A071 移作物、B104 換羊。"""
+        if player_index < 0 or player_index >= len(self.players):
+            return PlaceResult(ok=False, error="unknown_player")
+        player = self.players[player_index]
+        player._game = self
+        from oyster_omelette.card_effects import use_A071, use_B104
+
+        if card_id == "A071":
+            if "A071" not in player.minors_played:
+                return PlaceResult(ok=False, error="cannot_use")
+            if not use_A071(player, source, dest):
+                return PlaceResult(ok=False, error="cannot_use")
+            return PlaceResult(ok=True)
+        if card_id == "B104":
+            if "B104" not in player.occupations_played:
+                return PlaceResult(ok=False, error="cannot_use")
+            if not use_B104(player, want or ""):
+                return PlaceResult(ok=False, error="cannot_use")
+            return PlaceResult(ok=True)
+        return PlaceResult(ok=False, error="cannot_use")
+
     def place_worker(
         self,
         player_index: int,

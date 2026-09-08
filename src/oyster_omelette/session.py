@@ -39,6 +39,7 @@ _INTENT_NAMES = frozenset(
         "harvest",
         "harvest_choice",
         "set_god_mode",
+        "use_card",
     }
 )
 
@@ -464,7 +465,20 @@ class GameServer:
         if intent.name == "set_god_mode":
             self.engine.god_mode = bool(intent.params.get("enabled"))
             return self._finish(intent, PlaceResult(ok=True))
+        if intent.name == "use_card":
+            return self._finish(intent, self._use_card(seat, intent))
         return self._result(intent, False, "unknown_intent")
+
+    def _use_card(self, seat: int, intent: Intent) -> PlaceResult:
+        card_id = str(intent.params.get("card_id") or "")
+        want = intent.params.get("want")
+        source = intent.params.get("source")
+        dest = intent.params.get("dest")
+        if source is not None:
+            source = (int(source[0]), int(source[1]))
+        if dest is not None:
+            dest = (int(dest[0]), int(dest[1]))
+        return self.engine.use_card(seat, card_id, want=want, source=source, dest=dest)
 
     def _seat(self, player_id: str) -> int | None:
         try:
