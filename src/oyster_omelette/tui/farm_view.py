@@ -293,9 +293,17 @@ class FarmCellWidget(Static, can_focus=True):
     FarmCellWidget.legal {
         border: solid $success;
     }
-    FarmCellWidget.pastured {
-        /* 圍籬格用框線顏色標示，不放牧場 emoji */
-        border: dashed yellow;
+    FarmCellWidget.fence-n {
+        border-top: dashed yellow;
+    }
+    FarmCellWidget.fence-s {
+        border-bottom: dashed yellow;
+    }
+    FarmCellWidget.fence-e {
+        border-right: dashed yellow;
+    }
+    FarmCellWidget.fence-w {
+        border-left: dashed yellow;
     }
     FarmCellWidget:focus, FarmCellWidget.selected {
         border: heavy $accent;
@@ -310,6 +318,22 @@ class FarmCellWidget(Static, can_focus=True):
 
     def on_click(self) -> None:
         self.post_message(self.Clicked(self))
+
+
+def _set_fence_side_classes(widget: FarmCellWidget, farm, row: int, col: int) -> None:
+    """只在真正有籬笆的邊上畫黃框，兩格牧場中間的共用邊不畫。"""
+    from oyster_omelette.pastures import (
+        has_fence_east,
+        has_fence_north,
+        has_fence_south,
+        has_fence_west,
+    )
+
+    fences = farm.fences
+    widget.set_class(has_fence_north(fences, row, col), "fence-n")
+    widget.set_class(has_fence_south(fences, row, col), "fence-s")
+    widget.set_class(has_fence_east(fences, row, col), "fence-e")
+    widget.set_class(has_fence_west(fences, row, col), "fence-w")
 
 
 MARKED_MARK = "✓"
@@ -442,10 +466,7 @@ class FarmGrid(Vertical):
         self._fill_cells(player)
 
     def _fill_cells(self, player) -> None:
-        from oyster_omelette.pastures import pasture_cells
-
         grid = self.query_one("#farm-grid", Grid)
-        fenced = pasture_cells(player.farm)
         children = list(grid.query(FarmCellWidget))
         need_mount = len(children) != player.farm.rows * player.farm.cols
         if need_mount:
@@ -455,18 +476,17 @@ class FarmGrid(Vertical):
             for col in range(player.farm.cols):
                 cell = player.farm.cell(row, col)
                 legal = (row, col) in self.legal
-                is_pastured = (row, col) in fenced
                 # 大圖的牧場格用框線顏色標示；內容只在有作物／動物／馬廄時出現
                 mark = cell_mark(cell, False, self.look, legal, blank_empty=True)
                 if need_mount:
                     widget = FarmCellWidget(row, col, mark, legal)
-                    widget.set_class(is_pastured, "pastured")
+                    _set_fence_side_classes(widget, player.farm, row, col)
                     grid.mount(widget)
                 else:
                     widget = children[index]
                     widget.update(mark)
                     widget.set_class(legal, "legal")
-                    widget.set_class(is_pastured, "pastured")
+                    _set_fence_side_classes(widget, player.farm, row, col)
                 index += 1
         self.sync_selection()
 
