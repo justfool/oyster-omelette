@@ -44,6 +44,16 @@ def test_illegal_cell_rejected():
     assert player.farm.cell(1, 0).kind == CellKind.WOOD_ROOM
 
 
+def test_plow_false_skips_field_and_still_takes_food():
+    game, player = _ready(played=["B091"])
+    food = player.food
+    result = game.place_worker(0, "day_laborer", picks=FieldPicks(plow=False))
+    assert result.ok
+    assert player.farm.field_count() == 0
+    assert player.food == food + 2
+    assert game.space("day_laborer").occupant == 0
+
+
 def test_wrong_picks_family_rejected():
     """日工不是資源市場格：帶 MarketPicks 回 wrong_picks。"""
     game, _player = _ready(played=["B091"])

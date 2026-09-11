@@ -6,6 +6,7 @@ from oyster_omelette.board import DEFAULT_ROUND_CARDS
 from oyster_omelette.farmyard import CellKind
 from oyster_omelette.game import Game
 from oyster_omelette.tui.app import OysterOmeletteApp
+from oyster_omelette.tui.choice_view import ChoiceScreen
 from oyster_omelette.tui.farm_view import FarmScreen
 
 
@@ -29,6 +30,9 @@ def test_day_laborer_opens_farm_screen_and_plows_chosen_cell():
             board.sync_selection()
             await pilot.pause()
             await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("1")
             await pilot.pause()
             assert isinstance(app.screen, FarmScreen)
             # 游標預設停在第一塊合法空地（0,1），往右一格到（0,2）。
@@ -58,6 +62,9 @@ def test_cancel_keeps_worker_home():
             await pilot.pause()
             await pilot.press("enter")
             await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("1")
+            await pilot.pause()
             assert isinstance(app.screen, FarmScreen)
             await pilot.press("escape")
             await pilot.pause()
@@ -85,5 +92,28 @@ def test_without_card_places_directly():
             assert not isinstance(app.screen, FarmScreen)
             assert app.game.space("day_laborer").occupant == 0
             assert app.game.players[0].farm.field_count() == 0
+
+    asyncio.run(go())
+
+
+def test_skip_plow_still_takes_day_laborer_food():
+    app = _app()
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            await pilot.pause()
+            board = app.query_one("#board")
+            board.select_space("day_laborer")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("2")
+            await pilot.pause()
+            player = app.game.players[0]
+            assert app.game.space("day_laborer").occupant == 0
+            assert player.farm.field_count() == 0
+            assert player.food == 4
 
     asyncio.run(go())

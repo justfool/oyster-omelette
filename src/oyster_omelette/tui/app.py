@@ -1463,25 +1463,33 @@ class OysterOmeletteApp(App):
         if not legal:
             self._offer_or_place("day_laborer", None)
             return
+        options = [("選要犁的田（預設）", True), ("不犁，只拿日工食", False)]
 
-        def on_confirm(cell: object) -> None:
-            assert isinstance(cell, tuple)
-            self._place_on("day_laborer", None, FieldPicks(plow_cell=cell))
+        def on_kind(index: int) -> None:
+            if not options[index][1]:
+                self._place_on("day_laborer", None, FieldPicks(plow=False))
+                return
 
-        def on_cancel() -> None:
-            self.note("取消選格。")
+            def on_confirm(cell: object) -> None:
+                assert isinstance(cell, tuple)
+                self._place_on("day_laborer", None, FieldPicks(plow_cell=cell))
 
-        self.push_screen(
-            FarmScreen(
-                player,
-                self.look,
-                legal=legal,
-                title="選耕地助手要犁的田",
-                on_confirm=on_confirm,
-                on_cancel=on_cancel,
+            def on_cancel() -> None:
+                self.note("取消選格。")
+
+            self.push_screen(
+                FarmScreen(
+                    player,
+                    self.look,
+                    legal=legal,
+                    title="選耕地助手要犁的田",
+                    on_confirm=on_confirm,
+                    on_cancel=on_cancel,
+                )
             )
-        )
-        self.note("選耕地助手要犁的田：方向鍵選格後 Enter，Esc／0 取消。")
+
+        self.push_screen(ChoiceScreen("耕地助手：要犁田嗎？", options, self.look, on_kind))
+        self.note("可犁田或只拿日工食。Esc 取消選格。")
 
     def _push_farm_screen(self, space_id: str) -> None:
         turn = self.god_actor if self.game.god_mode else self.game.whose_turn()

@@ -907,6 +907,8 @@ def B091_after_space(game, player, space_id: str) -> None:
     from oyster_omelette.picks import FieldPicks
 
     plan = getattr(game, "space_plan", None)
+    if isinstance(plan, FieldPicks) and plan.plow is False:
+        return
     cell = plan.plow_cell if isinstance(plan, FieldPicks) else None
     if cell is not None:
         _note_plow(player, place_field(player.farm, cell[0], cell[1]))
