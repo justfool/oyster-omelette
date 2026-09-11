@@ -411,3 +411,54 @@ def test_a095_lets_player_pick_stone_oven():
             assert "fireplace_2" not in player.majors
 
     asyncio.run(go())
+
+
+def test_a097_lets_player_pick_the_free_occupation():
+    from oyster_omelette.board import DEFAULT_ROUND_CARDS
+    from oyster_omelette.tui.card_select_view import CardSelectionModal
+    from oyster_omelette.tui.shortcuts import option_number
+
+    app = OysterOmeletteApp()
+    app.game = Game.setup(1, round_cards=["sow_and_or_bake", *DEFAULT_ROUND_CARDS])
+    app.game.prepare_round()
+    player = app.game.players[0]
+    player.occupations_played = ["A097"]
+    player.occupations_hand = ["A116", "A117"]
+    player.grain = 1
+    player.majors = ["fireplace_2"]
+    player.has_fireplace = True
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("sow_and_or_bake")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            labels = [label for label, _p in app.screen._options]
+            bake = next(i for i, label in enumerate(labels) if label.startswith("只烤"))
+            await pilot.press(option_number(bake))
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("1")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("1")
+            await pilot.pause()
+            assert isinstance(app.screen, CardSelectionModal)
+            items = app.screen.items
+            select_no = 0
+            for _label, card_id, _enabled in items:
+                if card_id == "A117":
+                    break
+                select_no += 1
+            else:
+                raise AssertionError("A117 應可選")
+            await pilot.press(option_number(select_no))
+            await pilot.pause()
+            assert "A117" in player.occupations_played
+            assert "A116" in player.occupations_hand
+
+    asyncio.run(go())

@@ -2420,6 +2420,9 @@ class OysterOmeletteApp(App):
             if card_id == "A095":
                 self._ask_a095_improvement(space_id, target, picks, cells, rest)
                 return
+            if card_id == "A097":
+                self._ask_a097_occupation(space_id, target, picks, cells, rest)
+                return
             if rest:
                 self._ask_card_skips(space_id, target, picks, cells, rest)
             else:
@@ -2489,6 +2492,35 @@ class OysterOmeletteApp(App):
             self._continue_skips(space_id, target, picks, cells, rest)
 
         self.push_screen(CardSelectionModal("釣者：選要蓋的發展", items, self.look, on_confirm))
+
+    def _ask_a097_occupation(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None,
+        cells: set[tuple[int, int]] | None,
+        rest: list[str],
+    ) -> None:
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        player = self.game.players[turn]
+        remaining = list(player.occupations_hand)
+        if not remaining:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        if len(remaining) == 1:
+            self._pending_occupations = remaining
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        items = [(card_zh(card_id, self.look), card_id) for card_id in remaining]
+
+        def on_confirm(index: int) -> None:
+            self._pending_occupations = [items[index][1]]
+            self._continue_skips(space_id, target, picks, cells, rest)
+
+        self.push_screen(CardSelectionModal("新生：選要免費打出的職業", items, self.look, on_confirm))
 
     def _ask_a027_oven(
         self,

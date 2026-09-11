@@ -1560,7 +1560,11 @@ def _play_free_occupation(game, player) -> bool:
 
     if not player.occupations_hand:
         return False
-    play_occupation(player, player.occupations_hand[0], game)
+    specified = list(getattr(game, "effect_occupations", None) or []) if game is not None else []
+    card_id = next((item for item in specified if item in player.occupations_hand), "")
+    if not card_id:
+        card_id = player.occupations_hand[0]
+    play_occupation(player, card_id, game)
     return True
 
 
