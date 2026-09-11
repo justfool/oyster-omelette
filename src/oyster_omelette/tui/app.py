@@ -1041,12 +1041,42 @@ class OysterOmeletteApp(App):
         def on_confirm(index: int) -> None:
             if options[index][1]:
                 self._pending_skip.add(card_id)
+                if rest:
+                    self._ask_return_home_cards(rest)
+                else:
+                    self._finish_go_home()
+                return
+            if card_id == "A152":
+                self._ask_a152_occupation(rest)
+                return
             if rest:
                 self._ask_return_home_cards(rest)
             else:
                 self._finish_go_home()
 
         self.push_screen(ChoiceScreen(question, options, self.look, on_confirm))
+
+    def _ask_a152_occupation(self, rest: list[str]) -> None:
+        turn = 0
+        player = self.game.players[turn]
+        remaining = list(player.occupations_hand)
+        if len(remaining) <= 1:
+            self._pending_occupations = remaining
+            if rest:
+                self._ask_return_home_cards(rest)
+            else:
+                self._finish_go_home()
+            return
+        items = [(card_zh(card_id, self.look), card_id) for card_id in remaining]
+
+        def on_pick(index: int) -> None:
+            self._pending_occupations = [items[index][1]]
+            if rest:
+                self._ask_return_home_cards(rest)
+            else:
+                self._finish_go_home()
+
+        self.push_screen(CardSelectionModal("夜校生：選要打出的職業", items, self.look, on_pick))
 
     def _finish_go_home(self) -> None:
         result = self._submit("return_home", self._intent_extras())

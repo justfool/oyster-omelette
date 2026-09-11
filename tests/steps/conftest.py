@@ -1148,6 +1148,12 @@ def queue_a097_occupation(game: Game, number: int, card_id: str) -> None:
     game.effect_occupations = [card_id]
 
 
+@when(parsers.parse("玩家 {number:d} 下次 A152 打 {card_id}"))
+def queue_a152_occupation(game: Game, number: int, card_id: str) -> None:
+    del number
+    game.effect_occupations = [card_id]
+
+
 @when(parsers.parse("玩家 {number:d} 下次 A150 蓋畜舍在第 {row:d} 列第 {col:d} 格"))
 def queue_a150_stable(game: Game, number: int, row: int, col: int) -> None:
     del number

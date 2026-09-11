@@ -537,3 +537,50 @@ def test_a149_lets_player_pick_room_cell():
             assert player.wood == 5
 
     asyncio.run(go())
+
+
+def test_a152_lets_player_pick_occupation_at_return_home():
+    from oyster_omelette.tui.card_select_view import CardSelectionModal
+    from oyster_omelette.tui.shortcuts import option_number
+
+    app = OysterOmeletteApp()
+    app.game = Game.setup(1)
+    app.game.prepare_round()
+    player = app.game.players[0]
+    player.occupations_played = ["A152"]
+    player.occupations_hand = ["A116", "A117"]
+    player.food = 3
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("day_laborer")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            board.select_space("forest")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            await pilot.press("r")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("1")
+            await pilot.pause()
+            assert isinstance(app.screen, CardSelectionModal)
+            items = app.screen.items
+            select_no = 0
+            for _label, card_id, _enabled in items:
+                if card_id == "A117":
+                    break
+                select_no += 1
+            else:
+                raise AssertionError("A117 應可選")
+            await pilot.press(option_number(select_no))
+            await pilot.pause()
+            assert "A117" in player.occupations_played
+            assert "A116" in player.occupations_hand
+
+    asyncio.run(go())
