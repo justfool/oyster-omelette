@@ -2423,6 +2423,9 @@ class OysterOmeletteApp(App):
             if card_id == "A097":
                 self._ask_a097_occupation(space_id, target, picks, cells, rest)
                 return
+            if card_id == "A128":
+                self._ask_a128_room(space_id, target, picks, cells, rest)
+                return
             if rest:
                 self._ask_card_skips(space_id, target, picks, cells, rest)
             else:
@@ -2687,6 +2690,67 @@ class OysterOmeletteApp(App):
             self._ask_a150_cell(space_id, target, picks, cells, rest, holder, kind)
 
         self.push_screen(ChoiceScreen("場務：蓋房、畜舍還是圍籬？", options, self.look, on_kind))
+
+    def _ask_a128_room(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None,
+        cells: set[tuple[int, int]] | None,
+        rest: list[str],
+    ) -> None:
+        from oyster_omelette.effects import can_afford_room, played_card_ids
+        from oyster_omelette.farmyard import CellKind
+
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        actor = self.game.players[turn]
+        holder = next(
+            (
+                player
+                for player in self.game.players
+                if player is not actor and "A128" in played_card_ids(player)
+            ),
+            None,
+        )
+        if holder is None:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        material = holder.farm.house_material()
+        if material == CellKind.CLAY_ROOM:
+            holder.room_clay_discount = 1
+        elif material == CellKind.STONE_ROOM:
+            holder.room_stone_discount = 2
+        try:
+            affordable = can_afford_room(holder)
+        finally:
+            holder.room_clay_discount = 0
+            holder.room_stone_discount = 0
+        legal = legal_room_cells(holder)
+        if not affordable or not legal:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+
+        def on_cell(cell: object) -> None:
+            assert isinstance(cell, tuple)
+            self._pending_effect_build_cell = cell
+            self._continue_skips(space_id, target, picks, cells, rest)
+
+        def on_cancel() -> None:
+            self._continue_skips(space_id, target, picks, cells, rest)
+
+        self.push_screen(
+            FarmScreen(
+                holder,
+                self.look,
+                legal=legal,
+                title="岸邊匠：選要蓋的房間",
+                on_confirm=on_cell,
+                on_cancel=on_cancel,
+            )
+        )
 
     def _ask_a150_cell(
         self,

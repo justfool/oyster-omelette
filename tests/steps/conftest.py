@@ -1155,6 +1155,23 @@ def queue_a150_stable(game: Game, number: int, row: int, col: int) -> None:
     game.effect_build_cell = (row - 1, col - 1)
 
 
+@when(parsers.parse("玩家 {number:d} 的房屋改為磚屋"))
+def set_clay_house(game: Game, number: int) -> None:
+    from oyster_omelette.farmyard import CellKind
+
+    farm = game.players[number - 1].farm
+    for row in farm.cells:
+        for cell in row:
+            if cell.kind == CellKind.WOOD_ROOM:
+                cell.kind = CellKind.CLAY_ROOM
+
+
+@when(parsers.parse("玩家 {number:d} 下次 A128 蓋房在第 {row:d} 列第 {col:d} 格"))
+def queue_a128_room(game: Game, number: int, row: int, col: int) -> None:
+    del number
+    game.effect_build_cell = (row - 1, col - 1)
+
+
 @when(parsers.parse("玩家 {number:d} 打出次要 {card_id}"))
 def do_play_minor(game: Game, number: int, card_id: str) -> None:
     from oyster_omelette.cards import play_minor

@@ -462,3 +462,43 @@ def test_a097_lets_player_pick_the_free_occupation():
             assert "A116" in player.occupations_hand
 
     asyncio.run(go())
+
+
+def test_a128_lets_holder_pick_room_cell():
+    from oyster_omelette.farmyard import CellKind
+    from oyster_omelette.tui.farm_view import FarmScreen
+
+    app = OysterOmeletteApp()
+    app.game = Game.setup(3)
+    app.game.prepare_round()
+    player = app.game.players[0]
+    player.occupations_played = ["A128"]
+    player.farm.cell(0, 0).kind = CellKind.CLAY_ROOM
+    player.farm.cell(1, 0).kind = CellKind.CLAY_ROOM
+    player.clay = 4
+    player.reed = 2
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("forest")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            board.select_space("reed_bank")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("1")
+            await pilot.pause()
+            assert isinstance(app.screen, FarmScreen)
+            app.screen.grid.cursor = (2, 0)
+            await pilot.press("enter")
+            await pilot.pause()
+            assert player.farm.cell(2, 0).kind == CellKind.CLAY_ROOM
+            assert player.farm.cell(0, 1).kind == CellKind.EMPTY
+
+    asyncio.run(go())

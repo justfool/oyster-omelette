@@ -2259,7 +2259,7 @@ def A128_after_any(game, holder, actor, space_id: str) -> None:
     if space_id != "reed_bank" or holder is actor:
         return
     from oyster_omelette.effects import after_rooms_built, can_afford_room, pay_for_room
-    from oyster_omelette.farmyard import build_one_room, first_legal_room
+    from oyster_omelette.farmyard import can_place_room, first_legal_room, place_room
 
     material = holder.farm.house_material()
     if material == CellKind.CLAY_ROOM:
@@ -2267,9 +2267,15 @@ def A128_after_any(game, holder, actor, space_id: str) -> None:
     elif material == CellKind.STONE_ROOM:
         holder.room_stone_discount = 2
     try:
-        if can_afford_room(holder) and first_legal_room(holder.farm) is not None:
+        cell = getattr(game, "effect_build_cell", None) if game is not None else None
+        spot = (
+            cell
+            if cell is not None and can_place_room(holder.farm, *cell)
+            else first_legal_room(holder.farm)
+        )
+        if spot is not None and can_afford_room(holder):
             pay_for_room(holder)
-            build_one_room(holder.farm)
+            place_room(holder.farm, *spot)
             after_rooms_built(game, holder, 1)
     finally:
         holder.room_clay_discount = 0
