@@ -434,6 +434,7 @@ class OysterOmeletteApp(App):
         self._pending_effect_minor: str = ""
         self._pending_effect_build: str = ""
         self._pending_effect_build_cell: tuple[int, int] | None = None
+        self._pending_effect_bake_grain: int | None = None
         self._harvest_menu_player: int = 0
         self._menu_feed: dict[int, FeedPlan] = {}
         self._menu_craft: dict[int, CraftPlan] = {}
@@ -538,6 +539,8 @@ class OysterOmeletteApp(App):
             extras["effect_build"] = self._pending_effect_build
         if self._pending_effect_build_cell is not None:
             extras["effect_build_cell"] = list(self._pending_effect_build_cell)
+        if self._pending_effect_bake_grain is not None:
+            extras["effect_bake_grain"] = self._pending_effect_bake_grain
         return extras
 
     def _clear_intent_extras(self) -> None:
@@ -550,6 +553,7 @@ class OysterOmeletteApp(App):
         self._pending_effect_minor = ""
         self._pending_effect_build = ""
         self._pending_effect_build_cell = None
+        self._pending_effect_bake_grain = None
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -2403,12 +2407,64 @@ class OysterOmeletteApp(App):
             if card_id == "A150":
                 self._ask_a150_build(space_id, target, picks, cells, rest)
                 return
+            if card_id == "A027":
+                self._ask_a027_oven(space_id, target, picks, cells, rest)
+                return
             if rest:
                 self._ask_card_skips(space_id, target, picks, cells, rest)
             else:
                 self._commit_place(space_id, target, picks, cells)
 
         self.push_screen(ChoiceScreen(question, options, self.look, on_confirm))
+
+    def _ask_a027_oven(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None,
+        cells: set[tuple[int, int]] | None,
+        rest: list[str],
+    ) -> None:
+        options: list[tuple[str, str]] = []
+        if "clay_oven" in self.game.major_supply:
+            options.append(("黏土爐", "clay_oven"))
+        if "stone_oven" in self.game.major_supply:
+            options.append(("石爐", "stone_oven"))
+        if not options:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+
+        def on_oven(index: int) -> None:
+            self._pending_effect_major = options[index][1]
+            self._ask_a027_bake(space_id, target, picks, cells, rest)
+
+        self.push_screen(ChoiceScreen("設爐地：蓋黏土爐還是石爐？", options, self.look, on_oven))
+
+    def _ask_a027_bake(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None,
+        cells: set[tuple[int, int]] | None,
+        rest: list[str],
+    ) -> None:
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        grain = 0 if turn is None else self.game.players[turn].grain
+        if grain <= 0:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        options: list[tuple[str, int | None]] = [(f"烤光 {grain} 顆", None)]
+        for count in range(1, grain):
+            options.append((f"只烤 {count} 顆", count))
+        options.append(("不烤", 0))
+
+        def on_bake(index: int) -> None:
+            choice = options[index][1]
+            if choice is not None:
+                self._pending_effect_bake_grain = choice
+            self._continue_skips(space_id, target, picks, cells, rest)
+
+        self.push_screen(ChoiceScreen("設爐地：蓋爐後烤幾顆小麥？", options, self.look, on_bake))
 
     def _ask_a003_occupations(
         self,

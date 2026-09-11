@@ -282,3 +282,54 @@ def test_a150_lets_holder_pick_stable_instead_of_room():
             assert player.wood == 3
 
     asyncio.run(go())
+
+
+def test_a027_lets_player_pick_stone_oven():
+    from oyster_omelette.board import DEFAULT_ROUND_CARDS
+    from oyster_omelette.tui.shortcuts import option_number
+
+    app = OysterOmeletteApp()
+    app.game = Game.setup(2, round_cards=["major_or_minor", *DEFAULT_ROUND_CARDS])
+    app.game.prepare_round()
+    player = app.game.players[0]
+    player.majors = ["fireplace_2", "hearth_4"]
+    player.has_fireplace = True
+    player.minors_hand = ["A027"]
+    player.clay = 1
+    player.stone = 1
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("major_or_minor")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            from oyster_omelette.tui.card_select_view import GROUP_HEADER, CardSelectionModal
+
+            assert isinstance(app.screen, CardSelectionModal)
+            items = app.screen.items
+            select_no = 0
+            for _label, card_id, _enabled in items:
+                if card_id == GROUP_HEADER:
+                    continue
+                if card_id == "A027":
+                    break
+                select_no += 1
+            else:
+                raise AssertionError("設爐地應可選")
+            await pilot.press(option_number(select_no))
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("1")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            labels = [label for label, _v in app.screen._options]
+            stone = next(i for i, label in enumerate(labels) if "石爐" in label)
+            await pilot.press(option_number(stone))
+            await pilot.pause()
+            assert "stone_oven" in player.majors
+            assert "clay_oven" not in player.majors
+
+    asyncio.run(go())

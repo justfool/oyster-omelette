@@ -569,6 +569,10 @@ class GameServer:
             self.engine.effect_build_cell = (int(build_cell[0]), int(build_cell[1]))
         else:
             self.engine.effect_build_cell = None
+        if "effect_bake_grain" in intent.params and intent.params["effect_bake_grain"] is not None:
+            self.engine.effect_bake_grain = int(intent.params["effect_bake_grain"])
+        else:
+            self.engine.effect_bake_grain = None
         if "prefer_vegetable" not in intent.params:
             return
         veg = bool(intent.params["prefer_vegetable"])

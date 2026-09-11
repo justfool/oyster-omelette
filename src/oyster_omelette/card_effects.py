@@ -1296,7 +1296,9 @@ def A053_after_return_home(_game, player) -> None:
         grant(player, "food", 2)
 
 
-def use_A071(player, source: tuple[int, int] | None = None, dest: tuple[int, int] | None = None) -> bool:
+def use_A071(
+    player, source: tuple[int, int] | None = None, dest: tuple[int, int] | None = None
+) -> bool:
     src_cell = None
     empty = None
     if source is not None:
@@ -1644,7 +1646,13 @@ def A027_after_play(game, player) -> None:
         return
     if game is None or player.clay < 1 or player.stone < 1:
         return
-    for oven in ("clay_oven", "stone_oven"):
+    wanted = getattr(game, "effect_major", "") or ""
+    ovens = ("clay_oven", "stone_oven")
+    if wanted in ovens and wanted in game.major_supply:
+        order = (wanted,)
+    else:
+        order = ovens
+    for oven in order:
         if oven not in game.major_supply:
             continue
         player.clay -= 1
@@ -1652,10 +1660,13 @@ def A027_after_play(game, player) -> None:
         game.major_supply.remove(oven)
         player.majors.append(oven)
         from oyster_omelette.effects import after_improvement
+        from oyster_omelette.majors import after_taken_major
 
         player.just_major = oven
         after_improvement(game, player)
         player.just_major = ""
+        bake = getattr(game, "effect_bake_grain", None)
+        after_taken_major(player, oven, game, bake_grain=bake)
         return
 
 
@@ -2080,7 +2091,11 @@ def A023_after_space(game, player, space_id: str) -> None:
 
     major = getattr(game, "effect_major", "") or ""
     minor = getattr(game, "effect_minor", "") or ""
-    if major and costs_at_least_one_stone(major) and can_take_major(player, game.major_supply, major):
+    if (
+        major
+        and costs_at_least_one_stone(major)
+        and can_take_major(player, game.major_supply, major)
+    ):
         take_major(player, game.major_supply, major, game)
         after_taken_major(player, major, game)
         return
@@ -2322,8 +2337,10 @@ def A150_after_any(game, holder, actor, space_id: str) -> None:
     kind = getattr(game, "effect_build", "") or "" if game is not None else ""
     cell = getattr(game, "effect_build_cell", None) if game is not None else None
     if kind == "rooms":
-        spot = cell if cell is not None and can_place_room(holder.farm, *cell) else first_legal_room(
-            holder.farm
+        spot = (
+            cell
+            if cell is not None and can_place_room(holder.farm, *cell)
+            else first_legal_room(holder.farm)
         )
         if spot is not None and can_afford_room(holder):
             pay_for_room(holder)

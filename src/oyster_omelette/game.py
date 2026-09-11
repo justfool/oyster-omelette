@@ -97,6 +97,7 @@ class Game:
     effect_minor: str = ""
     effect_build: str = ""
     effect_build_cell: tuple | None = None
+    effect_bake_grain: int | None = None
     log: list["LogEntry"] = field(default_factory=list)
     _turn_from: int = 0
 

@@ -242,6 +242,13 @@ def give_fireplace(game: Game, number: int) -> None:
     game.players[number - 1].has_fireplace = True
 
 
+@when(parsers.parse("玩家 {number:d} 已有壁爐與灶"))
+def give_fireplace_and_hearth(game: Game, number: int) -> None:
+    player = game.players[number - 1]
+    player.majors = ["fireplace_2", "hearth_4"]
+    player.has_fireplace = True
+
+
 @when(parsers.parse("玩家 {number:d} 圍出一塊牧場"))
 def give_pasture(game: Game, number: int) -> None:
     from oyster_omelette.pastures import enclose_one_pasture
@@ -1105,6 +1112,12 @@ def queue_a003_pool(game: Game, number: int, cards: str) -> None:
 
 @when(parsers.parse("玩家 {number:d} 下次 A023 蓋 {major_id}"))
 def queue_a023_major(game: Game, number: int, major_id: str) -> None:
+    del number
+    game.effect_major = major_id
+
+
+@when(parsers.parse("玩家 {number:d} 下次 A027 蓋 {major_id}"))
+def queue_a027_major(game: Game, number: int, major_id: str) -> None:
     del number
     game.effect_major = major_id
 
