@@ -981,6 +981,27 @@ def then_has_clay_oven(game: Game, number: int) -> None:
     assert "clay_oven" in game.players[number - 1].majors
 
 
+@then(parsers.parse("玩家 {number:d} 應有石爐"))
+def then_has_stone_oven(game: Game, number: int) -> None:
+    assert "stone_oven" in game.players[number - 1].majors
+
+
+@then(parsers.parse("玩家 {number:d} 不應有黏土爐"))
+def then_no_clay_oven(game: Game, number: int) -> None:
+    assert "clay_oven" not in game.players[number - 1].majors
+
+
+@then(parsers.parse("玩家 {number:d} 的職業手牌應包含 {card_id}"))
+def then_job_hand_has(game: Game, number: int, card_id: str) -> None:
+    assert card_id in game.players[number - 1].occupations_hand
+
+
+@then(parsers.parse("玩家 {number:d} 打出的免費職業應是 {a} 或 {b} 或 {c}"))
+def then_free_occupation_one_of(game: Game, number: int, a: str, b: str, c: str) -> None:
+    played = set(game.players[number - 1].occupations_played)
+    assert len(played & {a, b, c}) == 1
+
+
 @then(parsers.parse("玩家 {number:d} 已打出 {count:d} 張職業"))
 def then_played_occupations(game: Game, number: int, count: int) -> None:
     assert len(game.players[number - 1].occupations_played) == count
@@ -1065,6 +1086,34 @@ def enable_god_mode(game: Game) -> None:
 @when(parsers.parse("玩家 {number:d} 的次要手牌改為 {card_id}"))
 def set_minor_hand(game: Game, number: int, card_id: str) -> None:
     game.players[number - 1].minors_hand = [card_id]
+
+
+@when(parsers.parse("玩家 {number:d} 的職業手牌改為 {cards}"))
+def set_occupation_hand(game: Game, number: int, cards: str) -> None:
+    game.players[number - 1].occupations_hand = [
+        part.strip() for part in cards.replace("、", ",").split(",") if part.strip()
+    ]
+
+
+@when(parsers.parse("玩家 {number:d} 下次 A003 從 {cards} 裡隨機"))
+def queue_a003_pool(game: Game, number: int, cards: str) -> None:
+    del number
+    game.effect_occupations = [
+        part.strip() for part in cards.replace("、", ",").split(",") if part.strip()
+    ]
+
+
+@when(parsers.parse("玩家 {number:d} 下次 A023 蓋 {major_id}"))
+def queue_a023_major(game: Game, number: int, major_id: str) -> None:
+    del number
+    game.effect_major = major_id
+
+
+@when(parsers.parse("玩家 {number:d} 下次 A150 蓋畜舍在第 {row:d} 列第 {col:d} 格"))
+def queue_a150_stable(game: Game, number: int, row: int, col: int) -> None:
+    del number
+    game.effect_build = "stables"
+    game.effect_build_cell = (row - 1, col - 1)
 
 
 @when(parsers.parse("玩家 {number:d} 打出次要 {card_id}"))

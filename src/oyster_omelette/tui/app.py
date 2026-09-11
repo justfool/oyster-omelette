@@ -42,6 +42,7 @@ from oyster_omelette.tui.farm_view import (
     legal_a001_stable_cells,
     legal_cells_for,
     legal_plow_cells,
+    legal_room_cells,
     legal_sow_cells,
     legal_stable_cells,
     minimap_farm,
@@ -428,6 +429,11 @@ class OysterOmeletteApp(App):
         self._pending_prefer: bool | None = None
         self._pending_effect_plow: list[tuple[int, int]] = []
         self._pending_effect_stable: list[tuple[int, int]] = []
+        self._pending_occupations: list[str] = []
+        self._pending_effect_major: str = ""
+        self._pending_effect_minor: str = ""
+        self._pending_effect_build: str = ""
+        self._pending_effect_build_cell: tuple[int, int] | None = None
         self._harvest_menu_player: int = 0
         self._menu_feed: dict[int, FeedPlan] = {}
         self._menu_craft: dict[int, CraftPlan] = {}
@@ -522,6 +528,16 @@ class OysterOmeletteApp(App):
             extras["plow_cells"] = [list(cell) for cell in self._pending_effect_plow]
         if self._pending_effect_stable:
             extras["stable_cells"] = [list(cell) for cell in self._pending_effect_stable]
+        if self._pending_occupations:
+            extras["occupations"] = list(self._pending_occupations)
+        if self._pending_effect_major:
+            extras["effect_major"] = self._pending_effect_major
+        if self._pending_effect_minor:
+            extras["effect_minor"] = self._pending_effect_minor
+        if self._pending_effect_build:
+            extras["effect_build"] = self._pending_effect_build
+        if self._pending_effect_build_cell is not None:
+            extras["effect_build_cell"] = list(self._pending_effect_build_cell)
         return extras
 
     def _clear_intent_extras(self) -> None:
@@ -529,6 +545,11 @@ class OysterOmeletteApp(App):
         self._pending_prefer = None
         self._pending_effect_plow = []
         self._pending_effect_stable = []
+        self._pending_occupations = []
+        self._pending_effect_major = ""
+        self._pending_effect_minor = ""
+        self._pending_effect_build = ""
+        self._pending_effect_build_cell = None
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -2344,7 +2365,9 @@ class OysterOmeletteApp(App):
                 else:
                     self._commit_place(space_id, target, merged, cells)
 
-            self.push_screen(ChoiceScreen("馴獸教師：買哪一種動物？", options, self.look, on_animal))
+            self.push_screen(
+                ChoiceScreen("馴獸教師：買哪一種動物？", options, self.look, on_animal)
+            )
             return
 
         question = OPTIONAL_PROMPTS.get(card_id, "發動這張卡的效果？")
@@ -2371,12 +2394,194 @@ class OysterOmeletteApp(App):
                     ),
                 )
                 return
+            if card_id == "A003":
+                self._ask_a003_occupations(space_id, target, picks, cells, rest, [])
+                return
+            if card_id == "A023":
+                self._ask_a023_improvement(space_id, target, picks, cells, rest)
+                return
+            if card_id == "A150":
+                self._ask_a150_build(space_id, target, picks, cells, rest)
+                return
             if rest:
                 self._ask_card_skips(space_id, target, picks, cells, rest)
             else:
                 self._commit_place(space_id, target, picks, cells)
 
         self.push_screen(ChoiceScreen(question, options, self.look, on_confirm))
+
+    def _ask_a003_occupations(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None,
+        cells: set[tuple[int, int]] | None,
+        rest: list[str],
+        picked: list[str],
+    ) -> None:
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        if len(picked) >= 3:
+            self._pending_occupations = picked[:3]
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        player = self.game.players[turn]
+        remaining = [card_id for card_id in player.occupations_hand if card_id not in picked]
+        if not remaining or len(picked) + len(remaining) <= 3:
+            self._pending_occupations = picked + remaining
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        items = [(card_zh(card_id, self.look), card_id) for card_id in remaining]
+        title = f"裁紙刀：選第 {len(picked) + 1}／3 張職業"
+
+        def on_confirm(index: int) -> None:
+            card_id = items[index][1]
+            self._ask_a003_occupations(space_id, target, picks, cells, rest, picked + [card_id])
+
+        self.push_screen(CardSelectionModal(title, items, self.look, on_confirm))
+        self.note("從手牌選 3 張，之後隨機免費打出其中 1 張。")
+
+    def _ask_a023_improvement(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None,
+        cells: set[tuple[int, int]] | None,
+        rest: list[str],
+    ) -> None:
+        from oyster_omelette.card_effects import costs_at_least_one_stone
+        from oyster_omelette.tui.card_select_view import GROUP_HEADER
+
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        player = self.game.players[turn]
+        raw = improvement_options(self.game, player, self.look)
+        items = []
+        for label, card_id, enabled in raw:
+            if card_id == GROUP_HEADER:
+                items.append((label, card_id, False))
+                continue
+            if enabled and costs_at_least_one_stone(card_id):
+                items.append((label, card_id, True))
+        if not any(enabled for _label, card_id, enabled in items if card_id != GROUP_HEADER):
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+
+        def on_confirm(index: int) -> None:
+            card_id = items[index][1]
+            if card_id in ALL_MAJORS:
+                self._pending_effect_major = card_id
+            elif card_id:
+                self._pending_effect_minor = card_id
+            self._continue_skips(space_id, target, picks, cells, rest)
+
+        self.push_screen(
+            CardSelectionModal("石材行：選要花石頭的發展", items, self.look, on_confirm)
+        )
+        self.note("必須花至少 1 石。灰階不可選。")
+
+    def _ask_a150_build(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None,
+        cells: set[tuple[int, int]] | None,
+        rest: list[str],
+    ) -> None:
+        from oyster_omelette.effects import can_afford_room, played_card_ids
+
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        actor = self.game.players[turn]
+        holder = next(
+            (
+                player
+                for player in self.game.players
+                if player is not actor and "A150" in played_card_ids(player)
+            ),
+            None,
+        )
+        if holder is None:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        options: list[tuple[str, str]] = []
+        if can_afford_room(holder) and legal_room_cells(holder):
+            options.append(("蓋房", "rooms"))
+        if holder.wood >= 2 and legal_stable_cells(holder):
+            options.append(("蓋畜舍", "stables"))
+        if legal_cells_for(holder, "fences"):
+            options.append(("圍籬", "fences"))
+        if not options:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+
+        def on_kind(index: int) -> None:
+            kind = options[index][1]
+            self._ask_a150_cell(space_id, target, picks, cells, rest, holder, kind)
+
+        self.push_screen(ChoiceScreen("場務：蓋房、畜舍還是圍籬？", options, self.look, on_kind))
+
+    def _ask_a150_cell(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None,
+        cells: set[tuple[int, int]] | None,
+        rest: list[str],
+        holder,
+        kind: str,
+    ) -> None:
+        if kind == "rooms":
+            legal = legal_room_cells(holder)
+            title = "場務：選要蓋的房間"
+        elif kind == "stables":
+            legal = legal_stable_cells(holder)
+            title = "場務：選要蓋的畜舍"
+        else:
+            legal = legal_cells_for(holder, "fences")
+            title = "場務：選要圍的格子"
+        if not legal:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+
+        def on_cell(cell: object) -> None:
+            assert isinstance(cell, tuple)
+            self._pending_effect_build = kind
+            self._pending_effect_build_cell = cell
+            self._continue_skips(space_id, target, picks, cells, rest)
+
+        def on_cancel() -> None:
+            self._continue_skips(space_id, target, picks, cells, rest)
+
+        self.push_screen(
+            FarmScreen(
+                holder,
+                self.look,
+                legal=legal,
+                title=title,
+                on_confirm=on_cell,
+                on_cancel=on_cancel,
+            )
+        )
+
+    def _continue_skips(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None,
+        cells: set[tuple[int, int]] | None,
+        rest: list[str],
+    ) -> None:
+        if rest:
+            self._ask_card_skips(space_id, target, picks, cells, rest)
+            return
+        self._commit_place(space_id, target, picks, cells)
 
     def _commit_place(
         self,

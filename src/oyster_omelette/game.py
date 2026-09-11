@@ -92,6 +92,11 @@ class Game:
     skip_plans: dict = field(default_factory=dict)
     effect_plow_cells: list = field(default_factory=list)
     effect_stable_cells: list = field(default_factory=list)
+    effect_occupations: list = field(default_factory=list)
+    effect_major: str = ""
+    effect_minor: str = ""
+    effect_build: str = ""
+    effect_build_cell: tuple | None = None
     log: list["LogEntry"] = field(default_factory=list)
     _turn_from: int = 0
 

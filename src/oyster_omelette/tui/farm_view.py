@@ -201,6 +201,17 @@ def legal_plow_cells(player, taken: set[tuple[int, int]] | None = None) -> set[t
     return spots
 
 
+def legal_room_cells(player) -> set[tuple[int, int]]:
+    from oyster_omelette.farmyard import can_place_room
+
+    spots = set()
+    for row in range(player.farm.rows):
+        for col in range(player.farm.cols):
+            if can_place_room(player.farm, row, col):
+                spots.add((row, col))
+    return spots
+
+
 def legal_stable_cells(player) -> set[tuple[int, int]]:
     """空地蓋馬廄，最多 4 間。"""
     count = sum(1 for row in player.farm.cells for cell in row if cell.stable)

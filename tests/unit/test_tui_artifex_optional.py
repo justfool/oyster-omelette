@@ -152,3 +152,133 @@ def test_u_uses_b104_to_exchange_sheep_for_stone():
             assert player.stone == 1
 
     asyncio.run(go())
+
+
+def test_a003_lets_player_pick_the_three_occupations(monkeypatch):
+    from oyster_omelette.board import DEFAULT_ROUND_CARDS
+    from oyster_omelette.tui.card_select_view import CardSelectionModal
+
+    monkeypatch.setattr("random.choice", lambda seq: "A099" if "A099" in seq else seq[0])
+    app = OysterOmeletteApp()
+    app.game = Game.setup(2, round_cards=["meeting_place", *DEFAULT_ROUND_CARDS])
+    app.game.prepare_round()
+    player = app.game.players[0]
+    player.minors_hand = ["A003"]
+    player.occupations_hand = ["A116", "A121", "A117", "A099"]
+    player.wood = 1
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("meeting_place")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, CardSelectionModal)
+            await pilot.press("2")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("1")
+            await pilot.pause()
+            assert isinstance(app.screen, CardSelectionModal)
+            title = str(app.screen._title)
+            assert "裁紙刀" in title
+            await pilot.press("2")
+            await pilot.pause()
+            await pilot.press("2")
+            await pilot.pause()
+            await pilot.press("2")
+            await pilot.pause()
+            assert "A116" in player.occupations_hand
+            assert "A099" in player.occupations_played
+            assert "A116" not in player.occupations_played
+
+    asyncio.run(go())
+
+
+def test_a023_lets_player_pick_stone_oven():
+    from oyster_omelette.board import DEFAULT_ROUND_CARDS
+    from oyster_omelette.tui.card_select_view import GROUP_HEADER, CardSelectionModal
+    from oyster_omelette.tui.shortcuts import option_number
+
+    app = OysterOmeletteApp()
+    app.game = Game.setup(1, round_cards=["western_quarry", *DEFAULT_ROUND_CARDS])
+    app.game.prepare_round()
+    player = app.game.players[0]
+    player.minors_played = ["A023"]
+    player.clay = 3
+    player.stone = 1
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("western_quarry")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("1")
+            await pilot.pause()
+            assert isinstance(app.screen, CardSelectionModal)
+            items = app.screen.items
+            select_no = 0
+            for _label, card_id, _enabled in items:
+                if card_id == GROUP_HEADER:
+                    continue
+                if card_id == "stone_oven":
+                    break
+                select_no += 1
+            else:
+                raise AssertionError("石爐應可選")
+            await pilot.press(option_number(select_no))
+            await pilot.pause()
+            assert "stone_oven" in player.majors
+            assert "clay_oven" not in player.majors
+
+    asyncio.run(go())
+
+
+def test_a150_lets_holder_pick_stable_instead_of_room():
+    from oyster_omelette.tui.farm_view import FarmScreen
+    from oyster_omelette.tui.shortcuts import option_number
+
+    app = OysterOmeletteApp()
+    app.game = Game.setup(4)
+    app.game.prepare_round()
+    player = app.game.players[0]
+    player.occupations_played = ["A150"]
+    player.wood = 5
+    player.reed = 2
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("day_laborer")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            board.select_space("traveling_players")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("1")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            labels = [label for label, _v in app.screen._options]
+            stable = next(i for i, label in enumerate(labels) if "畜舍" in label)
+            await pilot.press(option_number(stable))
+            await pilot.pause()
+            assert isinstance(app.screen, FarmScreen)
+            app.screen.grid.cursor = (0, 1)
+            await pilot.press("enter")
+            await pilot.pause()
+            assert player.farm.room_count() == 2
+            assert player.farm.cell(0, 1).stable
+            assert player.wood == 3
+
+    asyncio.run(go())

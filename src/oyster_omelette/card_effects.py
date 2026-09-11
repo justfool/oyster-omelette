@@ -1574,7 +1574,11 @@ def _play_free_minor(game, player) -> None:
 def A003_after_play(game, player) -> None:
     if _skipped(game, "A003"):
         return
-    pool = list(player.occupations_hand[:3])
+    specified = list(getattr(game, "effect_occupations", None) or []) if game is not None else []
+    if specified:
+        pool = [card_id for card_id in specified if card_id in player.occupations_hand]
+    else:
+        pool = list(player.occupations_hand[:3])
     if not pool:
         return
     from oyster_omelette.cards import play_occupation
@@ -2050,9 +2054,22 @@ def A021_after_rooms(_game, player, count: int) -> None:
     grant(player, "food", 1)
 
 
+def costs_at_least_one_stone(card_id: str) -> bool:
+    from oyster_omelette.cards import CARDS
+    from oyster_omelette.majors import COSTS
+
+    if card_id in COSTS:
+        return COSTS[card_id].get("stone", 0) >= 1
+    card = CARDS.get(card_id)
+    if card is None:
+        return False
+    return any(resource == "stone" and amount >= 1 for resource, amount in card.cost)
+
+
 def A023_after_space(game, player, space_id: str) -> None:
     if space_id not in {"western_quarry", "eastern_quarry"} or game is None:
         return
+    from oyster_omelette.cards import can_play_minor, play_minor
     from oyster_omelette.majors import (
         COSTS,
         PREFERENCE,
@@ -2061,6 +2078,15 @@ def A023_after_space(game, player, space_id: str) -> None:
         take_major,
     )
 
+    major = getattr(game, "effect_major", "") or ""
+    minor = getattr(game, "effect_minor", "") or ""
+    if major and costs_at_least_one_stone(major) and can_take_major(player, game.major_supply, major):
+        take_major(player, game.major_supply, major, game)
+        after_taken_major(player, major, game)
+        return
+    if minor and costs_at_least_one_stone(minor) and can_play_minor(player, minor, game):
+        play_minor(player, minor, game)
+        return
     for major_id in PREFERENCE:
         if "stone" not in COSTS.get(major_id, {}):
             continue
@@ -2277,15 +2303,49 @@ def A144_after_plow(game, holder, actor) -> None:
 def A150_after_any(game, holder, actor, space_id: str) -> None:
     if space_id != "traveling_players" or holder is actor:
         return
-    from oyster_omelette.actions import enclose_one_paid_pasture
+    from oyster_omelette.actions import _do_fence, enclose_one_paid_pasture
     from oyster_omelette.effects import (
         after_rooms_built,
         can_afford_room,
         fence_discount,
         pay_for_room,
     )
-    from oyster_omelette.farmyard import build_one_room, first_legal_room, first_legal_stable
+    from oyster_omelette.farmyard import (
+        build_one_room,
+        can_place_room,
+        can_place_stable,
+        first_legal_room,
+        first_legal_stable,
+        place_room,
+    )
 
+    kind = getattr(game, "effect_build", "") or "" if game is not None else ""
+    cell = getattr(game, "effect_build_cell", None) if game is not None else None
+    if kind == "rooms":
+        spot = cell if cell is not None and can_place_room(holder.farm, *cell) else first_legal_room(
+            holder.farm
+        )
+        if spot is not None and can_afford_room(holder):
+            pay_for_room(holder)
+            place_room(holder.farm, *spot)
+            after_rooms_built(game, holder, 1)
+        return
+    if kind == "stables":
+        spot = (
+            cell
+            if cell is not None and can_place_stable(holder.farm, *cell)
+            else first_legal_stable(holder.farm)
+        )
+        if spot is not None and holder.wood >= 2:
+            holder.wood -= 2
+            holder.farm.cell(spot[0], spot[1]).stable = True
+        return
+    if kind == "fences":
+        if cell is not None:
+            _do_fence(holder, target=cell, continue_fence=False, game=game)
+            return
+        enclose_one_paid_pasture(holder, game, fence_discount(holder))
+        return
     if can_afford_room(holder) and first_legal_room(holder.farm) is not None:
         pay_for_room(holder)
         build_one_room(holder.farm)

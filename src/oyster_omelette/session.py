@@ -560,6 +560,15 @@ class GameServer:
         self.engine.effect_plow_cells = [(int(row), int(col)) for row, col in plow]
         stables = intent.params.get("stable_cells") or []
         self.engine.effect_stable_cells = [(int(row), int(col)) for row, col in stables]
+        self.engine.effect_occupations = list(intent.params.get("occupations") or [])
+        self.engine.effect_major = str(intent.params.get("effect_major") or "")
+        self.engine.effect_minor = str(intent.params.get("effect_minor") or "")
+        self.engine.effect_build = str(intent.params.get("effect_build") or "")
+        build_cell = intent.params.get("effect_build_cell")
+        if build_cell:
+            self.engine.effect_build_cell = (int(build_cell[0]), int(build_cell[1]))
+        else:
+            self.engine.effect_build_cell = None
         if "prefer_vegetable" not in intent.params:
             return
         veg = bool(intent.params["prefer_vegetable"])
