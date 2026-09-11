@@ -98,6 +98,7 @@ class Game:
     effect_build: str = ""
     effect_build_cell: tuple | None = None
     effect_bake_grain: int | None = None
+    effect_space: str = ""
     log: list["LogEntry"] = field(default_factory=list)
     _turn_from: int = 0
 

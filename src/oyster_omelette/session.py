@@ -573,6 +573,7 @@ class GameServer:
             self.engine.effect_bake_grain = int(intent.params["effect_bake_grain"])
         else:
             self.engine.effect_bake_grain = None
+        self.engine.effect_space = str(intent.params.get("effect_space") or "")
         if "prefer_vegetable" not in intent.params:
             return
         veg = bool(intent.params["prefer_vegetable"])

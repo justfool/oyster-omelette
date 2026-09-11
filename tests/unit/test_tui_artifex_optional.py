@@ -333,3 +333,38 @@ def test_a027_lets_player_pick_stone_oven():
             assert "clay_oven" not in player.majors
 
     asyncio.run(go())
+
+
+def test_a082_lets_player_pick_the_clay_pile():
+    from oyster_omelette.tui.shortcuts import option_number
+
+    app = OysterOmeletteApp()
+    app.game = Game.setup(1)
+    app.game.prepare_round()
+    player = app.game.players[0]
+    player.minors_played = ["A082"]
+    app.game.space("forest").accumulated = 4
+    app.game.space("clay_pit").accumulated = 4
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("day_laborer")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("1")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            labels = [label for label, _v in app.screen._options]
+            clay = next(i for i, label in enumerate(labels) if "黏土" in label)
+            await pilot.press(option_number(clay))
+            await pilot.pause()
+            assert player.clay == 1
+            assert player.wood == 0
+            assert app.game.space("clay_pit").accumulated == 3
+            assert app.game.space("forest").accumulated == 4
+
+    asyncio.run(go())

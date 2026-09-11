@@ -2212,9 +2212,15 @@ def A081_after_round_start(game, player) -> None:
 def A082_after_space(game, player, _space_id: str) -> None:
     if game is None:
         return
-    for space_id in BUILDING_ACCUM:
+    wanted = getattr(game, "effect_space", "") or ""
+    order = list(BUILDING_ACCUM)
+    if wanted in BUILDING_ACCUM:
+        order = [wanted, *[sid for sid in order if sid != wanted]]
+    for space_id in order:
         space = game.space(space_id)
         if space is None or space.accumulated < 4 or space.resource is None:
+            continue
+        if wanted and space_id != wanted:
             continue
         space.accumulated -= 1
         grant(player, space.resource, 1)

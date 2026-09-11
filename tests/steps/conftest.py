@@ -1122,6 +1122,20 @@ def queue_a027_major(game: Game, number: int, major_id: str) -> None:
     game.effect_major = major_id
 
 
+@when(parsers.parse("行動格 {space_id} 上有 {count:d} {good}"))
+def set_space_goods(game: Game, space_id: str, count: int, good: str) -> None:
+    del good
+    space = game.space(space_id)
+    assert space is not None
+    space.accumulated = count
+
+
+@when(parsers.parse("玩家 {number:d} 下次 A082 從 {space_id} 拿"))
+def queue_a082_space(game: Game, number: int, space_id: str) -> None:
+    del number
+    game.effect_space = space_id
+
+
 @when(parsers.parse("玩家 {number:d} 下次 A150 蓋畜舍在第 {row:d} 列第 {col:d} 格"))
 def queue_a150_stable(game: Game, number: int, row: int, col: int) -> None:
     del number

@@ -435,6 +435,7 @@ class OysterOmeletteApp(App):
         self._pending_effect_build: str = ""
         self._pending_effect_build_cell: tuple[int, int] | None = None
         self._pending_effect_bake_grain: int | None = None
+        self._pending_effect_space: str = ""
         self._harvest_menu_player: int = 0
         self._menu_feed: dict[int, FeedPlan] = {}
         self._menu_craft: dict[int, CraftPlan] = {}
@@ -541,6 +542,8 @@ class OysterOmeletteApp(App):
             extras["effect_build_cell"] = list(self._pending_effect_build_cell)
         if self._pending_effect_bake_grain is not None:
             extras["effect_bake_grain"] = self._pending_effect_bake_grain
+        if self._pending_effect_space:
+            extras["effect_space"] = self._pending_effect_space
         return extras
 
     def _clear_intent_extras(self) -> None:
@@ -554,6 +557,7 @@ class OysterOmeletteApp(App):
         self._pending_effect_build = ""
         self._pending_effect_build_cell = None
         self._pending_effect_bake_grain = None
+        self._pending_effect_space = ""
 
     def compose(self) -> ComposeResult:
         yield Header()
@@ -2410,12 +2414,42 @@ class OysterOmeletteApp(App):
             if card_id == "A027":
                 self._ask_a027_oven(space_id, target, picks, cells, rest)
                 return
+            if card_id == "A082":
+                self._ask_a082_space(space_id, target, picks, cells, rest)
+                return
             if rest:
                 self._ask_card_skips(space_id, target, picks, cells, rest)
             else:
                 self._commit_place(space_id, target, picks, cells)
 
         self.push_screen(ChoiceScreen(question, options, self.look, on_confirm))
+
+    def _ask_a082_space(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None,
+        cells: set[tuple[int, int]] | None,
+        rest: list[str],
+    ) -> None:
+        from oyster_omelette.card_effects import BUILDING_ACCUM
+
+        options: list[tuple[str, str]] = []
+        for pile_id in BUILDING_ACCUM:
+            space = self.game.space(pile_id)
+            if space is None or space.accumulated < 4 or space.resource is None:
+                continue
+            caption = self.look.space_caption(pile_id)
+            options.append((f"{caption}（{space.accumulated}）", pile_id))
+        if not options:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+
+        def on_pile(index: int) -> None:
+            self._pending_effect_space = options[index][1]
+            self._continue_skips(space_id, target, picks, cells, rest)
+
+        self.push_screen(ChoiceScreen("工作證：從哪格拿 1 個？", options, self.look, on_pile))
 
     def _ask_a027_oven(
         self,
