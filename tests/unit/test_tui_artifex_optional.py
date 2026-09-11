@@ -368,3 +368,46 @@ def test_a082_lets_player_pick_the_clay_pile():
             assert app.game.space("forest").accumulated == 4
 
     asyncio.run(go())
+
+
+def test_a095_lets_player_pick_stone_oven():
+    from oyster_omelette.tui.card_select_view import GROUP_HEADER, CardSelectionModal
+    from oyster_omelette.tui.shortcuts import option_number
+
+    app = OysterOmeletteApp()
+    app.game = Game.setup(1)
+    app.game.prepare_round()
+    player = app.game.players[0]
+    player.occupations_played = ["A095"]
+    player.clay = 3
+    player.stone = 1
+    app.game.space("fishing").accumulated = 2
+
+    async def go():
+        async with app.run_test(size=(140, 40)) as pilot:
+            board = app.query_one("#board")
+            board.select_space("fishing")
+            board.sync_selection()
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, ChoiceScreen)
+            await pilot.press("1")
+            await pilot.pause()
+            assert isinstance(app.screen, CardSelectionModal)
+            items = app.screen.items
+            select_no = 0
+            for _label, card_id, _enabled in items:
+                if card_id == GROUP_HEADER:
+                    continue
+                if card_id == "stone_oven":
+                    break
+                select_no += 1
+            else:
+                raise AssertionError("石爐應可選")
+            await pilot.press(option_number(select_no))
+            await pilot.pause()
+            assert "stone_oven" in player.majors
+            assert "fireplace_2" not in player.majors
+
+    asyncio.run(go())

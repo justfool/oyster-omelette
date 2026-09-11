@@ -1830,18 +1830,33 @@ def A093_after_rooms(_game, player, _count: int) -> None:
 def A095_after_space(game, player, space_id: str) -> None:
     if space_id != "fishing" or getattr(player, "take_amount", 99) > 2:
         return
-    from oyster_omelette.cards import play_minor
-    from oyster_omelette.majors import choose_major, take_major
+    from oyster_omelette.cards import can_play_minor, play_minor
+    from oyster_omelette.majors import (
+        after_taken_major,
+        can_take_major,
+        choose_major,
+        take_major,
+    )
     from oyster_omelette.picks import first_playable_minor
 
     supply = game.major_supply if game is not None else []
-    major = choose_major(player, supply)
-    if major:
+    major = getattr(game, "effect_major", "") or "" if game is not None else ""
+    minor = getattr(game, "effect_minor", "") or "" if game is not None else ""
+    if major and can_take_major(player, supply, major):
         take_major(player, supply, major, game)
+        after_taken_major(player, major, game)
         return
-    minor = first_playable_minor(player, game)
-    if minor:
+    if minor and can_play_minor(player, minor, game):
         play_minor(player, minor, game)
+        return
+    auto_major = choose_major(player, supply)
+    if auto_major:
+        take_major(player, supply, auto_major, game)
+        after_taken_major(player, auto_major, game)
+        return
+    auto_minor = first_playable_minor(player, game)
+    if auto_minor:
+        play_minor(player, auto_minor, game)
 
 
 def A096_wood_and_minor(game, player) -> None:

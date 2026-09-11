@@ -2417,6 +2417,9 @@ class OysterOmeletteApp(App):
             if card_id == "A082":
                 self._ask_a082_space(space_id, target, picks, cells, rest)
                 return
+            if card_id == "A095":
+                self._ask_a095_improvement(space_id, target, picks, cells, rest)
+                return
             if rest:
                 self._ask_card_skips(space_id, target, picks, cells, rest)
             else:
@@ -2450,6 +2453,42 @@ class OysterOmeletteApp(App):
             self._continue_skips(space_id, target, picks, cells, rest)
 
         self.push_screen(ChoiceScreen("工作證：從哪格拿 1 個？", options, self.look, on_pile))
+
+    def _ask_a095_improvement(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None,
+        cells: set[tuple[int, int]] | None,
+        rest: list[str],
+    ) -> None:
+        from oyster_omelette.tui.card_select_view import GROUP_HEADER
+
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        player = self.game.players[turn]
+        items = []
+        for label, card_id, enabled in improvement_options(self.game, player, self.look):
+            if card_id == GROUP_HEADER:
+                items.append((label, card_id, False))
+                continue
+            if enabled:
+                items.append((label, card_id, True))
+        if not any(on for _label, card_id, on in items if card_id != GROUP_HEADER):
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+
+        def on_confirm(index: int) -> None:
+            card_id = items[index][1]
+            if card_id in ALL_MAJORS:
+                self._pending_effect_major = card_id
+            elif card_id:
+                self._pending_effect_minor = card_id
+            self._continue_skips(space_id, target, picks, cells, rest)
+
+        self.push_screen(CardSelectionModal("釣者：選要蓋的發展", items, self.look, on_confirm))
 
     def _ask_a027_oven(
         self,
