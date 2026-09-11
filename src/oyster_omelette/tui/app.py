@@ -1049,6 +1049,9 @@ class OysterOmeletteApp(App):
             if card_id == "A152":
                 self._ask_a152_occupation(rest)
                 return
+            if card_id == "A151":
+                self._ask_a151_details(rest)
+                return
             if rest:
                 self._ask_return_home_cards(rest)
             else:
@@ -1077,6 +1080,59 @@ class OysterOmeletteApp(App):
                 self._finish_go_home()
 
         self.push_screen(CardSelectionModal("夜校生：選要打出的職業", items, self.look, on_pick))
+
+    def _ask_a151_details(self, rest: list[str]) -> None:
+        early = self.game.board.revealed_round_cards[:4]
+        empty = [
+            sid
+            for sid in early
+            if (space := self.game.space(sid)) is not None and space.occupant is None
+        ]
+        if len(empty) != 1:
+            if rest:
+                self._ask_return_home_cards(rest)
+            else:
+                self._finish_go_home()
+            return
+        space_id = empty[0]
+        if space_id in {"major_or_minor", "renovation"}:
+            self._ask_a151_improvement(rest)
+            return
+        if rest:
+            self._ask_return_home_cards(rest)
+        else:
+            self._finish_go_home()
+
+    def _ask_a151_improvement(self, rest: list[str]) -> None:
+        from oyster_omelette.tui.card_select_view import GROUP_HEADER
+
+        player = self.game.players[0]
+        items = []
+        for label, card_id, enabled in improvement_options(self.game, player, self.look):
+            if card_id == GROUP_HEADER:
+                items.append((label, card_id, False))
+                continue
+            if enabled:
+                items.append((label, card_id, True))
+        if not any(on for _label, card_id, on in items if card_id != GROUP_HEADER):
+            if rest:
+                self._ask_return_home_cards(rest)
+            else:
+                self._finish_go_home()
+            return
+
+        def on_confirm(index: int) -> None:
+            card_id = items[index][1]
+            if card_id in ALL_MAJORS:
+                self._pending_effect_major = card_id
+            elif card_id:
+                self._pending_effect_minor = card_id
+            if rest:
+                self._ask_return_home_cards(rest)
+            else:
+                self._finish_go_home()
+
+        self.push_screen(CardSelectionModal("吟遊人：選要蓋的發展", items, self.look, on_confirm))
 
     def _finish_go_home(self) -> None:
         result = self._submit("return_home", self._intent_extras())
@@ -2564,7 +2620,9 @@ class OysterOmeletteApp(App):
             self._pending_occupations = [items[index][1]]
             self._continue_skips(space_id, target, picks, cells, rest)
 
-        self.push_screen(CardSelectionModal("新生：選要免費打出的職業", items, self.look, on_confirm))
+        self.push_screen(
+            CardSelectionModal("新生：選要免費打出的職業", items, self.look, on_confirm)
+        )
 
     def _ask_a027_oven(
         self,

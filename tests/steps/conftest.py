@@ -1154,6 +1154,22 @@ def queue_a152_occupation(game: Game, number: int, card_id: str) -> None:
     game.effect_occupations = [card_id]
 
 
+@when(parsers.parse("回合 1 到 4 只空著 {space_id}"))
+def occupy_early_except(game: Game, space_id: str) -> None:
+    early = ["fences", "major_or_minor", "sheep", "sow_and_or_bake"]
+    game.board.revealed_round_cards = list(early)
+    for sid in early:
+        if game.space(sid) is None:
+            game.board.add_space(sid)
+        game.space(sid).occupant = None if sid == space_id else 0
+
+
+@when(parsers.parse("玩家 {number:d} 下次 A151 蓋 {major_id}"))
+def queue_a151_major(game: Game, number: int, major_id: str) -> None:
+    del number
+    game.effect_major = major_id
+
+
 @when(parsers.parse("玩家 {number:d} 下次 A150 蓋畜舍在第 {row:d} 列第 {col:d} 格"))
 def queue_a150_stable(game: Game, number: int, row: int, col: int) -> None:
     del number

@@ -2433,8 +2433,19 @@ def A151_before_return_home(game, player) -> None:
     if len(empty) != 1:
         return
     from oyster_omelette.actions import resolve_space
+    from oyster_omelette.picks import CardPicks
 
-    resolve_space(game, player, empty[0])
+    space = empty[0]
+    picks = getattr(game, "space_plan", None)
+    major = getattr(game, "effect_major", "") or ""
+    minor = getattr(game, "effect_minor", "") or ""
+    occupations = list(getattr(game, "effect_occupations", None) or [])
+    cell = getattr(game, "effect_build_cell", None)
+    if picks is None and (major or minor):
+        picks = CardPicks(major=major, minor=minor)
+    elif picks is None and occupations:
+        picks = CardPicks(occupation=occupations[0])
+    resolve_space(game, player, space, target=cell, picks=picks)
 
 
 def A154_after_any(_game, holder, actor, space_id: str) -> None:
