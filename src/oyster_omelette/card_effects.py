@@ -1955,15 +1955,27 @@ def A149_after_space(game, player, space_id: str) -> None:
     if space_id != "traveling_players":
         return
     from oyster_omelette.effects import after_rooms_built, can_afford_room, pay_for_room
-    from oyster_omelette.farmyard import build_one_room, first_legal_room
+    from oyster_omelette.farmyard import (
+        build_one_room,
+        can_place_room,
+        first_legal_room,
+        place_room,
+    )
 
+    cell = getattr(game, "effect_build_cell", None) if game is not None else None
     player.reed_discount = 1
     rooms = 0
     try:
-        while can_afford_room(player) and first_legal_room(player.farm) is not None:
-            pay_for_room(player)
-            build_one_room(player.farm)
-            rooms += 1
+        if cell is not None:
+            if can_place_room(player.farm, *cell) and can_afford_room(player):
+                pay_for_room(player)
+                place_room(player.farm, *cell)
+                rooms = 1
+        else:
+            while can_afford_room(player) and first_legal_room(player.farm) is not None:
+                pay_for_room(player)
+                build_one_room(player.farm)
+                rooms += 1
     finally:
         player.reed_discount = 0
     if rooms:

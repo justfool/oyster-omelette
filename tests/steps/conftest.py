@@ -1172,6 +1172,12 @@ def queue_a128_room(game: Game, number: int, row: int, col: int) -> None:
     game.effect_build_cell = (row - 1, col - 1)
 
 
+@when(parsers.parse("玩家 {number:d} 下次 A149 蓋房在第 {row:d} 列第 {col:d} 格"))
+def queue_a149_room(game: Game, number: int, row: int, col: int) -> None:
+    del number
+    game.effect_build_cell = (row - 1, col - 1)
+
+
 @when(parsers.parse("玩家 {number:d} 打出次要 {card_id}"))
 def do_play_minor(game: Game, number: int, card_id: str) -> None:
     from oyster_omelette.cards import play_minor

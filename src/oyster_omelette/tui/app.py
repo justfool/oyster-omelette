@@ -2426,6 +2426,9 @@ class OysterOmeletteApp(App):
             if card_id == "A128":
                 self._ask_a128_room(space_id, target, picks, cells, rest)
                 return
+            if card_id == "A149":
+                self._ask_a149_room(space_id, target, picks, cells, rest)
+                return
             if rest:
                 self._ask_card_skips(space_id, target, picks, cells, rest)
             else:
@@ -2747,6 +2750,50 @@ class OysterOmeletteApp(App):
                 self.look,
                 legal=legal,
                 title="岸邊匠：選要蓋的房間",
+                on_confirm=on_cell,
+                on_cancel=on_cancel,
+            )
+        )
+
+    def _ask_a149_room(
+        self,
+        space_id: str,
+        target: tuple[int, int] | None,
+        picks: PicksLike | None,
+        cells: set[tuple[int, int]] | None,
+        rest: list[str],
+    ) -> None:
+        from oyster_omelette.effects import can_afford_room
+
+        turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
+        if turn is None:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+        player = self.game.players[turn]
+        player.reed_discount = 1
+        try:
+            affordable = can_afford_room(player)
+        finally:
+            player.reed_discount = 0
+        legal = legal_room_cells(player)
+        if not affordable or not legal:
+            self._continue_skips(space_id, target, picks, cells, rest)
+            return
+
+        def on_cell(cell: object) -> None:
+            assert isinstance(cell, tuple)
+            self._pending_effect_build_cell = cell
+            self._continue_skips(space_id, target, picks, cells, rest)
+
+        def on_cancel() -> None:
+            self._continue_skips(space_id, target, picks, cells, rest)
+
+        self.push_screen(
+            FarmScreen(
+                player,
+                self.look,
+                legal=legal,
+                title="房屋藝人：選要蓋的房間",
                 on_confirm=on_cell,
                 on_cancel=on_cancel,
             )
