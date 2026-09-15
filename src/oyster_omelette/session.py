@@ -403,6 +403,23 @@ def decode_craft_plans(value) -> dict:
     return plans
 
 
+def b114_crop_prefer(player) -> bool:
+    return True
+
+
+CROP_PREFER_CARDS = {
+    "B114": b114_crop_prefer,
+}
+
+
+def _applies_crop_prefer(player) -> bool:
+    for card_id in CROP_PREFER_CARDS:
+        if card_id in player.occupations_played:
+            if CROP_PREFER_CARDS[card_id](player):
+                return True
+    return False
+
+
 class GameServer:
     """包住現有 Game。只有這裡可以呼叫會改狀態的引擎 API。"""
 
@@ -581,7 +598,7 @@ class GameServer:
             self.engine.players[seat].prefer_vegetable = veg
             return
         for player in self.engine.players:
-            if "B114" in player.occupations_played:
+            if _applies_crop_prefer(player):
                 player.prefer_vegetable = veg
 
     def _finish(self, intent: Intent, placed: PlaceResult) -> Result:
