@@ -93,7 +93,7 @@ def cook_table(player) -> dict[str, int]:
     return COOK_FOOD
 
 
-def _can_pay(player, major_id: str) -> bool:
+def _discounted_costs(player, major_id: str) -> dict[str, int]:
     from oyster_omelette.effects import stone_discount, wood_discount_on_improvement
 
     costs = dict(COSTS[major_id])
@@ -101,6 +101,11 @@ def _can_pay(player, major_id: str) -> bool:
         costs["wood"] = max(0, costs["wood"] - wood_discount_on_improvement(player))
     if "stone" in costs:
         costs["stone"] = max(0, costs["stone"] - stone_discount(player, "major"))
+    return costs
+
+
+def _can_pay(player, major_id: str) -> bool:
+    costs = _discounted_costs(player, major_id)
     for resource, amount in costs.items():
         if getattr(player, resource) < amount:
             return False
@@ -142,13 +147,7 @@ def choose_major(player, supply: list[str]) -> str | None:
 
 
 def _pay(player, major_id: str) -> None:
-    from oyster_omelette.effects import stone_discount, wood_discount_on_improvement
-
-    costs = dict(COSTS[major_id])
-    if "wood" in costs:
-        costs["wood"] = max(0, costs["wood"] - wood_discount_on_improvement(player))
-    if "stone" in costs:
-        costs["stone"] = max(0, costs["stone"] - stone_discount(player, "major"))
+    costs = _discounted_costs(player, major_id)
     for resource, amount in costs.items():
         setattr(player, resource, getattr(player, resource) - amount)
 
