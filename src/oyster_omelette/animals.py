@@ -25,6 +25,20 @@ def _pasture_units(player) -> list[tuple[set[tuple[int, int]], int]]:
     return units
 
 
+def _first_owner(remaining: dict[str, int]) -> str | None:
+    return next((k for k in ANIMAL_KINDS if remaining.get(k, 0) > 0), None)
+
+
+def _pop_prefer_unit(
+    ordered_units: list[tuple[set[tuple[int, int]], int]],
+    prefer_cell: tuple[int, int],
+) -> tuple[set[tuple[int, int]], int] | None:
+    for index, (group, _cap) in enumerate(ordered_units):
+        if prefer_cell in group:
+            return ordered_units.pop(index)
+    return None
+
+
 def _stable_units(player) -> list[tuple[int, int]]:
     fenced = pasture_cells(player.farm)
     spots = []
@@ -93,14 +107,13 @@ def _assign_counts(
 
     ordered_units = list(_pasture_units(player))
     if prefer_cell is not None and prefer in ANIMAL_KINDS:
-        for index, (group, cap) in enumerate(ordered_units):
-            if prefer_cell in group:
-                fill_owner(prefer, cap)
-                ordered_units.pop(index)
-                break
+        hit = _pop_prefer_unit(ordered_units, prefer_cell)
+        if hit is not None:
+            _group, cap = hit
+            fill_owner(prefer, cap)
 
     for _group, cap in ordered_units:
-        owner = next((k for k in ANIMAL_KINDS if remaining.get(k, 0) > 0), None)
+        owner = _first_owner(remaining)
         if owner is None:
             fill_empty(cap)
             continue
@@ -111,7 +124,7 @@ def _assign_counts(
         fill_owner(prefer, 1)
         stables.remove(prefer_cell)
     for _spot in stables:
-        owner = next((k for k in ANIMAL_KINDS if remaining.get(k, 0) > 0), None)
+        owner = _first_owner(remaining)
         if owner is None:
             fill_empty(1)
             continue
@@ -123,7 +136,7 @@ def _assign_counts(
         leftover_slots[prefer] += take(prefer, 1)
         house -= 1
     while house > 0:
-        owner = next((k for k in ANIMAL_KINDS if remaining.get(k, 0) > 0), None)
+        owner = _first_owner(remaining)
         if owner is None:
             fill_empty(house)
             break
@@ -184,14 +197,13 @@ def sync_animals(
 
     ordered_units = list(_pasture_units(player))
     if prefer_cell is not None and prefer in ANIMAL_KINDS:
-        for index, (group, cap) in enumerate(ordered_units):
-            if prefer_cell in group:
-                fill_group(group, cap, prefer)
-                ordered_units.pop(index)
-                break
+        hit = _pop_prefer_unit(ordered_units, prefer_cell)
+        if hit is not None:
+            group, cap = hit
+            fill_group(group, cap, prefer)
 
     for group, cap in ordered_units:
-        owner = next((k for k in ANIMAL_KINDS if remaining.get(k, 0) > 0), None)
+        owner = _first_owner(remaining)
         if owner is None:
             break
         fill_group(group, cap, owner)
@@ -202,7 +214,7 @@ def sync_animals(
         _put(player.farm, prefer_cell[0], prefer_cell[1], prefer, used)
         stables.remove(prefer_cell)
     for row, col in stables:
-        owner = next((k for k in ANIMAL_KINDS if remaining.get(k, 0) > 0), None)
+        owner = _first_owner(remaining)
         if owner is None:
             break
         used = take(owner, 1)
@@ -218,7 +230,7 @@ def sync_animals(
     for row, col in rooms:
         if house <= 0:
             break
-        owner = next((k for k in ANIMAL_KINDS if remaining.get(k, 0) > 0), None)
+        owner = _first_owner(remaining)
         if owner is None:
             break
         used = take(owner, 1)
