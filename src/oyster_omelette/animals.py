@@ -2,7 +2,7 @@
 
 from oyster_omelette.farmyard import ROOM_KINDS
 from oyster_omelette.majors import can_cook, cook_table
-from oyster_omelette.pastures import find_pastures, pasture_cells
+from oyster_omelette.pastures import find_pastures, pasture_base_cap, pasture_cells
 
 ANIMAL_KINDS = ("sheep", "wild_boar", "cattle")
 
@@ -17,11 +17,7 @@ def _pasture_units(player) -> list[tuple[set[tuple[int, int]], int]]:
     extra = extra_pasture_capacity(player)
     units = []
     for group in find_pastures(player.farm):
-        cap = 2 * len(group)
-        for row, col in group:
-            if player.farm.cell(row, col).stable:
-                cap *= 2
-        units.append((group, cap + extra))
+        units.append((group, pasture_base_cap(player.farm, group) + extra))
     return units
 
 

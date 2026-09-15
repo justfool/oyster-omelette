@@ -1447,17 +1447,12 @@ def B097_after_round_start(game, player) -> None:
 
 def B098_on_score(player) -> int:
     from oyster_omelette.effects import extra_house_capacity, extra_pasture_capacity
-    from oyster_omelette.pastures import find_pastures, pasture_cells
+    from oyster_omelette.pastures import find_pastures, pasture_base_cap, pasture_cells
 
     extra = extra_pasture_capacity(player)
     caps = []
     for group in find_pastures(player.farm):
-        cap = 2 * len(group)
-        for row, col in group:
-            if player.farm.cell(row, col).stable:
-                cap *= 2
-        cap += extra
-        caps.append(cap)
+        caps.append(pasture_base_cap(player.farm, group) + extra)
     if not caps:
         return 0
     animals = player.sheep + player.wild_boar + player.cattle

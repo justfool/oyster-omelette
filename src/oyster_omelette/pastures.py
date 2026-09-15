@@ -156,17 +156,22 @@ def pasture_count(farm: Farmyard) -> int:
     return len(find_pastures(farm))
 
 
+def pasture_base_cap(farm: Farmyard, group: set[tuple[int, int]]) -> int:
+    """一塊牧場的基本容量：每格 2 隻，格上每間畜舍讓整塊再乘 2。"""
+    cap = 2 * len(group)
+    for row, col in group:
+        if farm.cell(row, col).stable:
+            cap *= 2
+    return cap
+
+
 def animal_capacity(farm: Farmyard, extra_per_pasture: int = 0, extra_house: int = 0) -> int:
     """每格牧場 2 隻；牧場內每間畜舍再讓該牧場乘 2。沒圍的畜舍 +1。房子寵物 1 隻。"""
     capacity = 1 + extra_house
     fenced: set[tuple[int, int]] = set()
     for group in find_pastures(farm):
         fenced |= group
-        cap = 2 * len(group)
-        for row, col in group:
-            if farm.cell(row, col).stable:
-                cap *= 2
-        capacity += cap
+        capacity += pasture_base_cap(farm, group)
         capacity += extra_per_pasture
     for row in range(farm.rows):
         for col in range(farm.cols):
