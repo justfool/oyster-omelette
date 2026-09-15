@@ -49,6 +49,7 @@ from oyster_omelette.game_log import describe_goods, player_index_of, record_log
 from oyster_omelette.majors import (
     after_taken_major,
     bake_best,
+    can_bake_bread,
     choose_major,
     take_major,
 )
@@ -398,19 +399,7 @@ def cannot_use(player, space, game=None) -> str:
     if space.id in {"sow_and_or_bake", "plow_and_or_sow"}:
         can_sow = _can_sow(player)
         can_plow = space.id == "plow_and_or_sow" and first_legal_field(player.farm) is not None
-        can_bake = (
-            space.id == "sow_and_or_bake"
-            and player.grain > 0
-            and (
-                player.has_fireplace
-                or any(
-                    card.startswith("fireplace")
-                    or card.startswith("hearth")
-                    or card.endswith("oven")
-                    for card in player.majors
-                )
-            )
-        )
+        can_bake = space.id == "sow_and_or_bake" and player.grain > 0 and can_bake_bread(player)
         if not can_sow and not can_plow and not can_bake:
             return "cannot_sow"
     return ""

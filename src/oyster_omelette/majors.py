@@ -68,6 +68,17 @@ def owns(player, prefix: str) -> bool:
     return any(card.startswith(prefix) for card in player.majors)
 
 
+def has_oven(player) -> bool:
+    return any(card.endswith("oven") for card in player.majors)
+
+
+def can_bake_bread(player) -> bool:
+    """有壁爐／灶／烤爐就能烤麵包。東方壁爐（A060）不算在這裡。"""
+    return (
+        owns(player, "fireplace") or owns(player, "hearth") or player.has_fireplace or has_oven(player)
+    )
+
+
 def can_cook(player) -> bool:
     return (
         owns(player, "fireplace")

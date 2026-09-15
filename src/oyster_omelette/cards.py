@@ -223,15 +223,9 @@ def _meets_prereq(player, card: Card, game=None) -> bool:
     if prereq == "Wood in Your Supply >= Current Round":
         return game is not None and player.wood >= game.round
     if prereq == "Baking Improvement":
-        from oyster_omelette.majors import owns
+        from oyster_omelette.majors import can_cook, has_oven
 
-        return (
-            owns(player, "fireplace")
-            or owns(player, "hearth")
-            or player.has_fireplace
-            or any(card.endswith("oven") for card in player.majors)
-            or "A060" in player.minors_played
-        )
+        return can_cook(player) or has_oven(player)
     if prereq == "2 Grain in Your Supply":
         return player.grain >= 2
     if prereq == "No Field Tiles":
