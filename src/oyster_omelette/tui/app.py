@@ -2798,7 +2798,7 @@ class OysterOmeletteApp(App):
         cells: set[tuple[int, int]] | None,
         rest: list[str],
     ) -> None:
-        from oyster_omelette.effects import can_afford_room, played_card_ids
+        from oyster_omelette.effects import can_afford_room_with, played_card_ids
         from oyster_omelette.farmyard import CellKind
 
         turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
@@ -2819,14 +2819,14 @@ class OysterOmeletteApp(App):
             return
         material = holder.farm.house_material()
         if material == CellKind.CLAY_ROOM:
-            holder.room_clay_discount = 1
+            clay_discount, stone_discount = 1, 0
         elif material == CellKind.STONE_ROOM:
-            holder.room_stone_discount = 2
-        try:
-            affordable = can_afford_room(holder)
-        finally:
-            holder.room_clay_discount = 0
-            holder.room_stone_discount = 0
+            clay_discount, stone_discount = 0, 2
+        else:
+            clay_discount, stone_discount = 0, 0
+        affordable = can_afford_room_with(
+            holder, room_clay_discount=clay_discount, room_stone_discount=stone_discount
+        )
         legal = legal_room_cells(holder)
         if not affordable or not legal:
             self._continue_skips(space_id, target, picks, cells, rest)
@@ -2859,18 +2859,14 @@ class OysterOmeletteApp(App):
         cells: set[tuple[int, int]] | None,
         rest: list[str],
     ) -> None:
-        from oyster_omelette.effects import can_afford_room
+        from oyster_omelette.effects import can_afford_room_with
 
         turn = self.god_actor if self.game.god_mode else self.game.whose_turn()
         if turn is None:
             self._continue_skips(space_id, target, picks, cells, rest)
             return
         player = self.game.players[turn]
-        player.reed_discount = 1
-        try:
-            affordable = can_afford_room(player)
-        finally:
-            player.reed_discount = 0
+        affordable = can_afford_room_with(player, reed_discount=1)
         legal = legal_room_cells(player)
         if not affordable or not legal:
             self._continue_skips(space_id, target, picks, cells, rest)

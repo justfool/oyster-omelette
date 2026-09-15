@@ -1956,7 +1956,11 @@ def A142_after_any(_game, holder, actor, space_id: str) -> None:
 def A149_after_space(game, player, space_id: str) -> None:
     if space_id != "traveling_players":
         return
-    from oyster_omelette.effects import after_rooms_built, can_afford_room, pay_for_room
+    from oyster_omelette.effects import (
+        after_rooms_built,
+        can_afford_room_with,
+        pay_for_room_with,
+    )
     from oyster_omelette.farmyard import (
         build_one_room,
         can_place_room,
@@ -1965,21 +1969,17 @@ def A149_after_space(game, player, space_id: str) -> None:
     )
 
     cell = getattr(game, "effect_build_cell", None) if game is not None else None
-    player.reed_discount = 1
     rooms = 0
-    try:
-        if cell is not None:
-            if can_place_room(player.farm, *cell) and can_afford_room(player):
-                pay_for_room(player)
-                place_room(player.farm, *cell)
-                rooms = 1
-        else:
-            while can_afford_room(player) and first_legal_room(player.farm) is not None:
-                pay_for_room(player)
-                build_one_room(player.farm)
-                rooms += 1
-    finally:
-        player.reed_discount = 0
+    if cell is not None:
+        if can_place_room(player.farm, *cell) and can_afford_room_with(player, reed_discount=1):
+            pay_for_room_with(player, reed_discount=1)
+            place_room(player.farm, *cell)
+            rooms = 1
+    else:
+        while can_afford_room_with(player, reed_discount=1) and first_legal_room(player.farm) is not None:
+            pay_for_room_with(player, reed_discount=1)
+            build_one_room(player.farm)
+            rooms += 1
     if rooms:
         after_rooms_built(game, player, rooms)
 
@@ -2272,28 +2272,34 @@ def A113_after_space(_game, player, space_id: str) -> None:
 def A128_after_any(game, holder, actor, space_id: str) -> None:
     if space_id != "reed_bank" or holder is actor:
         return
-    from oyster_omelette.effects import after_rooms_built, can_afford_room, pay_for_room
+    from oyster_omelette.effects import (
+        after_rooms_built,
+        can_afford_room_with,
+        pay_for_room_with,
+    )
     from oyster_omelette.farmyard import can_place_room, first_legal_room, place_room
 
     material = holder.farm.house_material()
     if material == CellKind.CLAY_ROOM:
-        holder.room_clay_discount = 1
+        clay_discount, stone_discount = 1, 0
     elif material == CellKind.STONE_ROOM:
-        holder.room_stone_discount = 2
-    try:
-        cell = getattr(game, "effect_build_cell", None) if game is not None else None
-        spot = (
-            cell
-            if cell is not None and can_place_room(holder.farm, *cell)
-            else first_legal_room(holder.farm)
+        clay_discount, stone_discount = 0, 2
+    else:
+        clay_discount, stone_discount = 0, 0
+    cell = getattr(game, "effect_build_cell", None) if game is not None else None
+    spot = (
+        cell
+        if cell is not None and can_place_room(holder.farm, *cell)
+        else first_legal_room(holder.farm)
+    )
+    if spot is not None and can_afford_room_with(
+        holder, room_clay_discount=clay_discount, room_stone_discount=stone_discount
+    ):
+        pay_for_room_with(
+            holder, room_clay_discount=clay_discount, room_stone_discount=stone_discount
         )
-        if spot is not None and can_afford_room(holder):
-            pay_for_room(holder)
-            place_room(holder.farm, *spot)
-            after_rooms_built(game, holder, 1)
-    finally:
-        holder.room_clay_discount = 0
-        holder.room_stone_discount = 0
+        place_room(holder.farm, *spot)
+        after_rooms_built(game, holder, 1)
 
 
 def A132_before_other_sow(_game, holder, actor, _space_id: str) -> None:

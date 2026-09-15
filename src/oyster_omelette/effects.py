@@ -683,7 +683,7 @@ def fence_discount(player) -> int:
     return extra
 
 
-def room_cost(player) -> tuple[str, int, int]:
+def _room_base_cost(player) -> tuple[str, int, int]:
     from oyster_omelette.farmyard import CellKind
 
     material = player.farm.house_material()
@@ -697,13 +697,51 @@ def room_cost(player) -> tuple[str, int, int]:
         amount, reed = 2, 2
     if "B126" in player.occupations_played:
         amount, reed = 3, 2
+    return resource, amount, reed
+
+
+def _apply_room_discounts(
+    resource: str,
+    amount: int,
+    reed: int,
+    player,
+    reed_discount: int,
+    room_clay_discount: int,
+    room_stone_discount: int,
+) -> tuple[str, int, int]:
     if resource == "stone":
         amount = max(0, amount - stone_discount(player, "room"))
-        amount = max(0, amount - getattr(player, "room_stone_discount", 0))
+        amount = max(0, amount - room_stone_discount)
     if resource == "clay":
-        amount = max(0, amount - getattr(player, "room_clay_discount", 0))
-    reed = max(0, reed - getattr(player, "reed_discount", 0))
+        amount = max(0, amount - room_clay_discount)
+    reed = max(0, reed - reed_discount)
     return resource, amount, reed
+
+
+def room_cost(player) -> tuple[str, int, int]:
+    resource, amount, reed = _room_base_cost(player)
+    return _apply_room_discounts(
+        resource,
+        amount,
+        reed,
+        player,
+        getattr(player, "reed_discount", 0),
+        getattr(player, "room_clay_discount", 0),
+        getattr(player, "room_stone_discount", 0),
+    )
+
+
+def room_cost_with(
+    player,
+    reed_discount: int = 0,
+    room_clay_discount: int = 0,
+    room_stone_discount: int = 0,
+) -> tuple[str, int, int]:
+    """純函式試算房價，不讀寫玩家身上的動態折扣欄位。"""
+    resource, amount, reed = _room_base_cost(player)
+    return _apply_room_discounts(
+        resource, amount, reed, player, reed_discount, room_clay_discount, room_stone_discount
+    )
 
 
 def _can_pay(player, costs: dict[str, int]) -> bool:
@@ -732,12 +770,76 @@ def room_cost_options(player) -> list[dict[str, int]]:
     return options
 
 
+def room_cost_options_with(
+    player,
+    reed_discount: int = 0,
+    room_clay_discount: int = 0,
+    room_stone_discount: int = 0,
+) -> list[dict[str, int]]:
+    """純函式試算房價選項，不讀寫玩家身上的動態折扣欄位。"""
+    resource, amount, reed = room_cost_with(
+        player,
+        reed_discount=reed_discount,
+        room_clay_discount=room_clay_discount,
+        room_stone_discount=room_stone_discount,
+    )
+    options = [{resource: amount, "reed": reed}]
+    if "A123" in player.occupations_played and resource in {"clay", "stone"}:
+        options.append({resource: max(0, amount - 2), "reed": reed, "wood": 1})
+    if "B145" in player.occupations_played:
+        extras = []
+        for option in options:
+            alt = dict(option)
+            alt["reed"] = 0
+            alt["wood"] = alt.get("wood", 0) + 1
+            extras.append(alt)
+        options.extend(extras)
+    return options
+
+
 def can_afford_room(player) -> bool:
     return any(_can_pay(player, option) for option in room_cost_options(player))
 
 
+def can_afford_room_with(
+    player,
+    reed_discount: int = 0,
+    room_clay_discount: int = 0,
+    room_stone_discount: int = 0,
+) -> bool:
+    """純函式試算付不付得起房間，不碰玩家身上的動態折扣欄位。"""
+    return any(
+        _can_pay(player, option)
+        for option in room_cost_options_with(
+            player,
+            reed_discount=reed_discount,
+            room_clay_discount=room_clay_discount,
+            room_stone_discount=room_stone_discount,
+        )
+    )
+
+
 def pay_for_room(player) -> bool:
     for option in room_cost_options(player):
+        if _can_pay(player, option):
+            _pay(player, option)
+            return True
+    return False
+
+
+def pay_for_room_with(
+    player,
+    reed_discount: int = 0,
+    room_clay_discount: int = 0,
+    room_stone_discount: int = 0,
+) -> bool:
+    """用明確折扣參數付房費，不讀寫動態折扣欄位。"""
+    for option in room_cost_options_with(
+        player,
+        reed_discount=reed_discount,
+        room_clay_discount=room_clay_discount,
+        room_stone_discount=room_stone_discount,
+    ):
         if _can_pay(player, option):
             _pay(player, option)
             return True
