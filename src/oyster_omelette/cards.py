@@ -285,9 +285,13 @@ def _can_pay_costs(player, costs: dict[str, int]) -> bool:
     return all(getattr(player, resource) >= amount for resource, amount in costs.items())
 
 
+def _affordable_minor_costs(player, card: Card) -> list[dict[str, int]]:
+    return [opt for opt in _minor_cost_options(player, card) if _can_pay_costs(player, opt)]
+
+
 def _chosen_minor_cost(player, card: Card, pay: str | None = None) -> dict[str, int] | None:
     """付得起的費用方案。pay 是要付的資源（替代費用）；None 用第一個付得起的。"""
-    affordable = [opt for opt in _minor_cost_options(player, card) if _can_pay_costs(player, opt)]
+    affordable = _affordable_minor_costs(player, card)
     if not affordable:
         return None
     if pay is None:
@@ -495,7 +499,7 @@ _PAY_ZH = {
 def minor_pay_choices(player, card_id: str) -> list[tuple[str, str]]:
     """付得起的替代費用。(標籤, pay 資源)。不到兩種就不必問。"""
     card = CARDS[card_id]
-    affordable = [opt for opt in _minor_cost_options(player, card) if _can_pay_costs(player, opt)]
+    affordable = _affordable_minor_costs(player, card)
     if len(affordable) < 2:
         return []
     choices = []
