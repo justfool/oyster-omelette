@@ -964,12 +964,38 @@ def stone_discount(player, kind: str) -> int:
     return extra
 
 
+def a075_wood_discount(player) -> int:
+    return 1
+
+
+WOOD_DISCOUNT_IMP = {
+    "A075": a075_wood_discount,
+}
+
+
 def wood_discount_on_improvement(player) -> int:
-    return 1 if "A075" in player.minors_played else 0
+    extra = 0
+    for card_id in played_card_ids(player):
+        if card_id in WOOD_DISCOUNT_IMP:
+            extra += WOOD_DISCOUNT_IMP[card_id](player)
+    return extra
+
+
+def a087_skip_to_stone(player) -> bool:
+    return True
+
+
+SKIP_STONE = {
+    "A087": a087_skip_to_stone,
+}
 
 
 def can_skip_to_stone(player) -> bool:
-    return "A087" in player.occupations_played
+    for card_id in played_card_ids(player):
+        if card_id in SKIP_STONE:
+            if SKIP_STONE[card_id](player):
+                return True
+    return False
 
 
 def forester_on_take(_player, resource: str, _space_id: str) -> int:
