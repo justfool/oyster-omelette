@@ -940,12 +940,27 @@ def pay_for_renovate(player) -> bool:
     return False
 
 
+def a143_stone_discount(player, kind: str) -> int:
+    return 1
+
+
+def b095_stone_discount(player, kind: str) -> int:
+    if kind == "major":
+        return max(0, player.farm.room_count() - 2)
+    return 0
+
+
+STONE_DISCOUNT = {
+    "A143": a143_stone_discount,
+    "B095": b095_stone_discount,
+}
+
+
 def stone_discount(player, kind: str) -> int:
     extra = 0
-    if "A143" in player.occupations_played:
-        extra += 1
-    if kind == "major" and "B095" in player.occupations_played:
-        extra += max(0, player.farm.room_count() - 2)
+    for card_id in played_card_ids(player):
+        if card_id in STONE_DISCOUNT:
+            extra += STONE_DISCOUNT[card_id](player, kind)
     return extra
 
 
