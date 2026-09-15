@@ -77,25 +77,24 @@ def points_cattle(count: int) -> int:
     return 4
 
 
-def grain_total(player) -> int:
-    total = player.grain
+def _field_crop_total(player, crop: str) -> int:
+    total = 0
     for row in player.farm.cells:
         for cell in row:
-            if cell.crop == "grain":
+            if cell.crop == crop:
                 total += cell.crop_count
+    for field in getattr(player, "card_fields", []):
+        if field.get("crop") == crop:
+            total += field.get("crop_count", 0)
     return total
+
+
+def grain_total(player) -> int:
+    return player.grain + _field_crop_total(player, "grain")
 
 
 def vegetable_total(player) -> int:
-    total = player.vegetable
-    for row in player.farm.cells:
-        for cell in row:
-            if cell.crop == "vegetable":
-                total += cell.crop_count
-    for field in getattr(player, "card_fields", []):
-        if field.get("crop") == "vegetable":
-            total += field.get("crop_count", 0)
-    return total
+    return player.vegetable + _field_crop_total(player, "vegetable")
 
 
 def unused_cells(player) -> set[tuple[int, int]]:
