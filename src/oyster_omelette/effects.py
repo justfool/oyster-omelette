@@ -683,6 +683,24 @@ def fence_discount(player) -> int:
     return extra
 
 
+def b013_room_cost(player, material, amount: int, reed: int) -> tuple[int, int]:
+    from oyster_omelette.farmyard import CellKind
+
+    if material == CellKind.WOOD_ROOM:
+        return 2, 2
+    return amount, reed
+
+
+def b126_room_cost(player, material, amount: int, reed: int) -> tuple[int, int]:
+    return 3, 2
+
+
+ROOM_COST_ALT = {
+    "B013": b013_room_cost,
+    "B126": b126_room_cost,
+}
+
+
 def _room_base_cost(player) -> tuple[str, int, int]:
     from oyster_omelette.farmyard import CellKind
 
@@ -693,10 +711,9 @@ def _room_base_cost(player) -> tuple[str, int, int]:
         resource, amount, reed = "clay", 5, 2
     else:
         resource, amount, reed = "wood", 5, 2
-    if "B013" in player.minors_played and material == CellKind.WOOD_ROOM:
-        amount, reed = 2, 2
-    if "B126" in player.occupations_played:
-        amount, reed = 3, 2
+    for card_id in ROOM_COST_ALT:
+        if card_id in played_card_ids(player):
+            amount, reed = ROOM_COST_ALT[card_id](player, material, amount, reed)
     return resource, amount, reed
 
 
